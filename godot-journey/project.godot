@@ -1,0 +1,36 @@
+; مشروع Godot 4 لمشاهد «رحلة تايمز للرياضيات» ثلاثية الأبعاد
+config_version=5
+
+[application]
+
+config/name="Rihlat TIMSS Journey"
+config/description="مشاهد الرحلة: القلعة العمانية، الميناء والسفينة، قاعة الخنجر"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+boot_splash/show_image=false
+run/max_fps=30
+boot_splash/bg_color=Color(0.953, 0.902, 0.812, 1)
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/dpi/allow_hidpi=false
+
+[gui]
+
+theme/custom_font="res://fonts/Vazirmatn_Bold.woff2"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=0

@@ -1,0 +1,12 @@
+{
+  "name": "rihlat-times-math",
+  "version": "1.0.0",
+  "private": true,
+  "description": "رحلة تايمز للرياضيات — مسابقة رياضيات تفاعلية على هيئة رحلة عُمانية",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/journey.test.js"
+  }
+}

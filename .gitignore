@@ -1,0 +1,13 @@
+node_modules/
+data/
+backups/
+backup-*/
+server.log
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+godot-journey/.godot/
+godot-journey/export_presets.cfg

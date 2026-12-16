@@ -1,0 +1,22 @@
+# Render Blueprint: خادم Node واحد مع قرص دائم لقاعدة البيانات والملفات المرفوعة
+services:
+  - type: web
+    name: rihlat-times
+    runtime: node
+    plan: starter            # القرص الدائم يتطلب خطة مدفوعة
+    buildCommand: "true"     # لا توجد حزم خارجية
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        generateValue: true  # كلمة مرور عشوائية تظهر في لوحة Render (Environment)
+      - key: GRADER_PASSWORD
+        generateValue: true
+    disk:
+      name: rihla-data
+      mountPath: /var/data
+      sizeGB: 1

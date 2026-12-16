@@ -1,0 +1,539 @@
+'use strict';
+/*
+ * اختبار المنصة كاملة على قاعدة بيانات مؤقتة:
+ * محرك التصحيح لكل أنواع الأسئلة ← بنك TIMSS المستورد ← رحلة طالب الثامن في الرياضيات (هندسة)
+ * ← تصحيح يدوي لجزء مفتوح ← الرخصة ← فتح السفينة في موعدها ← الاختبار النهائي والتسليم عند الإغلاق
+ * ← التغذية الراجعة والوسام والترتيب ← عزل رحلات الصف الرابع والعلوم ← الصلاحيات.
+ */
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rihla-test-'));
+process.env.DATA_DIR = tmp;
+const S = require('../public/js/shared.js');
+const { sanitize } = require('../tools/sanitize.js');
+const { server, db } = require('../server.js');
+
+let base;
+const results = [];
+const step = async (name, fn) => {
+  try { await fn(); results.push(true); console.log('  ✓', name); }
+  catch (e) { results.push(false); console.log('  ✗', name, '\n    ', e.message); }
+};
+function client() {
+  let cookie = '';
+  const call = async (method, p, body) => {
+    const res = await fetch(base + p, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    const ct = res.headers.get('content-type') || '';
+    return { status: res.status, data: ct.includes('json') ? await res.json() : await res.arrayBuffer() };
+  };
+  return { get: (p) => call('GET', p), post: (p, b) => call('POST', p, b || {}), put: (p, b) => call('PUT', p, b), del: (p) => call('DELETE', p), login: (u, pw) => call('POST', '/api/login', { username: u, password: pw }) };
+}
+const ok = (r, msg) => { assert.equal(r.status, 200, `${msg || ''} → ${r.status} ${JSON.stringify(r.data).slice(0, 240)}`); return r.data; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** يبني إجابة صحيحة تمامًا لأي جزء من مفتاحه (يستخدمه الاختبار مع النسخة الكاملة من المصحح) */
+function correctAnswer(p) {
+  switch (p.type) {
+    case 'choice': return p.a;
+    case 'multi': return p.a;
+    case 'num': return String(p.a[0]);
+    case 'nums': return p.rows.map((r) => String(r.a));
+    case 'short': return p.acc.slice(0, p.n || 1).join(' و ');
+    case 'match': return p.rows.map((r) => r.a);
+    case 'grid': return p.a;
+    case 'open': return 'إجابة مفتوحة مفصلة';
+    default: return null;
+  }
+}
+
+(async () => {
+  await new Promise((r) => server.listen(0, r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  console.log('محرك التصحيح:');
+  await step('اختيار، متعدد، عددي بصيغ عربية وكسور', () => {
+    assert.equal(S.gradePart({ type: 'choice', a: 2, pts: 1 }, 2).points, 1);
+    assert.equal(S.gradePart({ type: 'choice', a: 2, pts: 1 }, 1).points, 0);
+    assert.equal(S.gradePart({ type: 'multi', a: [0, 2], pts: 2 }, [2, 0]).points, 2);
+    assert.equal(S.gradePart({ type: 'multi', a: [0, 2], pts: 2 }, [0]).points, 0);
+    assert.equal(S.gradePart({ type: 'num', a: [0.5], pts: 1 }, '١/٢').points, 1);
+    assert.equal(S.gradePart({ type: 'num', a: [4.2, 4200], pts: 1 }, '4200').points, 1);
+    assert.equal(S.gradePart({ type: 'num', a: [36.87], tol: 2, pts: 1 }, '٣٧').points, 1);
+  });
+  await step('توصيل وجدول وعدة أعداد بدرجات جزئية', () => {
+    const m = { type: 'match', pts: 3, opts: ['a', 'b', 'c'], rows: [{ a: 0 }, { a: 1 }, { a: 2 }] };
+    assert.equal(S.gradePart(m, [0, 1, 2]).points, 3);
+    assert.equal(S.gradePart(m, [0, 2, 1]).points, 1);
+    const g = { type: 'grid', pts: 3, a: [[1, 0, 0], [1, 1, 0], [0, 0, 1]] };
+    assert.equal(S.gradePart(g, [[1, 0, 0], [1, 1, 0], [0, 0, 1]]).points, 3);
+    assert.equal(S.gradePart(g, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]).points, 2);
+    assert.equal(S.gradePart({ type: 'nums', pts: 2, rows: [{ a: 5 }, { a: 8 }] }, ['5', '٨']).points, 2);
+  });
+  await step('الإجابة القصيرة: تطبيع عربي، وغير المطابق يُحال للمصحح', () => {
+    const p = { type: 'short', pts: 1, acc: ['يقل', 'ينخفض'], n: 1 };
+    assert.equal(S.gradePart(p, 'يَقِلُّ معدل التمثيل الضوئي').points, 1);
+    assert.ok(S.gradePart(p, 'يتوقف تمامًا').pending);
+    assert.equal(S.gradePart({ type: 'short', pts: 1, acc: ['عطارد', 'زهره', 'مريخ'], n: 2 }, 'الزُّهرة والمرّيخ').points, 1);
+    assert.ok(S.gradePart({ type: 'open', pts: 2 }, 'نص').pending);
+    assert.equal(S.gradePart({ type: 'open', pts: 2 }, '').points, 0);
+  });
+  await step('الانعكاس والتوقيت العُماني', () => {
+    assert.deepEqual(S.reflectPoint({ x: 2, y: 3 }, 'y'), { x: -2, y: 3 });
+    assert.equal(new Date(S.omanLocalToUtc('2026-11-15T08:00')).toISOString(), '2026-11-15T04:00:00.000Z');
+  });
+  await step('المعقِّم يحذف السكربتات والأحداث ويُبقي الكسور والصور المحلية', () => {
+    const out = sanitize('<p onclick="x()">أ<script>alert(1)</script><span class="frac"><span>1</span><span>2</span></span><img src="/api/media/a.png"><img src="https://evil/x.png"><a href="javascript:x">r</a></p>');
+    assert.ok(!/script|onclick|evil|javascript/.test(out));
+    assert.ok(out.includes('class="frac"') && out.includes('/api/media/a.png'));
+  });
+
+  console.log('بنك أسئلة TIMSS:');
+  const st = client(), st4 = client(), gr = client(), ad = client();
+  ok(await st.login('talib8', '1234')); ok(await st4.login('talib4', '1234'));
+  ok(await gr.login('musahih', 'grader123')); ok(await ad.login('admin', 'admin123'));
+  await step('استيراد البنوك الأربعة: الأسئلة السليمة منشورة والمعلَّمة مسودات', async () => {
+    const o = ok(await ad.get('/api/admin/overview'));
+    const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
+    const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    assert.equal(total, inFiles);
+    assert.ok(pub >= 250, 'منشور: ' + pub);
+    for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
+  });
+  await step('لا يمكن نشر سؤال عليه ملاحظات مراجعة', async () => {
+    const list = ok(await ad.get('/api/admin/questions?journey=math4'));
+    const flagged = list.find((x) => x.issues.length);
+    assert.ok(flagged);
+    assert.equal((await ad.put(`/api/admin/questions/${flagged.id}`, { published: true })).status, 409);
+  });
+
+  console.log('رحلة طالب الصف الثامن (الرياضيات):');
+  let j, castleId, att;
+  await step('الطالب يرى رحلتي صفه فقط (رياضيات وعلوم الثامن)', async () => {
+    j = ok(await st.get('/api/me/journeys'));
+    assert.deepEqual(Object.keys(j.journeys), ['math8', 'sci8', 'pisa8', 'icils8']);
+    assert.equal(j.journeys.math8.stages.castle.reason, 'need_track');
+    assert.equal(j.journeys.math8.stages.ship.reason, 'prereq');
+    assert.equal(Object.keys(j.journeys.math8.tracks).length, 4);
+    assert.equal((await st.post('/api/me/track', { journey: 'math4', track: 'numbers' })).status, 400);
+  });
+  await step('اختيار باب الهندسة وسحب ٦ أسئلة من مجال الهندسة، مع حجب المفاتيح', async () => {
+    ok(await st.post('/api/me/track', { journey: 'math8', track: 'geometry' }));
+    castleId = ok(await st.post('/api/attempts/start', { journey: 'math8', stage: 'castle' })).id;
+    att = ok(await st.get(`/api/attempts/${castleId}`));
+    assert.equal(att.questions.length, 6);
+    assert.ok(att.questions.every((q) => q.domain === 'geometry'));
+    for (const q of att.questions) {
+      assert.equal(q.explanation, undefined);
+      for (const p of q.parts) { assert.equal(p.a, undefined); assert.equal(p.acc, undefined); if (p.rows) assert.ok(p.rows.every((r) => r.a === undefined)); }
+    }
+    assert.equal(att.deadline - att.startedAt, 25 * 60000);
+  });
+  let full;
+  await step('الإجابة عن كل الأجزاء مع رسم P(2،3) وصورتها P′(−2،3) على السبورة', async () => {
+    full = ok(await gr.get(`/api/attempts/${castleId}`)); // نسخة المصحح فيها المفاتيح
+    const P = { id: 'o1', t: 'pt', x: 2, y: 3, label: 'P' }, r = S.reflectPoint(P, 'y');
+    const board = { objects: [P, { id: 'o2', t: 'pt', x: r.x, y: r.y, label: S.primeLabel('P'), img: true }], coord: { on: true, step: 1 } };
+    const items = full.questions.map((q, n) => ({ qid: q.id, parts: Object.fromEntries(q.parts.map((p, i) => [i, correctAnswer(p)])), ...(n === 0 ? { board } : {}) }));
+    ok(await st.put(`/api/attempts/${castleId}/answers`, { items }));
+    const again = ok(await st.get(`/api/attempts/${castleId}`));
+    assert.equal(again.deadline, att.deadline, 'المؤقت ثابت بعد التحديث');
+    assert.equal(again.answers[full.questions[0].id].board.objects[1].x, -2);
+  });
+  await step('التسليم: تصحيح آلي، والأجزاء المفتوحة تنتظر المصحح', async () => {
+    const v = ok(await st.post(`/api/attempts/${castleId}/submit`));
+    const hasManual = full.questions.some((q) => q.parts.some((p) => p.type === 'open' || p.type === 'draw'));
+    assert.equal(v.status, hasManual ? 'pending_grading' : 'graded');
+    if (hasManual) {
+      const qq = ok(await gr.get('/api/grading/queue'));
+      assert.ok(qq.find((x) => x.id === castleId));
+      const items = [];
+      full.questions.forEach((q) => q.parts.forEach((p, i) => { if (p.type === 'open' || p.type === 'draw') items.push({ qid: q.id, part: i, points: p.pts, comment: 'أحسنت' }); }));
+      const g = ok(await gr.post(`/api/grading/${castleId}`, { items }));
+      assert.equal(g.status, 'graded');
+    }
+    const res = ok(await st.get(`/api/attempts/${castleId}`));
+    assert.equal(res.result.percent, 100, JSON.stringify(res.result).slice(0, 300));
+    const keyShown = (p) => p.a !== undefined || (Array.isArray(p.rows) && p.rows.every((r) => r.a !== undefined)) || p.acc !== undefined || p.type === 'open' || p.type === 'draw';
+    assert.ok(res.questions.every((q) => q.parts.every(keyShown)), 'المفاتيح تظهر بعد النشر');
+  });
+  await step('رخصة الانتقال باسم الطالب ومدرسته ومساره، وفتح السفينة', async () => {
+    j = ok(await st.get('/api/me/journeys'));
+    const lic = j.journeys.math8.license;
+    assert.equal(lic.name, 'سالم بن خالد الحارثي');
+    assert.equal(lic.trackName, 'الهندسة');
+    assert.equal(lic.school, 'مدرسة الإمام جابر بن زيد للتعليم الأساسي');
+    assert.equal(lic.phrase, 'بعلمك وطموحك تُسهم في بناء مستقبل عُمان.');
+    assert.ok(j.journeys.math8.stages.ship.canStart);
+    assert.equal(j.journeys.sci8.stages.ship.state, 'locked', 'رحلة العلوم مستقلة');
+  });
+  await step('السفينة لا تُفتح قبل موعدها، وتُفتح عند حلوله، وأسئلتها جديدة وموزعة على المجالات', async () => {
+    const o = ok(await ad.get('/api/admin/overview')), orig = o.stages.math8.ship.openAt;
+    ok(await ad.put('/api/admin/stages/math8/ship', { openAt: Date.now() + 1500 }));
+    assert.equal(ok(await st.get('/api/me/journeys')).journeys.math8.stages.ship.reason, 'not_open');
+    assert.equal((await st.post('/api/attempts/start', { journey: 'math8', stage: 'ship' })).status, 403);
+    await sleep(1700);
+    const id = ok(await st.post('/api/attempts/start', { journey: 'math8', stage: 'ship' })).id;
+    ok(await ad.put('/api/admin/stages/math8/ship', { openAt: orig }));
+    const sv = ok(await gr.get(`/api/attempts/${id}`));
+    assert.equal(sv.questions.length, 8);
+    assert.equal(new Set(sv.questions.map((q) => q.domain)).size, 4, 'موزعة على المجالات الأربعة');
+    const seen = new Set(full.questions.map((q) => q.id));
+    assert.ok(sv.questions.every((q) => !seen.has(q.id)), 'لا تكرار لأسئلة القلعة');
+    const items = sv.questions.map((q) => ({ qid: q.id, parts: Object.fromEntries(q.parts.map((p, i) => [i, correctAnswer(p)])) }));
+    ok(await st.put(`/api/attempts/${id}/answers`, { items }));
+    let v = ok(await st.post(`/api/attempts/${id}/submit`));
+    if (v.status === 'pending_grading') {
+      const its = []; sv.questions.forEach((q) => q.parts.forEach((p, i) => { if (['open', 'draw', 'short'].includes(p.type)) its.push({ qid: q.id, part: i, points: p.pts }); }));
+      v = ok(await gr.post(`/api/grading/${id}`, { items: its }));
+    }
+    assert.equal(v.status, 'graded');
+    assert.ok(ok(await st.get('/api/me/journeys')).journeys.math8.stages.khanjar.canStart);
+  });
+  let kid;
+  await step('الاختبار النهائي: الإغلاق العام قبل نهاية المؤقت يسلّم الإجابات المحفوظة', async () => {
+    ok(await ad.put('/api/admin/stages/math8/khanjar', { closeAt: Date.now() + 2500, feedbackMode: 'after_close' }));
+    kid = ok(await st.post('/api/attempts/start', { journey: 'math8', stage: 'khanjar' })).id;
+    const kv = ok(await gr.get(`/api/attempts/${kid}`));
+    assert.equal(kv.questions.length, 12);
+    assert.ok(kv.deadline <= Date.now() + 2600);
+    const items = kv.questions.map((q) => ({ qid: q.id, parts: Object.fromEntries(q.parts.map((p, i) => [i, correctAnswer(p)])) }));
+    ok(await st.put(`/api/attempts/${kid}/answers`, { items }));
+    const before = ok(await st.get(`/api/attempts/${kid}`));
+    assert.equal(before.released, false);
+    await sleep(3000);
+    const after = ok(await st.get(`/api/attempts/${kid}`));
+    assert.notEqual(after.status, 'in_progress');
+    assert.equal(after.submitReason, 'closed');
+    assert.equal((await st.put(`/api/attempts/${kid}/answers`, { qid: kv.questions[0].id, parts: { 0: '1' } })).status, 409);
+  });
+  await step('التغذية الراجعة بعد الإغلاق، والوسام، والمركز بعد الاعتماد والنشر', async () => {
+    const kv = ok(await gr.get(`/api/attempts/${kid}`));
+    if (kv.status === 'pending_grading') {
+      const its = []; kv.questions.forEach((q) => q.parts.forEach((p, i) => { const s = kv.result.scores[q.id].parts[i]; if (s.pending) its.push({ qid: q.id, part: i, points: p.pts }); }));
+      ok(await gr.post(`/api/grading/${kid}`, { items: its }));
+    }
+    const v = ok(await st.get(`/api/attempts/${kid}`));
+    assert.ok(v.released); assert.equal(v.result.percent, 100);
+    assert.ok(v.questions.some((q) => q.cog), 'المجال المعرفي يظهر بعد النشر');
+    j = ok(await st.get('/api/me/journeys'));
+    assert.ok(j.journeys.math8.badge);
+    assert.equal(j.journeys.math8.final.rank, null);
+    ok(await ad.put('/api/admin/settings', { rankingApproved: true, leaderboardPublished: true }));
+    assert.equal(ok(await st.get('/api/me/journeys')).journeys.math8.final.rank, 1);
+    assert.ok(ok(await st.get('/api/leaderboard/math8')).rows[0].me);
+  });
+  await step('تحليل الإتقان حسب المجال والمجال المعرفي', async () => {
+    const ins = ok(await ad.get('/api/admin/insights/math8'));
+    assert.ok(ins.domain.geometry && ins.domain.geometry.max > 0);
+    assert.ok(Object.keys(ins.cog).length >= 1);
+  });
+
+  console.log('الصف الرابع والعلوم والصلاحيات:');
+  await step('طالب الرابع يرى رحلتي الرابع بثلاثة أبواب، ولا يصل لأسئلة الثامن', async () => {
+    const d = ok(await st4.get('/api/me/journeys'));
+    assert.deepEqual(Object.keys(d.journeys), ['math4', 'sci4', 'read4']);
+    assert.equal(Object.keys(d.journeys.sci4.tracks).length, 3);
+    ok(await st4.post('/api/me/track', { journey: 'sci4', track: 'life' }));
+    const id = ok(await st4.post('/api/attempts/start', { journey: 'sci4', stage: 'castle' })).id;
+    const a = ok(await st4.get(`/api/attempts/${id}`));
+    assert.ok(a.questions.length === 6 && a.questions.every((q) => q.domain === 'life'));
+    assert.equal(a.grade, '4');
+    assert.equal((await st4.get(`/api/attempts/${castleId}`)).status, 403);
+    assert.equal((await st4.post('/api/attempts/start', { journey: 'math8', stage: 'castle' })).status, 403);
+  });
+  await step('الصلاحيات: الطالب والمصحح لا يصلان إلى الإدارة', async () => {
+    assert.equal((await st.get('/api/admin/overview')).status, 403);
+    assert.equal((await gr.get('/api/admin/questions?journey=math8')).status, 403);
+    assert.equal((await st.get('/api/grading/queue')).status, 403);
+    assert.equal((await client().get('/api/media/sci8-c_water.jpg')).status, 401);
+    assert.equal((await st.get('/api/media/sci8-c_water.jpg')).status, 200);
+  });
+  await step('تعديل السؤال يعقّم HTML ويرفع رقم النسخة، والمحاولات القديمة تحتفظ بنسختها', async () => {
+    const q = full.questions[0];
+    const cur = ok(await ad.get('/api/admin/questions?journey=math8')).find((x) => x.id === q.id);
+    const upd = ok(await ad.put(`/api/admin/questions/${q.id}`, { ...cur, stem: '<p>نص معدّل<script>x</script></p>' }));
+    assert.equal(upd.version, cur.version + 1);
+    assert.ok(!upd.stem.includes('script'));
+    const old = ok(await gr.get(`/api/attempts/${castleId}`));
+    assert.notEqual(old.questions.find((x) => x.id === q.id).stem, upd.stem);
+  });
+  await step('استيراد طلبة (اسم + مدرسة) مع توليد الحسابات، وتخطي المكرر، والدخول بالحساب المولَّد', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [
+      { name: 'أحمد بن علي الهنائي', school: 'مدرسة الخابورة' },
+      { name: 'فاطمة بنت سعيد', school: 'مدرسة الخابورة', grade: '٨' },
+      { name: 'مريم بنت سالم البلوشية', school: 'مدرسة الإمام جابر بن زيد للتعليم الأساسي' }, // موجودة مسبقًا (talib4)
+      { name: 'طالب بصف خاطئ', school: 'س', grade: '6' },
+      { name: '', school: 'سطر فارغ' },
+    ] }));
+    assert.equal(r.created.length, 2);
+    assert.equal(r.skipped.length, 1);
+    assert.equal(r.errors.length, 1);
+    const [a, f] = r.created;
+    assert.match(a.username, /^4\d{5}$/); assert.match(f.username, /^8\d{5}$/);
+    assert.match(a.password, /^\d{6}$/);
+    assert.equal(f.grade, '8');
+    const c = client();
+    ok(await c.login(a.username, a.password));
+    const jj = ok(await c.get('/api/me/journeys'));
+    assert.deepEqual(Object.keys(jj.journeys), ['math4', 'sci4', 'read4']);
+    assert.equal(jj.user.school, 'مدرسة الخابورة');
+    const re = ok(await ad.post('/api/admin/users/reset-passwords', { ids: [jj.user.id] }));
+    assert.notEqual(re.users[0].password, a.password);
+    assert.equal((await client().login(a.username, a.password)).status, 401, 'كلمة المرور القديمة توقفت');
+    ok(await client().login(a.username, re.users[0].password));
+    assert.equal((await st.post('/api/admin/users/import', { students: [{ name: 'x', school: 'y' }] })).status, 403);
+  });
+  await step('روابط الفيديو: يوتيوب وDrive مقبولة وغيرها مرفوض', () => {
+    assert.equal(S.videoEmbed('https://www.youtube.com/watch?v=dQw4w9WgXcQ').provider, 'youtube');
+    assert.equal(S.videoEmbed('https://youtu.be/dQw4w9WgXcQ?t=30').id, 'dQw4w9WgXcQ');
+    assert.equal(S.videoEmbed('https://www.youtube.com/shorts/dQw4w9WgXcQ').embed, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0');
+    assert.equal(S.videoEmbed('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing').provider, 'drive');
+    assert.equal(S.videoEmbed('https://evil.example.com/watch?v=dQw4w9WgXcQ'), null);
+    assert.equal(S.videoEmbed('javascript:alert(1)'), null);
+  });
+  await step('فيديو شرح السؤال لا يظهر أثناء المحاولة ويظهر بعد نشر النتيجة', async () => {
+    const vid = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const qs = ok(await ad.get('/api/admin/questions?journey=math4')).filter((x) => x.domain === 'data' && x.published);
+    for (const x of qs) ok(await ad.put(`/api/admin/questions/${x.id}`, { ...x, video: vid }));
+    assert.equal((await ad.put(`/api/admin/questions/${qs[0].id}`, { ...qs[0], video: 'https://bad.example/v' })).status, 400);
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'طالب الفيديو', school: 'مدرسة التجربة' }] }));
+    const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+    ok(await c.post('/api/me/track', { journey: 'math4', track: 'data' }));
+    const id = ok(await c.post('/api/attempts/start', { journey: 'math4', stage: 'castle' })).id;
+    const during = ok(await c.get(`/api/attempts/${id}`));
+    assert.ok(during.questions.every((x) => x.video === undefined), 'محجوب أثناء المحاولة');
+    ok(await c.post(`/api/attempts/${id}/submit`));
+    const after = ok(await c.get(`/api/attempts/${id}`));
+    assert.ok(after.released);
+    assert.ok(after.questions.every((x) => x.video === vid), 'يظهر بعد النشر');
+  });
+  await step('فيديوهات المراجعة لكل مجال: الحفظ والتحقق وحصرها على صف الطالب', async () => {
+    assert.equal((await ad.put('/api/admin/videos/math8', { geometry: [{ title: 'x', url: 'https://bad.example/v' }] })).status, 400);
+    assert.equal((await ad.put('/api/admin/videos/math8', { unknown: [] })).status, 400);
+    ok(await ad.put('/api/admin/videos/math8', { geometry: [{ title: 'الانعكاس في المستوى الإحداثي', url: 'https://youtu.be/dQw4w9WgXcQ' }, { title: '', url: '' }] }));
+    const v = ok(await st.get('/api/videos/math8'));
+    assert.equal(v.geometry.length, 1);
+    assert.equal(v.geometry[0].title, 'الانعكاس في المستوى الإحداثي');
+    assert.equal((await st4.get('/api/videos/math8')).status, 403);
+    assert.equal((await st.put('/api/admin/videos/math8', {})).status, 403);
+    const o = ok(await ad.get('/api/admin/overview'));
+    assert.ok(!Object.keys(o.settings).some((k) => k.startsWith('videos:')), 'لا تختلط بإعدادات المسابقة');
+  });
+  await step('تعادل الدرجات يعني الاشتراك في المركز، والمعيار لا يتغير بعد البدء', async () => {
+    const t = Date.now();
+    const { lastInsertRowid: uid } = db.prepare("INSERT INTO users(username,pass,role,name,grade,school,tracks,created_at) VALUES('s2','x','student','مريم سالم','8','مدرسة أخرى','{\"math8\":\"numbers\"}',?)").run(t);
+    db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,submitted_at,status,snapshot,total,max,percent,passed,graded_at) VALUES(?,'math8','khanjar',null,?,?,'graded','[]',10,10,100,1,?)").run(uid, t, t, t);
+    assert.deepEqual(ok(await ad.get('/api/admin/leaderboard/math8')).rows.filter((r) => r.final != null).map((r) => r.finalRank), [1, 1]);
+    assert.equal((await ad.put('/api/admin/settings', { tieBreak: 'earlier_submit' })).status, 409);
+  });
+
+  await step('معركة الرحلة: حفظ الاختيار وقواعده، ومجموعة الوحوش بعد النجاح المنشور فقط', async () => {
+    const me = ok(await st.get('/api/me/journeys'));
+    const t = Date.now();
+    const { lastInsertRowid: aid } = db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,deadline,status,snapshot) VALUES(?,'math8','khanjar',null,?,?,'in_progress','[]')").run(me.user.id, t, t + 6e5);
+    assert.equal((await st.post(`/api/attempts/${aid}/battle`, { hero: 'boy', monster: 'cobra' })).status, 400, 'الخنجر للزعيم الأخير فقط');
+    assert.equal((await st.post(`/api/attempts/${aid}/battle`, { hero: 'x', monster: 'dragon' })).status, 400);
+    assert.equal((await st4.post(`/api/attempts/${aid}/battle`, { hero: 'girl', monster: 'dragon' })).status, 403, 'لا يختار لغيره');
+    ok(await st.post(`/api/attempts/${aid}/battle`, { hero: 'girl', monster: 'dragon' }));
+    assert.deepEqual(ok(await st.get(`/api/attempts/${aid}`)).battle, { hero: 'girl', monster: 'dragon' });
+    assert.ok(!(ok(await st.get('/api/me/journeys')).collection || []).some((c) => c.monster === 'dragon'), 'لا يُضاف قبل النجاح');
+    db.prepare("UPDATE attempts SET status='graded', submitted_at=?, total=10, max=10, percent=100, passed=1, graded_at=? WHERE id=?").run(t, t, aid);
+    const col = ok(await st.get('/api/me/journeys')).collection;
+    assert.ok(col.some((c) => c.monster === 'dragon' && c.stage === 'khanjar'), 'أُضيف بعد النجاح المنشور');
+    // بعد التسليم لا يتغير الوحش المهزوم
+    ok(await st.post(`/api/attempts/${aid}/battle`, { hero: 'boy', monster: 'dragon' }));
+    assert.equal(ok(await st.get(`/api/attempts/${aid}`)).battle.hero, 'girl');
+  });
+
+  console.log('التصحيح الإلكتروني والحسم المبكر:');
+  await step('«فسّر»: درجة كاملة آليًا عند ذكر الأفكار الأساسية، وغير ذلك للمصحح (لا صفر آلي)', () => {
+    const p = { type: 'open', pts: 1, model: 'كانت 20° الساعة 8 و26° الساعة 10، فدرجة الحرارة نحو 23°.', keys: ['20', '26'] };
+    const g = S.gradePart(p, 'لأنها كانت ٢٠ درجة الساعة 8 ثم 26 الساعة 10');
+    assert.equal(g.points, 1); assert.ok(g.auto && g.kw);
+    assert.ok(S.gradePart(p, 'كانت 20 درجة').pending, 'فكرة واحدة من فكرتين لا تكفي');
+    assert.ok(S.gradePart(p, 'توقيت 8 و 10 دقايق').pending, 'غير المطابق للمصحح');
+    const q = { type: 'open', pts: 1, keys: ['ابرد', 'بارد', 'شكل', 'مسك', 'يطفو', 'ذوب'] };
+    assert.equal(S.gradePart(q, 'الثلج له شكل ثابت ويطفو فوق الماء').points, 1);
+    assert.ok(S.gradePart(q, 'الثلج له شكل ثابت').pending, 'فكرة واحدة من عدة أفكار لا تكفي');
+    assert.ok(S.gradePart({ type: 'open', pts: 1, model: 'أي شيء' }, 'إجابة طويلة صحيحة ربما').pending, 'بلا كلمات مفتاحية: للمصحح');
+    assert.equal(S.gradePart(p, '').points, 0, 'الفارغ صفر');
+  });
+  await step('الحسم المبكر: ناجح أو لم يبلغ الحد فورًا عندما تكون النتيجة محسومة، والسفينة تُفتح دون انتظار المصحح', async () => {
+    const mk = async (name) => {
+      const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name, school: 'مدرسة الحسم' }] }));
+      const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+      ok(await c.post('/api/me/track', { journey: 'math4', track: 'data' }));
+      return { c, uid: db.prepare('SELECT id FROM users WHERE username=?').get(r.created[0].username).id };
+    };
+    // ٣ أسئلة اختيار (درجة لكل منها) + جزء «فسّر» واحد بلا كلمات مفتاحية مطابقة → يبقى للمصحح
+    const snap = [1, 2, 3].map((n) => ({ id: 900000 + n, domain: 'data', parts: [{ type: 'choice', pts: 1, a: 0, opts: ['أ', 'ب'] }] }))
+      .concat([{ id: 900004, domain: 'data', parts: [{ type: 'open', pts: 1, model: 'x', keys: ['كلمةنادرة'] }] }]);
+    const run = async (who, right) => {
+      const t = Date.now();
+      const id = Number(db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,deadline,status,snapshot) VALUES(?,'math4','castle','data',?,?,'in_progress',?)").run(who.uid, t, t + 6e5, JSON.stringify(snap)).lastInsertRowid);
+      const items = snap.map((q, n) => ({ qid: q.id, parts: { 0: q.parts[0].type === 'open' ? 'شرح لا يطابق' : n < right ? 0 : 1 } }));
+      ok(await who.c.put(`/api/attempts/${id}/answers`, { items }));
+      return { id, v: ok(await who.c.post(`/api/attempts/${id}/submit`)) };
+    };
+    const A = await mk('طالب ناجح محسوم'), a = await run(A, 3);
+    assert.equal(a.v.status, 'pending_grading');
+    assert.ok(a.v.result.decided && a.v.result.passed, 'ناجح محسوم (75٪ قبل تصحيح الجزء المفتوح)');
+    const ja = ok(await A.c.get('/api/me/journeys')).journeys.math4;
+    assert.equal(ja.stages.castle.state, 'completed'); assert.ok(ja.stages.ship.canStart, 'السفينة مفتوحة فورًا'); assert.ok(ja.license, 'الرخصة');
+    assert.ok(ok(await gr.get('/api/grading/queue')).find((x) => x.id === a.id), 'ما زالت في قائمة المصحح');
+    const g = ok(await gr.post(`/api/grading/${a.id}`, { items: [{ qid: 900004, part: 0, points: 0 }] }));
+    assert.equal(g.status, 'graded'); assert.equal(g.result.passed, true, 'التصحيح لا يقلب النتيجة المحسومة');
+    const B = await mk('طالب لم يبلغ'), b = await run(B, 0);
+    assert.ok(b.v.result.decided && b.v.result.passed === false, 'حتى الدرجة الكاملة للجزء المتبقي (25٪) لا تكفي');
+    assert.equal(ok(await B.c.get('/api/me/journeys')).journeys.math4.stages.ship.reason, 'prereq');
+    const C = await mk('طالب غير محسوم'), c = await run(C, 2);
+    assert.ok(c.v.result.pending && !c.v.result.decided, '50٪ الآن و75٪ إن صح الجزء المفتوح: ينتظر المصحح');
+    assert.equal(ok(await C.c.get('/api/me/journeys')).journeys.math4.stages.ship.reason, 'prereq');
+  });
+  console.log('ميزات المعلم والطالب الجديدة:');
+  await step('رحلة القراءة للصف الرابع: نصوص في المسارين، وتبدأ القلعة بأسئلة من المسار المختار مع النص', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'قارئة صغيرة', school: 'مدرسة القراءة', section: '1' }] }));
+    const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+    const j = ok(await c.get('/api/me/journeys'));
+    assert.ok(j.journeys.read4, 'رحلة القراءة ظاهرة'); assert.deepEqual(Object.keys(j.journeys.read4.tracks), ['literary', 'informational']);
+    ok(await c.post('/api/me/track', { journey: 'read4', track: 'literary' }));
+    const id = ok(await c.post('/api/attempts/start', { journey: 'read4', stage: 'castle' })).id;
+    const att = ok(await c.get(`/api/attempts/${id}`));
+    assert.ok(att.questions.length >= 6 && att.questions.every((q) => q.domain === 'literary' && /class="passage"/.test(q.stem)), 'أسئلة أدبية مع نصها');
+    assert.ok(att.questions.every((q) => q.parts.every((p) => p.a === undefined && p.acc === undefined && p.keys === undefined)), 'المفاتيح محجوبة');
+  });
+  await step('التدريب المتدرّج: خمسة أسئلة بلا مفاتيح، والتصحيح على الخادم، و70٪ تنقل إلى المستوى التالي', async () => {
+    const s = ok(await st4.post('/api/practice/start', { journey: 'math4', level: 1 }));
+    assert.equal(s.questions.length, 5);
+    assert.ok(s.questions.every((q) => q.parts.every((p) => p.a === undefined && !(p.rows || []).some((x) => x.a !== undefined))), 'لا مفاتيح في المتصفح');
+    // إجابات صحيحة من البنك نفسه (يقرأها الاختبار من قاعدة البيانات)
+    const answers = {};
+    for (const q of s.questions) { const d = JSON.parse(db.prepare('SELECT data FROM questions WHERE id=?').get(q.id).data); answers[q.id] = { parts: Object.fromEntries(d.parts.map((p, i) => [i, correctAnswer(p)])) }; }
+    const r = ok(await st4.post(`/api/practice/${s.id}/check`, { answers }));
+    assert.equal(r.percent, 100); assert.ok(r.passed); assert.equal(r.next, 2);
+    assert.equal((await st4.post(`/api/practice/${s.id}/check`, { answers })).status, 404, 'الجلسة تُستعمل مرة واحدة');
+    assert.equal((await st.post('/api/practice/start', { journey: 'math4', level: 1 })).status, 403, 'رحلة ليست لصفه');
+  });
+  await step('التدريب: نقاط ومستويات، فلتر غير المحلولة، تلميح لا يكشف الإجابة، واختبار محاكٍ بطول يختاره الطالب', async () => {
+    const p0 = ok(await st4.get('/api/me/points'));
+    assert.equal(p0.points, 50, '5 إجابات صحيحة × 10'); assert.equal(p0.progress.math4.solved, 5); assert.ok(p0.progress.math4.total > 5); assert.ok(p0.level);
+    const solvedIds = new Set(db.prepare('SELECT qid FROM practice_log WHERE correct=1').all().map((r) => r.qid));
+    const s = ok(await st4.post('/api/practice/start', { journey: 'math4', level: 1, unsolved: true }));
+    assert.ok(s.questions.every((q) => !solvedIds.has(q.id)), 'لا يعيد المحلولة');
+    const answers = {};
+    for (const q of s.questions) {
+      const d = JSON.parse(db.prepare('SELECT data FROM questions WHERE id=?').get(q.id).data);
+      answers[q.id] = { parts: Object.fromEntries(d.parts.map((p, i) => [i, correctAnswer(p)])) };
+      const h = ok(await st4.post(`/api/practice/${s.id}/hint`, { qid: q.id }));
+      assert.ok(h.text && h.text.length > 5, 'نص التلميح');
+      for (const p of d.parts) if (p.type === 'num') for (const v of [].concat(p.a)) assert.ok(!new RegExp(`(^|[^\\d.])${String(v).replace('.', '\\.')}($|[^\\d])`).test(h.text.replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660)), `التلميح لا يكشف ${v}: ${h.text}`);
+    }
+    assert.equal((await st4.post(`/api/practice/${s.id}/hint`, { qid: 999999 })).status, 404, 'تلميح لسؤال خارج الجلسة');
+    const r = ok(await st4.post(`/api/practice/${s.id}/check`, { answers }));
+    assert.ok(r.results.every((x) => x.earned === 5), 'التلميح ينصّف النقاط'); assert.equal(r.me.points, 75);
+    const m = ok(await st4.post('/api/practice/start', { journey: 'math4', mock: 15 }));
+    assert.equal(m.questions.length, 15); assert.equal(m.minutes, 23); assert.ok(m.mock);
+    assert.ok(new Set(m.questions.map((q) => q.domain)).size >= 2, 'من أكثر من مجال');
+    assert.ok(m.questions.every((q) => q.parts.every((p) => p.a === undefined)), 'لا مفاتيح');
+    assert.equal((await st4.post(`/api/practice/${m.id}/hint`, { qid: m.questions[0].id })).status, 400, 'لا تلميح في المحاكي');
+    const mr = ok(await st4.post(`/api/practice/${m.id}/check`, { answers: {} }));
+    assert.ok(mr.mock && mr.percent === 0 && mr.earned === 0 && mr.results.every((x) => x.domain));
+    assert.equal((await st4.post('/api/practice/start', { journey: 'math4', mock: 99 })).data.questions.length, 10, 'طول غير مسموح → 10');
+  });
+  await step('الدخول السريع: أسماء الطلبة لا تظهر إلا برمز المدرسة الصحيح، ثم يدخل الطالب برمزه', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'طالب الرمز', school: 'مدرسة الرمز', section: '3' }] }));
+    assert.equal((await ad.put('/api/admin/school-codes', { codes: { 'مدرسة الرمز': 'ab' } })).status, 400, 'رمز قصير مرفوض');
+    ok(await ad.put('/api/admin/school-codes', { codes: { 'مدرسة الرمز': 'rmz2026' } }));
+    const c = client();
+    assert.deepEqual(ok(await c.get('/api/quick/schools')).schools, ['مدرسة الرمز']);
+    assert.equal((await c.post('/api/quick/school', { school: 'مدرسة الرمز', code: 'xxxx' })).status, 401);
+    const g = ok(await c.post('/api/quick/school', { school: 'مدرسة الرمز', code: 'RMZ2026' }));
+    const stu = g.sections.find((x) => x.section === '3').students.find((x) => x.name === 'طالب الرمز');
+    assert.equal((await c.post('/api/quick/login', { school: 'مدرسة الرمز', code: 'RMZ2026', id: stu.id, pass: 'wrong' })).status, 401);
+    const me = ok(await c.post('/api/quick/login', { school: 'مدرسة الرمز', code: 'RMZ2026', id: stu.id, pass: r.created[0].password }));
+    assert.equal(me.user.name, 'طالب الرمز');
+    ok(await ad.put('/api/admin/school-codes', { codes: {} }));
+  });
+  await step('تحليل المفردات: لكل سؤال الظهور والإتقان والتوزيع، مع التصفية بالمرحلة', async () => {
+    const d = ok(await ad.get('/api/admin/insights/math8'));
+    assert.ok(Array.isArray(d.items) && d.items.length, 'توجد مفردات');
+    const it = d.items[0];
+    for (const k of ['id', 'n', 'full', 'partial', 'wrong', 'omitted', 'pending', 'got', 'max']) assert.ok(k in it, k);
+    const f = ok(await ad.get('/api/admin/insights/math8?stage=ship'));
+    assert.ok(f.items.every((x) => x.stage === 'ship'));
+    assert.equal((await st.get('/api/admin/insights/math8')).status, 403);
+  });
+  console.log('الأدوار الجديدة وملاحظات المشرفة:');
+  await step('المديرية والمشرف: يراجع الأسئلة ويعتمدها ويرى التقارير، ولا يصل إلى المستخدمين والإعدادات والتصحيح', async () => {
+    ok(await ad.post('/api/admin/users', { username: 'mushrif1', password: 'sup12345', name: 'مشرف المديرية', role: 'supervisor' }));
+    const c = client(); ok(await c.login('mushrif1', 'sup12345'));
+    const qs = ok(await c.get('/api/admin/questions?journey=math4'));
+    const q0 = qs.find((x) => !x.published) || qs[0];
+    ok(await c.put(`/api/admin/questions/${q0.id}`, { ...q0, issues: [], published: true }), 'اعتماد سؤال بعد معالجة ملاحظاته');
+    ok(await c.get('/api/admin/insights/math8')); ok(await c.get('/api/admin/leaderboard/math8')); ok(await c.get('/api/admin/schools-ranking/math8')); ok(await c.get('/api/admin/dashboard'));
+    for (const p of ['/api/admin/users', '/api/grading/queue']) assert.equal((await c.get(p)).status, 403, p);
+    assert.equal((await c.put('/api/admin/settings', { schoolName: 'x' })).status, 403);
+  });
+  await step('حساب المدرسة: يرى طلبة مدرسته فقط في الترتيب والتحليل والمحاولات', async () => {
+    assert.equal((await ad.post('/api/admin/users', { username: 'madrasa0', password: 'sch12345', name: 'مدرسة بلا اسم', role: 'school' })).data.errors.length, 1, 'يحتاج اسم المدرسة');
+    const me = ok(await st.get('/api/me')).user;
+    ok(await ad.post('/api/admin/users', { username: 'madrasa1', password: 'sch12345', name: 'إدارة مدرسة أخرى', role: 'school', school: 'مدرسة لا يدرس فيها أحد' }));
+    const c = client(); ok(await c.login('madrasa1', 'sch12345'));
+    const lb = ok(await c.get('/api/admin/leaderboard/math8'));
+    assert.equal(lb.rows.length, 0, 'لا يرى طلبة المدارس الأخرى');
+    const ins = ok(await c.get('/api/admin/insights/math8'));
+    assert.equal(ins.items.length, 0, 'تحليل مدرسته فقط');
+    const att = db.prepare("SELECT id FROM attempts WHERE user_id=? LIMIT 1").get(me.id);
+    if (att) assert.equal((await c.get(`/api/attempts/${att.id}`)).status, 403, 'محاولة طالب من مدرسة أخرى');
+    const sr = ok(await c.get('/api/admin/schools-ranking/math8'));
+    assert.ok(Array.isArray(sr.schools));
+    assert.equal((await c.get('/api/grading/queue')).status, 403);
+  });
+  await step('قياس الأثر: أول محاولة مصححة (قبلي) مقابل آخرها (بعدي) لكل طالب', async () => {
+    const d = ok(await ad.get('/api/admin/insights/math8'));
+    assert.ok(d.impact && 'students' in d.impact && 'pre' in d.impact && 'post' in d.impact);
+  });
+  await step('مستويات الشهادة: برونزية وفضية وذهبية وماسية حسب الدرجة', async () => {
+    const tier = (v) => (v >= 90 ? 'diamond' : v >= 80 ? 'gold' : v >= 70 ? 'silver' : v >= 60 ? 'bronze' : null);
+    const src = fs.readFileSync(path.join(__dirname, '../public/js/cert.js'), 'utf8');
+    for (const k of ['diamond', 'gold', 'silver', 'bronze']) assert.ok(src.includes(`key: '${k}'`), k);
+    assert.deepEqual([59, 60, 75, 85, 95].map(tier), [null, 'bronze', 'silver', 'gold', 'diamond']);
+  });
+  console.log('اختبارات المعلم:');
+  await step('المعلم يبني اختبارًا لشعبة من البنك، والطالب يراه ويحلّه ويُصحَّح آليًا، والمعلم يرى النتائج', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'طالب اختبار المعلم', school: 'مدرسة المعلم', section: '7' }, { name: 'طالب شعبة أخرى', school: 'مدرسة المعلم', section: '8' }] }));
+    const bank = ok(await gr.get('/api/teacher/questions?journey=math8')).filter((x) => x.types.every((ty) => ['choice', 'num'].includes(ty))).slice(0, 3);
+    assert.equal(bank.length, 3);
+    assert.equal((await gr.post('/api/teacher/tests', { title: '', journey: 'math8', qids: bank.map((x) => x.id) })).status, 400, 'العنوان مطلوب');
+    const t = ok(await gr.post('/api/teacher/tests', { title: 'اختبار قصير', journey: 'math8', school: 'مدرسة المعلم', section: '7', durationMin: 10, passPercent: 60, maxAttempts: 1, qids: bank.map((x) => x.id) }));
+    const a = client(); ok(await a.login(r.created[0].username, r.created[0].password));
+    const b = client(); ok(await b.login(r.created[1].username, r.created[1].password));
+    assert.equal(ok(await b.get('/api/me/tests')).length, 0, 'لا يظهر لشعبة أخرى');
+    const mine = ok(await a.get('/api/me/tests')); assert.equal(mine.length, 1); assert.ok(mine[0].canStart);
+    assert.equal((await a.post('/api/attempts/start', { journey: 'math8', stage: 'custom' })).status, 400, 'لا يبدأ إلا من صفحة الاختبار');
+    const id = ok(await a.post(`/api/tests/${t.id}/start`)).id;
+    const att = ok(await a.get(`/api/attempts/${id}`));
+    assert.equal(att.stageName, 'اختبار قصير'); assert.equal(att.questions.length, 3);
+    assert.ok(att.questions.every((q) => q.parts.every((p) => p.a === undefined)), 'المفاتيح محجوبة');
+    const items = [];
+    for (const q of att.questions) { const d = JSON.parse(db.prepare('SELECT data FROM questions WHERE id=?').get(q.id).data); items.push({ qid: q.id, parts: Object.fromEntries(d.parts.map((p, i) => [i, correctAnswer(p)])) }); }
+    ok(await a.put(`/api/attempts/${id}/answers`, { items }));
+    const v = ok(await a.post(`/api/attempts/${id}/submit`));
+    assert.equal(v.status, 'graded'); assert.equal(v.result.percent, 100);
+    assert.equal((await a.post(`/api/tests/${t.id}/start`)).status, 403, 'استنفد المحاولة الوحيدة');
+    const res = ok(await gr.get(`/api/teacher/tests/${t.id}/results`));
+    assert.equal(res.attempts.length, 1); assert.equal(res.attempts[0].percent, 100); assert.equal(res.items.length, 3);
+    assert.equal((await st.get('/api/teacher/tests')).status, 403, 'الطالب لا يصل إلى أدوات المعلم');
+    ok(await gr.del(`/api/teacher/tests/${t.id}`));
+    assert.equal(ok(await a.get('/api/me/tests')).length, 0);
+  });
+  server.close(); db.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const failed = results.filter((x) => !x).length;
+  console.log(`\n${results.length - failed}/${results.length} نجحت`);
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

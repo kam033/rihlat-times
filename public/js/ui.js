@@ -142,3 +142,35 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') 
   const start = () => { fixMathDir(document.body); new MutationObserver((ms) => { for (const r of ms) r.addedNodes.forEach((n) => { if (n.nodeType === 1) fixMathDir(n); }); }).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 }
+
+/** مراجعة قبل التسليم: تعرض الأسئلة غير المُجابة والمعلَّمة للمراجعة، وتُرجع 'submit' أو رقم سؤال للانتقال إليه أو null */
+export function reviewDialog({ total, unanswered = [], flagged = [] }) {
+  return new Promise((resolve) => {
+    let done = false;
+    const chips = (arr, cls) => arr.map((i) => `<button type="button" class="rv-chip ${cls}" data-go="${i}">${i + 1}</button>`).join('');
+    const m = modal(`<h3 style="margin-top:0">📋 مراجعة قبل التسليم</h3>
+      <p>الأسئلة المُجاب عنها: <b dir="ltr">${total - unanswered.length} / ${total}</b></p>
+      ${unanswered.length ? `<div class="rv-group"><b>⭕ أسئلة لم تُجب عنها:</b><div class="rv-chips">${chips(unanswered, 'un')}</div></div>` : '<div class="notice ok">✓ أجبت عن جميع الأسئلة.</div>'}
+      ${flagged.length ? `<div class="rv-group"><b>🚩 أسئلة علّمتها للمراجعة:</b><div class="rv-chips">${chips(flagged, 'fl')}</div></div>` : ''}
+      <p class="small muted">اضغط رقم أي سؤال للعودة إليه. لا يمكن تعديل الإجابات بعد التسليم.</p>
+      <div class="actions"><button class="btn" data-close>العودة إلى الأسئلة</button><button class="btn primary" data-ok>تسليم الآن</button></div>`,
+      { onClose: () => { if (!done) resolve(null); } });
+    m.root.querySelector('[data-ok]').onclick = () => { done = true; m.close(); resolve('submit'); };
+    m.root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { done = true; m.close(); resolve(+b.dataset.go); }));
+  });
+}
+
+/** مشاركة نتيجة نصيًا: واتساب، تيليجرام، البريد، أو النسخ (لا يُرسل شيء تلقائيًا؛ يختار الطالب التطبيق) */
+export function shareDialog(text) {
+  const t = encodeURIComponent(text), url = encodeURIComponent(location.origin);
+  const m = modal(`<h3 style="margin-top:0">📤 مشاركة النتيجة</h3><p class="share-text">${esc(text)}</p>
+    <div class="share-grid">
+      <a class="btn green" target="_blank" rel="noopener" href="https://wa.me/?text=${t}">📱 واتساب</a>
+      <a class="btn sea" target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${t}">✈️ تيليجرام</a>
+      <a class="btn" href="mailto:?subject=${encodeURIComponent('نتيجتي')}&body=${t}">📧 البريد</a>
+      <button class="btn" type="button" data-copy>📋 نسخ النص</button>
+      ${navigator.share ? '<button class="btn gold" type="button" data-native>📲 مشاركة من الجهاز</button>' : ''}
+    </div><div class="actions"><button class="btn" data-close>إغلاق</button></div>`);
+  m.root.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('نُسخ النص ✓'); } catch { toast('تعذّر النسخ، انسخه يدويًا.', 'err'); } };
+  const nb = m.root.querySelector('[data-native]'); if (nb) nb.onclick = () => navigator.share({ text }).catch(() => {});
+}

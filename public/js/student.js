@@ -1,11 +1,11 @@
 // واجهات الطالب: رحلتا الرياضيات والعلوم، القلعة وأبوابها، النتيجة والتغذية الراجعة، جواز الرحلة، التمرين، المراكز
-import { el, esc, api, toast, modal, confirmDialog, fmtDateTime, fmtDate, fmtPct, relTime, safeStorage, S, openVideo } from './ui.js';
+import { el, esc, api, toast, modal, confirmDialog, reviewDialog, shareDialog, fmtDateTime, fmtDate, fmtPct, relTime, safeStorage, S, openVideo } from './ui.js';
 import { mapSVG, STAGE_ART, doorSVG, castleSVG, shipSVG, khanjarSVG, lockSVG, checkSVG } from './art.js';
 import { drawCertificate, downloadPdf, badgeSVG, certTier } from './cert.js';
 import { Board } from './board.js';
 import { renderQuiz } from './quiz.js';
 import { pickDialog, hasChoice, replay, collectionHtml, MONSTERS, hpFor, gateGame, suggested } from './battle.js';
-import { renderQuestion } from './qrender.js';
+import { renderQuestion, questionAnswered } from './qrender.js';
 import { officialCard } from './resources.js';
 import { levelForStage } from './rope.js';
 import { toolsButton, closeTools } from './tools.js';
@@ -476,7 +476,7 @@ export async function viewResult(root, app, id) {
       <div class="card"><div class="muted">${att.stage === 'khanjar' ? 'الوسام' : 'الخطوة التالية'}</div><div data-r="next" style="margin-top:6px"></div></div></div>`; }
   root.innerHTML = '';
   const page = el(`<div class="page">
-    <div class="row" style="gap:8px"><a href="#/j/${att.journey}" class="btn sm ghost">→ الخريطة</a>${att.released && r && (att.status === 'graded' || r.decided) ? '<button class="btn sm gold" data-r="report">📄 تقرير النتيجة PDF</button>' : ''}</div>
+    <div class="row" style="gap:8px"><a href="#/j/${att.journey}" class="btn sm ghost">→ الخريطة</a>${att.released && r && (att.status === 'graded' || r.decided) ? '<button class="btn sm gold" data-r="report">📄 تقرير النتيجة PDF</button>' : ''}${att.released && r && !r.pending ? '<button class="btn sm sea" data-r="share">📤 مشاركة النتيجة</button>' : ''}</div>
     <h1 style="margin-top:10px">نتيجة ${esc(att.stageName)} <span class="small muted">— ${esc(att.journeyName)}${att.trackName ? ' · ' + esc(att.trackName) : ''}</span></h1>
     <p class="muted small">التسليم: ${fmtDateTime(att.submittedAt)}</p>
     <div data-r="battle"></div>
@@ -487,6 +487,7 @@ export async function viewResult(root, app, id) {
     </div>
   </div>`);
   root.appendChild(page);
+  const shb = page.querySelector('[data-r=share]'); if (shb) shb.onclick = () => shareDialog(document.body.classList.contains('lang-en') ? `🎉 I scored ${Math.round(r.percent)}% on the TIMSS Journey platform (${S.JOURNEYS[att.journey].subject === 'math' ? 'Mathematics' : 'Science'} — Grade ${S.JOURNEYS[att.journey].grade}). #TIMSS_Oman` : `🎉 حصلت على ${fmtPct(r.percent)} في ${att.stageName} — ${att.journeyName} على منصة ${app.info.competitionName || 'رحلة تايمز'}. #تيمز_عمان`);
   const rb = page.querySelector('[data-r=report]');
   if (rb) rb.onclick = async () => { rb.disabled = true; try { await (await import('./report.js')).downloadReport(att); } catch (e) { toast(e.message, 'err'); } rb.disabled = false; };
   const nx = page.querySelector('[data-r=next]');
@@ -669,7 +670,7 @@ export async function viewTrain(root, app, jkey) {
   const isMath = /^math|^pisa/.test(jkey);
   root.innerHTML = '';
   const page = el(`<div class="page">
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><a href="#/j/${jkey}" class="btn sm ghost">→ الخريطة</a><span class="spacer"></span><span data-r="tools"></span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${app.user.guest ? '' : `<a href="#/j/${jkey}" class="btn sm ghost">→ الخريطة</a>`}<span class="spacer"></span><span data-r="tools"></span></div>
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px"><h1 style="margin:0">🪜 التدريب المتدرّج</h1><span class="spacer"></span><span data-r="pts"></span></div>
     <p class="muted">خمسة أسئلة في كل مستوى. إذا أجبت عن 70٪ فأكثر صعدت إلى المستوى التالي، وإلا تدرّبت بأسئلة جديدة من المستوى نفسه. التدريب لا يؤثر في درجاتك أو مراحلك، لكنه يمنحك نقاطًا: 10 للإجابة الصحيحة، و5 إذا استعنت بالتلميح.</p>
     ${journeyTabs(data, jkey, '#/train/')}
@@ -709,11 +710,21 @@ export async function viewTrain(root, app, jkey) {
     let s; try { s = await api('/api/practice/start', { method: 'POST', body: { journey: jkey, level, domain, unsolved, mock } }); } catch (e) { body.innerHTML = `<div class="notice err">${esc(e.message)}</div>`; return; }
     const answers = {};
     const n = s.questions.length;
-    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span><b class="mock-timer" data-r="timer" dir="ltr"></b>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
-      <div class="stack">${s.questions.map((q, i) => `<div class="card tight" data-tq="${q.id}"><div class="row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(J.tracks[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge">${COGN[q.cog]}</span>` : ''}<span class="spacer"></span>${s.mock ? '' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
+    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span><b class="mock-timer" data-r="timer" dir="ltr"></b></div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
+      <div class="stack">${s.questions.map((q, i) => `<div class="card tight" data-tq="${q.id}"><div class="row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(J.tracks[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge">${COGN[q.cog]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary lg" data-r="check">${s.mock ? 'تسليم الاختبار' : '✓ تحقق'}</button></div><div data-r="sum" style="margin-top:12px"></div>`;
+    // شريط تنقّل الاختبار المحاكي (على نمط eTIMSS): أُجيب / زاره / لم يُزر + علامة المراجعة
+    const flagged = new Set(), visited = new Set();
+    const updNav = () => body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => {
+      const id = +b.dataset.go, q = s.questions.find((y) => y.id === id);
+      b.classList.toggle('answered', questionAnswered(q, answers[id])); b.classList.toggle('flagged', flagged.has(id)); b.classList.toggle('visited', visited.has(id));
+    });
+    const goCard = (id) => { const c = body.querySelector(`[data-tq="${id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('pulse-q'); setTimeout(() => c.classList.remove('pulse-q'), 1200); } };
+    body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => (b.onclick = () => goCard(+b.dataset.go)));
+    body.querySelectorAll('[data-flag]').forEach((b) => (b.onclick = () => { const id = +b.closest('[data-tq]').dataset.tq; flagged.has(id) ? flagged.delete(id) : flagged.add(id); b.classList.toggle('on', flagged.has(id)); b.textContent = flagged.has(id) ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; updNav(); }));
+    if (s.mock && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { visited.add(+e.target.dataset.tq); updNav(); } }), { threshold: 0.4 }); body.querySelectorAll('[data-tq]').forEach((c) => io.observe(c)); }
     s.questions.forEach((q) => {
-      renderQuestion(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`), q, { answer: {}, onAnswer: (k, v) => { const a = answers[q.id] = answers[q.id] || { parts: {} }; a.parts[k] = v; } });
+      renderQuestion(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`), q, { answer: {}, onAnswer: (k, v) => { const a = answers[q.id] = answers[q.id] || { parts: {} }; a.parts[k] = v; updNav(); } });
     });
     body.querySelectorAll('[data-hint]').forEach((b) => (b.onclick = async () => {
       const card = b.closest('[data-tq]');
@@ -728,8 +739,10 @@ export async function viewTrain(root, app, jkey) {
     const submit = async (auto) => {
       if (sent) return;
       if (!auto && s.mock) {
-        const left = s.questions.filter((q) => !answers[q.id]).length;
-        if (left && !(await confirmDialog(`لم تُجب عن ${left} من ${n} أسئلة. هل تريد التسليم الآن؟`, { ok: 'تسليم' }))) return;
+        const idx = (pred) => s.questions.map((q, k) => (pred(q) ? k : -1)).filter((k) => k >= 0);
+        const choice = await reviewDialog({ total: n, unanswered: idx((q) => !questionAnswered(q, answers[q.id])), flagged: idx((q) => flagged.has(q.id)) });
+        if (typeof choice === 'number') return goCard(s.questions[choice].id);
+        if (choice !== 'submit') return;
       }
       sent = true; checkBtn.disabled = true;
       if (timer) { clearInterval(timer); timer = null; }
@@ -751,8 +764,9 @@ export async function viewTrain(root, app, jkey) {
         body.querySelector('[data-r=sum]').innerHTML = `<div class="card"><h2 style="margin-top:0">📊 تقرير الاختبار المحاكي — ${r.percent}٪${auto ? ' <small class="muted">(سُلّم تلقائيًا عند انتهاء الوقت)</small>' : ''}</h2>
           <div class="grid2"><div><h3>حسب المجال</h3>${bars(doms)}</div><div><h3>حسب المستوى المعرفي</h3>${bars(cogs)}</div></div>
           <div class="notice ${weak.length ? '' : 'ok'}" style="margin-top:10px">${weak.length ? `ركّز في تدريبك القادم على: <b>${weak.map(esc).join('، ')}</b>. اختر المجال من القائمة أعلاه وتدرّب على المستوى المناسب.` : 'أداء متوازن في كل المجالات. أحسنت!'}${lvlMsg}</div>
-          <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-r="again">اختبار محاكٍ جديد</button></div></div>`;
+          <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-r="again">اختبار محاكٍ جديد</button><button class="btn sea" data-r="share">📤 مشاركة النتيجة</button></div></div>`;
         body.querySelector('[data-r=again]').onclick = () => start(0, n);
+        body.querySelector('[data-r=share]').onclick = () => shareDialog(document.body.classList.contains('lang-en') ? `🎉 I scored ${r.percent}% on a TIMSS mock test (${S.JOURNEYS[jkey].subject === 'math' ? 'Mathematics' : 'Science'} — Grade ${S.JOURNEYS[jkey].grade}) on the TIMSS Journey platform. #TIMSS_Oman` : `🎉 حصلت على ${r.percent}٪ في اختبار محاكٍ لـ TIMSS (${S.JOURNEYS[jkey].subjectName} — ${S.GRADES[S.JOURNEYS[jkey].grade]}) على منصة ${app.info.competitionName || 'رحلة تايمز'}. #تيمز_عمان`);
       } else {
         if (r.passed && r.next > best) { best = r.next; try { store && store.setItem(key, String(best)); } catch { /* تجاهل */ } }
         if (r.done) { best = 3; try { store && store.setItem(key, '3'); } catch { /* تجاهل */ } }

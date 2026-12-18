@@ -15,7 +15,9 @@ let cleanup = null;
 
 function topbar() {
   const u = app.user;
-  const links = u.role === 'student'
+  const links = u.preview ? '<span class="badge gold">👁️ معاينة الطالب</span><button class="btn sm gold" data-x="endprev">🔙 إنهاء المعاينة</button>'
+    : u.guest ? '<span class="badge gold">👤 وضع الزائر — تدريب فقط</span>'
+    : u.role === 'student'
     ? '<a class="btn sm" href="#/home">الخريطة</a><a class="btn sm" href="#/passport">جواز الرحلة</a>'
     : '';
   return el(`<header><div class="topbar">
@@ -23,7 +25,7 @@ function topbar() {
       <span class="spacer"></span>
       <nav>${links}</nav>
       <span class="who">${esc(u.name)}${u.role !== 'student' ? ` · ${({ admin: 'مدير النظام', grader: 'معلم', supervisor: 'المديرية والمشرف', school: 'حساب مدرسة' })[u.role] || ''}` : ''}</span>
-      <button class="btn sm" data-x="logout">خروج</button>
+      <button class="btn sm" data-x="logout">${u.guest ? 'تسجيل الدخول' : 'خروج'}</button>
     </div><div class="omani-band"></div></header>`);
 }
 
@@ -38,6 +40,8 @@ function viewLogin() {
       <div class="notice err hidden" data-r="err"></div>
       <button class="btn primary lg">دخول</button>
       <button type="button" class="btn" data-r="quick">🔑 دخول سريع برمز المدرسة</button>
+      <div class="guest-row"><button type="button" class="btn sea" data-guest="4">🎓 زائر — الصف الرابع</button><button type="button" class="btn sea" data-guest="8">🎓 زائر — الصف الثامن</button></div>
+      <p class="small muted" style="text-align:center;margin:0">بدون حساب: تدريب واختبار محاكٍ في الرياضيات والعلوم، تختار فيه المادة وعدد الأسئلة.</p>
       <p class="small muted" style="text-align:center">«بعلمك وطموحك تُسهم في بناء مستقبل عُمان.»</p>
     </form></div>`);
   root.appendChild(v);
@@ -54,6 +58,11 @@ function viewLogin() {
     } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
   };
   v.querySelector('[data-r=quick]').onclick = () => viewQuickLogin();
+  v.querySelectorAll('[data-guest]').forEach((b) => (b.onclick = async () => {
+    const err = v.querySelector('[data-r=err]'); err.classList.add('hidden');
+    try { const r = await api('/api/guest', { method: 'POST', body: { grade: b.dataset.guest }, noAuthRedirect: true }); app.user = r.user; location.hash = '#/train/math' + r.user.grade; }
+    catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+  }));
 }
 
 /** الدخول السريع للطالب: المدرسة ورمزها، ثم الشعبة واسمه، ثم رمزه الخاص */
@@ -119,6 +128,7 @@ async function route() {
   root.innerHTML = '';
   if (!full) {
     const tb = topbar();
+    const ep = tb.querySelector('[data-x=endprev]'); if (ep) ep.onclick = async () => { try { const r = await api('/api/preview/end', { method: 'POST' }); app.user = r.user; location.hash = '#/admin/home'; } catch (e) { app.user = null; location.hash = '#/login'; } };
     tb.querySelector('[data-x=logout]').onclick = async () => { try { await api('/api/logout', { method: 'POST' }); } catch { /* تجاهل */ } app.user = null; location.hash = '#/login'; };
     root.appendChild(tb);
   }
@@ -131,6 +141,7 @@ async function route() {
       return;
     }
     document.body.classList.toggle('g4', u.grade === '4');
+    if (u.guest && !['train', 'lesson', 'videos'].includes(name)) { location.hash = '#/train/math' + u.grade; return; }
     switch (name) {
       case 'castle': cleanup = await St.viewCastle(main, app, arg); break;
       case 'attempt': cleanup = await St.viewAttempt(main, app, arg); break;

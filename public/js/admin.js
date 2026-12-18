@@ -12,7 +12,7 @@ const TABS = [
 ];
 const store = safeStorage();
 const ROLE_TITLE = { admin: 'مدير النظام', grader: 'المعلم', supervisor: 'المديرية والمشرف', school: 'المدرسة' };
-const JK = Object.keys(S.JOURNEYS);
+const JK = S.ACTIVE; // الرحلات المفعّلة فقط (TIMSS)
 const jLabel = (j) => `${S.JOURNEYS[j].name} — ${S.GRADES[S.JOURNEYS[j].grade]}`;
 let curJ = (store && store.getItem('rihla-admin-j')) || 'math8';
 if (!S.JOURNEYS[curJ]) curJ = 'math8';
@@ -631,6 +631,22 @@ async function vRanking(body) {
   };
 }
 
+// ======================= ملخص الأداء والمقارنة =======================
+const BAND_NAMES = ['أقل من 40٪', '40–54٪', '55–69٪', '70–84٪', '85٪ فأكثر'];
+function summaryCard(sm, J) {
+  if (!sm || !sm.n) return '<div class="card dash-card"><h3 style="margin-top:0">📈 ملخص الأداء</h3><p class="muted">لا توجد محاولات مصححة بعد ضمن هذا التصفية.</p></div>';
+  const mx = Math.max(1, ...sm.bands);
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const hist = sm.bands.map((c, i) => `<div class="hcol" title="${BAND_NAMES[i]}: ${c}"><span class="hv">${c}</span><i style="height:${Math.max(2, Math.round((c / mx) * 100))}%"></i><span class="hl">${BAND_NAMES[i]}</span></div>`).join('');
+  const meter = (p) => `<div class="meter sm"><span style="width:${p ?? 0}%"></span></div>`;
+  const grp = sm.groups.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(g.name)}</td><td>${g.students}</td><td>${g.n}</td><td><div class="cmp">${meter(g.avg)}<b>${g.avg ?? '—'}٪</b></div></td><td><div class="cmp">${meter(g.passRate)}<b>${g.passRate ?? '—'}٪</b></div></td></tr>`).join('');
+  return `<div class="card dash-card" data-r="dash"><div class="row"><h3 style="margin:0">📈 ملخص الأداء — ${esc(jLabel(curJ))}</h3><span class="spacer"></span><button class="btn sm sea" data-x="pdf">🖨️ تصدير التقرير PDF</button></div>
+    <div class="kpis">${kpi(sm.students, 'طالبًا')}${kpi(sm.n, 'محاولة مصححة')}${kpi(sm.avg + '٪', 'متوسط الدرجات')}${kpi(sm.passRate + '٪', 'نسبة النجاح')}</div>
+    <div class="grid2"><div><h4>توزيع التقديرات (عدد المحاولات)</h4><div class="hist">${hist}</div></div>
+    <div><h4>🆚 مقارنة ${sm.by === 'section' ? 'الشعب' : 'المدارس'}</h4><div class="table-wrap"><table class="cmp-t"><thead><tr><th>#</th><th>${sm.by === 'section' ? 'الشعبة' : 'المدرسة'}</th><th>الطلبة</th><th>المحاولات</th><th>المتوسط</th><th>نسبة النجاح</th></tr></thead><tbody>${grp}</tbody></table></div>
+    <p class="small muted">${sm.by === 'section' ? 'المقارنة بين شعب المدرسة المختارة.' : 'اختر مدرسة من القائمة أعلاه للمقارنة بين شعبها.'} النجاح حسب نسبة النجاح المحددة لكل مرحلة.</p></div></div></div>`;
+}
+
 // ======================= تحليل الإتقان =======================
 const insF = { stage: '', school: '', section: '' };
 async function vInsights(body) {
@@ -652,12 +668,14 @@ async function vInsights(body) {
       <label class="small">المدرسة <select data-f="school">${opt('', 'كل المدارس', insF.school)}${(d.schools || []).map((x) => opt(x, x, insF.school)).join('')}</select></label>
       <label class="small">الشعبة <select data-f="section">${opt('', 'كل الشعب', insF.section)}${(d.sections || []).map((x) => opt(x, x, insF.section)).join('')}</select></label>
     </div>
+    ${summaryCard(d.summary, J)}
     <div class="grid2"><div class="card"><h3>حسب مجال المحتوى</h3>${rows(d.domain, J.tracks)}</div><div class="card"><h3>حسب المجال المعرفي</h3>${rows(d.cog, S.COG)}</div></div>
     ${impactCard(d.impact)}
     <div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">📊 تحليل المفردات (${items.length} سؤالًا، الأصعب أولًا)</h3><span class="spacer"></span><button class="btn sm" data-x="xlsx" ${items.length ? '' : 'disabled'}>⬇️ تصدير Excel</button></div>
       <p class="small muted">لكل سؤال: عدد مرات ظهوره، ونسبة الإتقان، وتوزيع الإجابات: <span style="color:var(--green)">■ صحيح</span> <span style="color:var(--gold)">■ جزئي</span> <span style="color:var(--danger)">■ خطأ</span> <span style="color:#9e9e9e">■ متروك</span>. الأسئلة التي يتركها الطلبة كثيرًا أو يخطئون فيها تحتاج إلى علاج.</p>
       ${items.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>المجال</th><th>المرحلة</th><th>السؤال</th><th>ظهر</th><th>الإتقان</th><th>التوزيع</th><th>متروك</th><th>بانتظار التصحيح</th></tr></thead><tbody>${items.map((it) => { const p = pct(it.got, it.max); return `<tr><td>${it.id}</td><td>${esc(J.tracks[it.domain] || it.domain)}</td><td>${esc((S.STAGES[it.stage] || {}).name || '')}</td><td class="small" style="max-width:340px">${esc(it.stem)}</td><td>${it.n}</td><td><b style="color:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--warn)' : 'var(--danger)'}">${it.max ? p + '٪' : '—'}</b></td><td>${bar(it)}</td><td>${it.omitted}</td><td>${it.pending || ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">لا توجد بيانات بعد.</p>'}</div>`;
   bindPicker(body, () => vInsights(body));
+  const pb = body.querySelector('[data-x=pdf]'); if (pb) pb.onclick = () => { document.body.classList.add('printing-dash'); const off = () => { document.body.classList.remove('printing-dash'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); };
   body.querySelectorAll('[data-f]').forEach((sel) => (sel.onchange = () => { insF[sel.dataset.f] = sel.value; if (sel.dataset.f === 'school') insF.section = ''; vInsights(body); }));
   const xb = body.querySelector('[data-x=xlsx]');
   if (xb) xb.onclick = async () => {
@@ -674,6 +692,7 @@ async function vInsights(body) {
 
 // ======================= الرئيسية: لوحة المدير والمعلم =======================
 async function vHome(body, app) {
+  let tries = 0; const addPreview = () => { const host = body.querySelector('.dash-hero h1'); if (!host) { if (++tries < 40) setTimeout(addPreview, 150); return; } if (body.querySelector('[data-x=preview]')) return; const b = el('<div class="row" style="gap:6px;margin:6px 0 12px"><span class="small muted">👁️ عرض المنصة كما يراها الطالب:</span><button class="btn sm sea" data-x="preview" data-g="4">معاينة الصف الرابع</button><button class="btn sm sea" data-x="preview" data-g="8">معاينة الصف الثامن</button></div>'); host.after(b); b.querySelectorAll('[data-x=preview]').forEach((x) => (x.onclick = async () => { try { const r = await api('/api/preview/start', { method: 'POST', body: { grade: x.dataset.g } }); app.user = r.user; location.hash = '#/train/math' + x.dataset.g; } catch (e) { toast(e.message, 'err'); } })); }; setTimeout(addPreview, 0);
   const d = await api('/api/admin/dashboard');
   const role = app.user.role, isAdmin = role === 'admin';
   const pct = (v) => (v == null ? '—' : `${S.fmt(v)}٪`);
@@ -704,7 +723,7 @@ async function vHome(body, app) {
   body.innerHTML = `
     <section class="dash-hero"><div><h1>مرحبًا بكم في لوحة ${ROLE_TITLE[role] || 'الإدارة'}</h1>
       <span class="dash-school">🏫 ${esc(d.schoolName || '')}</span>
-      <p>${({ admin: 'أدِر الرحلات والمواعيد وتابع تقدم الطلبة في اختبارات TIMSS والقراءة.', grader: 'صحّح الإجابات المفتوحة وتابع تقدم الطلبة.', supervisor: 'تابع المدارس، واعتمد الأسئلة، واطّلع على التقارير وقياس الأثر.', school: 'تابع طلبة مدرستك ونتائجهم وتقدمهم.' })[role] || ''}</p></div>
+      <p>${({ admin: 'أدِر الرحلات والمواعيد وتابع تقدم الطلبة في اختبارات TIMSS.', grader: 'صحّح الإجابات المفتوحة وتابع تقدم الطلبة.', supervisor: 'تابع المدارس، واعتمد الأسئلة، واطّلع على التقارير وقياس الأثر.', school: 'تابع طلبة مدرستك ونتائجهم وتقدمهم.' })[role] || ''}</p></div>
       <div class="dash-art" aria-hidden="true">🏰</div></section>
     <div class="dash-kpis">
       <div class="dash-kpi k1"><span class="ic">👥</span><div><span class="kt">الطلبة النشطون</span><b>${d.active}</b><span class="ks">من إجمالي ${d.students} طالبًا (آخر 30 يومًا)</span></div></div>

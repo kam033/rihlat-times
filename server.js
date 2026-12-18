@@ -113,7 +113,10 @@ function createUser({ username, password, role, name, grade, section, school }) 
 }
 const getUser = (id) => q('SELECT * FROM users WHERE id=?').get(id);
 const userTracks = (u) => { try { return JSON.parse(u.tracks || '{}'); } catch { return {}; } };
-const publicUser = (u) => u && ({ id: u.id, username: u.username, role: u.role, name: u.name, grade: u.grade, section: u.section, school: u.school, tracks: userTracks(u) });
+const isGuest = (u) => !!u && String(u.username || '').startsWith('guest_');
+// شرط SQL يستبعد حسابات الزوار من القوائم والتقارير
+const NOGUEST = "username NOT LIKE 'guest!_%' ESCAPE '!'";
+const publicUser = (u) => u && ({ id: u.id, username: u.username, role: u.role, guest: isGuest(u), name: u.name, grade: u.grade, section: u.section, school: u.school, tracks: userTracks(u) });
 
 // ======================= بنك الأسئلة =======================
 const rowToQuestion = (r) => ({ ...JSON.parse(r.data), id: r.id, journey: r.journey, domain: r.domain, published: !!r.published, version: r.version });
@@ -392,7 +395,7 @@ function rankRows(rows, key, tieKey) {
 function leaderboard(j) {
   sweepExpired();
   const settings = getSettings(), J = S.JOURNEYS[j];
-  const students = q("SELECT * FROM users WHERE role='student' AND grade=? ORDER BY name").all(J.grade);
+  const students = q(`SELECT * FROM users WHERE role='student' AND ${NOGUEST} AND grade=? ORDER BY name`).all(J.grade);
   const rows = students.map((u) => {
     const tr = userTracks(u)[j];
     const r = { id: u.id, name: u.name, grade: u.grade, section: u.section, school: u.school || '', track: tr || null, trackName: tr ? J.tracks[tr] : '—' };
@@ -595,13 +598,48 @@ route('PUT', '/api/admin/school-codes', ['admin'], async (req) => {
   setSetting('schoolCodes', out);
   return { codes: out };
 });
+// ---------- دخول الزائر: حساب مؤقت للتدريب والاختبار المحاكي فقط، يُحذف بعد 24 ساعة ولا يظهر في التقارير ----------
+const guestHits = new Map();
+route('POST', '/api/guest', null, async (req, res) => {
+  const ip = req.socket.remoteAddress, t = now(), e = guestHits.get(ip);
+  if (e && t - e.first < 3600e3) { if (++e.count > 30) fail(429, 'محاولات كثيرة. حاول بعد قليل.'); } else guestHits.set(ip, { count: 1, first: t });
+  const { grade } = await readJson(req);
+  if (!['4', '8'].includes(String(grade))) fail(400, 'اختر الصف');
+  const id = createUser({ username: 'guest_' + crypto.randomBytes(6).toString('hex'), password: crypto.randomBytes(16).toString('hex'), role: 'student', name: 'زائر', grade: String(grade) });
+  return startSession(req, res, getUser(id));
+});
+// المعاينة كطالب: يحتفظ الخادم بجلسة الطاقم في كعكة منفصلة، ويفتح جلسة زائر للصف المختار، ثم يعيدها عند إنهاء المعاينة
+route('POST', '/api/preview/start', ['admin', 'grader', 'supervisor', 'school'], async (req, res, ctx) => {
+  const { grade } = await readJson(req);
+  if (!['4', '8'].includes(String(grade))) fail(400, 'اختر الصف');
+  const staffSid = parseCookies(req).sid;
+  const id = createUser({ username: 'guest_' + crypto.randomBytes(6).toString('hex'), password: crypto.randomBytes(16).toString('hex'), role: 'student', name: 'معاينة: ' + ctx.user.name, grade: String(grade) });
+  const out = startSession(req, res, getUser(id));
+  const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [res.getHeader('Set-Cookie'), `sid_staff=${staffSid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`]);
+  return { ...out, user: { ...out.user, preview: true } };
+});
+route('POST', '/api/preview/end', null, (req, res) => {
+  const c = parseCookies(req), staff = c.sid_staff && q('SELECT * FROM sessions WHERE token=?').get(c.sid_staff);
+  if (c.sid) { const s0 = q('SELECT user_id FROM sessions WHERE token=?').get(c.sid); const u0 = s0 && getUser(s0.user_id); if (u0 && isGuest(u0)) { q('DELETE FROM sessions WHERE token=?').run(c.sid); q('DELETE FROM practice_log WHERE user_id=?').run(u0.id); q('DELETE FROM users WHERE id=?').run(u0.id); } }
+  const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  if (!staff || staff.expires < now()) { res.setHeader('Set-Cookie', [`sid=; Path=/; Max-Age=0`, `sid_staff=; Path=/; Max-Age=0`]); fail(401, 'انتهت جلسة الطاقم، سجّل الدخول من جديد.'); }
+  res.setHeader('Set-Cookie', [`sid=${c.sid_staff}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`, `sid_staff=; Path=/; Max-Age=0`]);
+  return { user: publicUser(getUser(staff.user_id)) };
+});
+function purgeGuests() {
+  const old = q(`SELECT id FROM users WHERE username LIKE 'guest!_%' ESCAPE '!' AND created_at < ?`).all(now() - 864e5);
+  for (const { id } of old) { q('DELETE FROM practice_log WHERE user_id=?').run(id); q('DELETE FROM users WHERE id=?').run(id); }
+}
+setInterval(() => { try { purgeGuests(); } catch (e) { console.error('purgeGuests', e.message); } }, 3600e3).unref();
+setTimeout(() => { try { purgeGuests(); } catch { /* ignore */ } }, 5000).unref();
 route('POST', '/api/logout', null, (req, res) => {
   const token = parseCookies(req).sid;
   if (token) q('DELETE FROM sessions WHERE token=?').run(token);
   res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
   return { ok: true };
 });
-route('GET', '/api/me', ALL, (req, res, ctx) => ({ user: publicUser(ctx.user) }));
+route('GET', '/api/me', ALL, (req, res, ctx) => ({ user: { ...publicUser(ctx.user), preview: isGuest(ctx.user) && !!parseCookies(req).sid_staff } }));
 
 // ---------- الطالب ----------
 route('GET', '/api/me/journeys', ['student'], (req, res, ctx) => journeysFor(ctx.user));
@@ -1048,7 +1086,7 @@ route('POST', '/api/admin/questions/publish-ready', ['admin', 'supervisor'], asy
   return { published: n };
 });
 
-route('GET', '/api/admin/users', ['admin'], () => q('SELECT * FROM users ORDER BY role, grade, school, section, name').all().map(publicUser));
+route('GET', '/api/admin/users', ['admin'], () => q(`SELECT * FROM users WHERE ${NOGUEST} ORDER BY role, grade, school, section, name`).all().map(publicUser));
 route('POST', '/api/admin/users', ['admin'], async (req) => {
   const b = await readJson(req);
   const list = Array.isArray(b.users) ? b.users : [b];
@@ -1215,7 +1253,21 @@ route('GET', '/api/admin/insights/:journey', REPORTERS, (req, res, ctx) => {
   const addCog = (bucket, r) => { const snap = JSON.parse(r.snapshot), sc = JSON.parse(r.scores); bucket.all = bucket.all || { got: 0, max: 0 }; for (const qq of snap) { const s0 = sc[qq.id]; if (!s0) continue; let got = 0, max = 0; qq.parts.forEach((p, i) => { const x = s0.parts && s0.parts[i]; max += +p.pts || 1; got += x && !x.pending ? +x.points || 0 : 0; }); for (const k of [qq.cog || '—', 'all']) { const e = bucket[k] = bucket[k] || { got: 0, max: 0 }; e.got += got; e.max += max; } } };
   for (const list of Object.values(byUser)) { if (list.length < 2) continue; impact.students++; addCog(impact.pre, list[0]); addCog(impact.post, list[list.length - 1]); }
   const pc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.max ? Math.round((v.got / v.max) * 100) : null]));
-  return { ...agg, impact: { students: impact.students, pre: pc(impact.pre), post: pc(impact.post) }, items: Object.values(items).sort((x, y) => (x.max ? x.got / x.max : 1) - (y.max ? y.got / y.max : 1)), schools, sections };
+  // ملخص الأداء: متوسط الدرجات ونسبة النجاح وتوزيع التقديرات، ومقارنة بين المدارس (أو الشعب عند اختيار مدرسة)
+  const BANDS = [40, 55, 70, 85];
+  const band = (p) => BANDS.filter((b) => p >= b).length;
+  const mk = () => ({ n: 0, sum: 0, pass: 0, users: new Set(), bands: [0, 0, 0, 0, 0] });
+  const tot = mk(), groups = {};
+  for (const r of q("SELECT a.user_id, a.stage, a.percent, u.school, u.section FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.journey=? AND a.status='graded' AND a.percent IS NOT NULL").all(j)) {
+    if (stage && r.stage !== stage) continue;
+    if (school && (r.school || '') !== school) continue;
+    if (section && (r.section || '') !== section) continue;
+    const pp = STAGE_KEYS.includes(r.stage) ? +getStage(j, r.stage).passPercent : 60, gk = school ? (r.section || 'بدون شعبة') : (r.school || 'بدون مدرسة');
+    for (const o of [tot, groups[gk] = groups[gk] || mk()]) { o.n++; o.sum += r.percent; o.users.add(r.user_id); if (r.percent >= pp) o.pass++; o.bands[band(r.percent)]++; }
+  }
+  const fin = (o) => ({ n: o.n, students: o.users.size, avg: o.n ? Math.round(o.sum / o.n) : null, passRate: o.n ? Math.round((o.pass / o.n) * 100) : null, bands: o.bands });
+  const summary = { ...fin(tot), by: school ? 'section' : 'school', groups: Object.entries(groups).map(([name, o]) => ({ name, ...fin(o) })).sort((x, y) => (y.avg ?? -1) - (x.avg ?? -1)) };
+  return { ...agg, summary, impact: { students: impact.students, pre: pc(impact.pre), post: pc(impact.post) }, items: Object.values(items).sort((x, y) => (x.max ? x.got / x.max : 1) - (y.max ? y.got / y.max : 1)), schools, sections };
 });
 
 // ======================= اختبارات المعلم =======================
@@ -1253,7 +1305,7 @@ route('GET', '/api/teacher/questions', TEACHERS, (req, res, ctx) => {
 });
 route('GET', '/api/teacher/classes', TEACHERS, () => {
   const out = {};
-  for (const r of q("SELECT school, section, grade, COUNT(*) n FROM users WHERE role='student' GROUP BY school, section, grade ORDER BY school, section").all()) (out[r.school || ''] = out[r.school || ''] || []).push({ section: r.section || '', grade: r.grade, n: r.n });
+  for (const r of q(`SELECT school, section, grade, COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} GROUP BY school, section, grade ORDER BY school, section`).all()) (out[r.school || ''] = out[r.school || ''] || []).push({ section: r.section || '', grade: r.grade, n: r.n });
   return out;
 });
 route('GET', '/api/teacher/tests', TEACHERS, (req, res, ctx) => q('SELECT * FROM tests WHERE ? OR owner_id=? ORDER BY id DESC').all(ctx.user.role === 'admin' ? 1 : 0, ctx.user.id).map((t) => testSummary({ ...t, cfg: JSON.parse(t.cfg) })));
@@ -1333,7 +1385,7 @@ route('POST', '/api/tests/:id/start', ['student'], (req, res, ctx) => {
 // ---------- لوحة المدير والمعلم الرئيسية ----------
 route('GET', '/api/admin/dashboard', STAFF, (req, res, ctx) => {
   const t = now(), DAY = 864e5, settings = getSettings(), mine = ctx.user.role === 'school' ? ctx.user.school : null;
-  const students = mine ? q("SELECT COUNT(*) n FROM users WHERE role='student' AND school=?").get(mine).n : q("SELECT COUNT(*) n FROM users WHERE role='student'").get().n;
+  const students = mine ? q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} AND school=?`).get(mine).n : q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST}`).get().n;
   const active = q("SELECT COUNT(DISTINCT a.user_id) n FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student' AND a.started_at > ? AND (? IS NULL OR u.school = ?)").get(t - 30 * DAY, mine, mine).n;
   const graded = q("SELECT a.journey, a.percent, a.submitted_at, a.snapshot, a.scores FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='graded' AND a.submitted_at IS NOT NULL AND (? IS NULL OR u.school = ?)").all(mine, mine);
   const avg = (rows) => (rows.length ? Math.round((rows.reduce((s0, r) => s0 + (+r.percent || 0), 0) / rows.length) * 10) / 10 : null);
@@ -1354,7 +1406,7 @@ route('GET', '/api/admin/dashboard', STAFF, (req, res, ctx) => {
     stages.push({ journey: j, journeyName: S.JOURNEYS[j].name, subjectName: S.JOURNEYS[j].subjectName, grade: S.JOURNEYS[j].grade, stage: st, stageName: S.STAGES[st].name, openAt: c.openAt, closeAt: c.closeAt, status });
   }
   stages.sort((x, y) => (x.status === 'closed') - (y.status === 'closed') || (x.closeAt || x.openAt || 0) - (y.closeAt || y.openAt || 0));
-  const roles = Object.fromEntries(q('SELECT role, COUNT(*) n FROM users GROUP BY role').all().map((r) => [r.role, r.n]));
+  const roles = Object.fromEntries(q(`SELECT role, COUNT(*) n FROM users WHERE ${NOGUEST} GROUP BY role`).all().map((r) => [r.role, r.n]));
   return {
     schoolName: mine || settings.schoolName, competitionName: settings.competitionName, students, active,
     published: q('SELECT COUNT(*) n FROM questions WHERE published=1').get().n, lessons: 15,
@@ -1446,6 +1498,7 @@ const server = http.createServer(async (req, res) => {
         ctx.user = currentUser(req);
         if (!ctx.user) fail(401, 'سجّل الدخول أولًا');
         if (!r.roles.includes(ctx.user.role)) fail(403, 'ليست لديك صلاحية لهذا الإجراء');
+        if (isGuest(ctx.user) && req.method !== 'GET' && !/^\/api\/(practice|logout|preview)\b/.test(url.pathname)) fail(403, 'الزائر يستطيع التدريب والاختبار المحاكي فقط. سجّل الدخول لبقية المنصة.');
         if (req.method !== 'GET') { const origin = req.headers.origin; if (origin && new URL(origin).host !== req.headers.host) fail(403, 'مصدر الطلب غير موثوق'); }
       }
       const out = await REQ.run({ lang: req.headers['x-lang'] === 'en' ? 'en' : 'ar' }, () => r.handler(req, res, ctx));

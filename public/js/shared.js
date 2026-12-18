@@ -158,7 +158,10 @@
     icils8: { grade: '8', subject: 'icils', subjectName: 'الثقافة الرقمية', name: 'رحلة ICILS', tracks: { cil: 'الثقافة المعلوماتية', ct: 'التفكير الحاسوبي', safety: 'الأمان والتواصل الرقمي' } },
   };
   const GRADES = { 4: 'الصف الرابع', 8: 'الصف الثامن' };
-  const journeysForGrade = (g) => Object.keys(JOURNEYS).filter((k) => JOURNEYS[k].grade === String(g));
+  // المنصة مخصّصة لـ TIMSS (رياضيات وعلوم): رحلات القراءة وPISA وICILS مخفية ويمكن إعادتها بإفراغ هذه القائمة
+  const HIDDEN_JOURNEYS = ['read4', 'pisa8', 'icils8'];
+  const ACTIVE = Object.keys(JOURNEYS).filter((k) => !HIDDEN_JOURNEYS.includes(k));
+  const journeysForGrade = (g) => ACTIVE.filter((k) => JOURNEYS[k].grade === String(g));
   const COG = { k: 'معرفة', a: 'تطبيق', r: 'استدلال' };
   const DIFF = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
   const PTYPES = {
@@ -325,6 +328,6 @@
     normalizeDigits, toArabicDigits, parseNumber, checkNumeric,
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
-    JOURNEYS, GRADES, journeysForGrade, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
+    JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
   };
 });

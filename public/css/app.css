@@ -983,3 +983,44 @@ body.lang-en .ar-keep .qstem, body.lang-en .ar-keep .part, body.lang-en .ar-keep
 .tp-hist { margin-top: 6px; }
 .tools-panel canvas { width: 100%; height: auto; border: 1px solid #dde; border-radius: 10px; touch-action: none; cursor: crosshair; background: #fff; }
 @keyframes tpulse { 50% { opacity: .55; } }
+
+/* دخول الزائر */
+.guest-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 520px) { .guest-row { grid-template-columns: 1fr; } }
+
+/* شاشة الاختبار على نمط eTIMSS: علامة المراجعة وحالات التنقل */
+.qnav button.visited:not(.answered):not(.partial) { background: #fdecea; border-color: #f3c1bb; color: #b03a2e; }
+.qnav button.flagged::after { content: '🚩'; position: absolute; top: -9px; inset-inline-end: -6px; font-size: 13px; }
+.qlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 8px; color: var(--muted, #6b5b4b); }
+.qlegend .lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 4px; vertical-align: -1px; border: 1px solid var(--line); }
+.qlegend .lg.cur { outline: 2px solid var(--maroon); } .qlegend .lg.ans { background: var(--green-soft); } .qlegend .lg.par { background: var(--gold-soft); } .qlegend .lg.vis { background: #fdecea; } .qlegend .lg.non { background: #fff; }
+.flagbtn.on { background: #fff1e6; border-color: #e8a87c; color: #a5521b; font-weight: 800; }
+.rv-group { margin: 10px 0; } .rv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rv-chip { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 800; cursor: pointer; }
+.rv-chip.un { background: #fdecea; border-color: #f3c1bb; color: #b03a2e; } .rv-chip.fl { background: #fff1e6; border-color: #e8a87c; color: #a5521b; }
+
+.mocknav { position: sticky; top: 0; z-index: 5; background: var(--sand, #f6efe2); padding: 8px 0 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.mocknav .qnav { margin-bottom: 6px; }
+.pulse-q { box-shadow: 0 0 0 3px var(--gold, #d4a017); transition: box-shadow .3s; }
+
+/* لوحة ملخص الأداء */
+.dash-card { margin-bottom: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.kpi { background: var(--sand-2, #fbf6ec); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+.kpi b { display: block; font-size: 1.6rem; color: var(--maroon); font-variant-numeric: tabular-nums; } .kpi span { font-size: .85rem; color: var(--muted, #6b5b4b); }
+.hist { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding: 6px 4px 0; border-bottom: 1px solid var(--line); }
+.hcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+.hcol i { display: block; width: 70%; max-width: 48px; background: var(--sea); border-radius: 4px 4px 0 0; }
+.hcol .hv { font-size: .8rem; font-weight: 700; margin-bottom: 2px; } .hcol .hl { position: absolute; bottom: -22px; font-size: .72rem; white-space: nowrap; color: var(--muted, #6b5b4b); }
+.dash-card h4 { margin: 4px 0 8px; } .dash-card .hist { margin-bottom: 28px; }
+.cmp { display: flex; align-items: center; gap: 6px; } .cmp .meter { flex: 1; min-width: 60px; height: 8px; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+@media print {
+  body.printing-dash header, body.printing-dash .adm-side, body.printing-dash .lang-toggle, body.printing-dash button, body.printing-dash .journey-tabs, body.printing-dash [data-x] { display: none !important; }
+  body.printing-dash .adm-shell { display: block !important; } body.printing-dash .card { break-inside: avoid; box-shadow: none; }
+}
+
+/* المشاركة */
+.share-text { background: var(--sand-2, #fbf6ec); border: 1px dashed var(--line); border-radius: 10px; padding: 10px; }
+.share-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.share-grid .btn { justify-content: center; text-align: center; }

@@ -1,5 +1,5 @@
 // شاشة المحاولة: السؤال التفاعلي + السبورة (+ الملف المرجعي إن وُجد)، مع مؤقت مبني على وقت البدء المحفوظ وحفظ تلقائي
-import { el, esc, api, toast, modal, confirmDialog, fmtDuration, safeStorage, S } from './ui.js';
+import { el, esc, api, toast, modal, confirmDialog, reviewDialog, fmtDuration, safeStorage, S } from './ui.js';
 import { PdfViewer, renderCrop } from './pdfview.js';
 import { Board } from './board.js';
 import { renderQuestion, questionAnswered, questionStarted, figureToImage } from './qrender.js';
@@ -9,6 +9,11 @@ import { puzzleBar, levelForStage } from './rope.js';
 export function renderQuiz(root, att, { practice = false, onDone } = {}) {
   const store = safeStorage();
   const lsKey = `rihla-att-${att.id}`;
+  // علامات «للمراجعة» والأسئلة التي زارها الطالب (على نمط eTIMSS)، محفوظة على الجهاز
+  const flagKey = `rihla-flag-${att.id}`;
+  let flagged = new Set(); try { flagged = new Set(JSON.parse(store.getItem(flagKey) || '[]')); } catch { /* تجاهل */ }
+  const visited = new Set();
+  const saveFlags = () => { try { store.setItem(flagKey, JSON.stringify([...flagged])); } catch { /* تجاهل */ } };
   const offset = att.serverNow - Date.now();
   const qs = att.questions;
   const answers = JSON.parse(JSON.stringify(att.answers || {}));
@@ -228,22 +233,29 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
       b.classList.toggle('answered', questionAnswered(qs[i], a));
       b.classList.toggle('partial', !questionAnswered(qs[i], a) && questionStarted(qs[i], a));
       b.classList.toggle('active', i === cur);
+      b.classList.toggle('flagged', flagged.has(qs[i].id));
+      b.classList.toggle('visited', visited.has(i));
     });
+    const fb = R('qpanel').querySelector('[data-a=flag]');
+    if (fb) { const on = flagged.has(qs[cur].id); fb.classList.toggle('on', on); fb.textContent = on ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; }
     const done = qs.filter((q) => questionAnswered(q, answers[q.id])).length;
     const pr = R('qpanel').querySelector('[data-r=progress]');
     if (pr) pr.innerHTML = `<div class="meter"><span style="width:${(done / qs.length) * 100}%"></span></div><span class="small muted">أجبت عن ${done} من ${qs.length}</span>`;
   }
   function showQ(i) {
     cur = Math.max(0, Math.min(qs.length - 1, i));
+    visited.add(cur);
     const q = qs[cur];
     const p = R('qpanel');
     p.innerHTML = `
       <div class="qnav" role="navigation" aria-label="الأسئلة">${qs.map((_, k) => `<button data-q="${k}" aria-label="السؤال ${k + 1}">${k + 1}</button>`).join('')}</div>
+      <div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg par"></i>جزئي</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div>
       <div data-r="progress" style="margin-bottom:10px"></div>
       <div class="row" style="margin-bottom:8px"><b>السؤال ${cur + 1} من ${qs.length}</b><span class="badge sea">${esc(S.JOURNEYS[att.journey].tracks[q.domain] || '')}</span>${q.cog && S.COG[q.cog] ? `<span class="badge">مجال ${S.COG[q.cog]}</span>` : ''}<span class="badge gold">${S.fmt(q.points)} ${q.points === 1 ? 'درجة' : 'درجات'}</span></div>
       <div class="qcard" data-r="q"></div>
       <div class="row" style="margin-top:12px">
         <button class="btn sea" data-a="board">✎ السبورة</button>
+        <button class="btn flagbtn" type="button" data-a="flag">🏳️ علّم للمراجعة</button>
         <span class="spacer"></span>
         <button class="btn" data-a="prev" ${cur === 0 ? 'disabled' : ''}>السابق</button>
         ${cur === qs.length - 1 ? `<button class="btn gold lg" data-a="finish">✓ ${practice ? 'إنهاء التمرين' : 'تسليم الإجابات'}</button>` : '<button class="btn primary" data-a="next">التالي</button>'}
@@ -283,6 +295,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     const nx = p.querySelector('[data-a=next]'); if (nx) nx.onclick = () => showQ(cur + 1);
     const fin = p.querySelector('[data-a=finish]'); if (fin) fin.onclick = () => ui.querySelector('[data-a=submit]').click();
     p.querySelector('[data-a=board]').onclick = showBoard;
+    p.querySelector('[data-a=flag]').onclick = () => { const id = qs[cur].id; flagged.has(id) ? flagged.delete(id) : flagged.add(id); saveFlags(); renderNav(); };
     board.setState((answers[q.id] && answers[q.id].board) || null);
     R('wsinfo').textContent = `سبورة السؤال ${cur + 1}`;
     p.scrollTop = 0;
@@ -311,8 +324,10 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
 
   // ---------- التسليم والخروج ----------
   ui.querySelector('[data-a=submit]').onclick = async () => {
-    const missing = qs.filter((q) => !questionAnswered(q, answers[q.id])).length;
-    const ok = await confirmDialog(missing ? `لم تُكمل الإجابة عن ${missing} من ${qs.length} أسئلة. هل تريد التسليم الآن؟ لا يمكن التعديل بعد التسليم.` : 'هل تريد تسليم إجاباتك الآن؟ لا يمكن التعديل بعد التسليم.', { ok: 'تسليم' });
+    const un = qs.map((q, k) => (questionAnswered(q, answers[q.id]) ? -1 : k)).filter((k) => k >= 0), fl = qs.map((q, k) => (flagged.has(q.id) ? k : -1)).filter((k) => k >= 0);
+    const choice = await reviewDialog({ total: qs.length, unanswered: un, flagged: fl });
+    if (typeof choice === 'number') return showQ(choice);
+    const ok = choice === 'submit';
     if (!ok) return;
     if (practice) return practiceDone();
     const saved = await flush();

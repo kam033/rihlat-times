@@ -114,7 +114,7 @@ function correctAnswer(p) {
   let j, castleId, att;
   await step('الطالب يرى رحلتي صفه فقط (رياضيات وعلوم الثامن)', async () => {
     j = ok(await st.get('/api/me/journeys'));
-    assert.deepEqual(Object.keys(j.journeys), ['math8', 'sci8', 'pisa8', 'icils8']);
+    assert.deepEqual(Object.keys(j.journeys), ['math8', 'sci8']); // المنصة مخصّصة لـ TIMSS
     assert.equal(j.journeys.math8.stages.castle.reason, 'need_track');
     assert.equal(j.journeys.math8.stages.ship.reason, 'prereq');
     assert.equal(Object.keys(j.journeys.math8.tracks).length, 4);
@@ -235,7 +235,7 @@ function correctAnswer(p) {
   console.log('الصف الرابع والعلوم والصلاحيات:');
   await step('طالب الرابع يرى رحلتي الرابع بثلاثة أبواب، ولا يصل لأسئلة الثامن', async () => {
     const d = ok(await st4.get('/api/me/journeys'));
-    assert.deepEqual(Object.keys(d.journeys), ['math4', 'sci4', 'read4']);
+    assert.deepEqual(Object.keys(d.journeys), ['math4', 'sci4']);
     assert.equal(Object.keys(d.journeys.sci4.tracks).length, 3);
     ok(await st4.post('/api/me/track', { journey: 'sci4', track: 'life' }));
     const id = ok(await st4.post('/api/attempts/start', { journey: 'sci4', stage: 'castle' })).id;
@@ -279,7 +279,7 @@ function correctAnswer(p) {
     const c = client();
     ok(await c.login(a.username, a.password));
     const jj = ok(await c.get('/api/me/journeys'));
-    assert.deepEqual(Object.keys(jj.journeys), ['math4', 'sci4', 'read4']);
+    assert.deepEqual(Object.keys(jj.journeys), ['math4', 'sci4']);
     assert.equal(jj.user.school, 'مدرسة الخابورة');
     const re = ok(await ad.post('/api/admin/users/reset-passwords', { ids: [jj.user.id] }));
     assert.notEqual(re.users[0].password, a.password);
@@ -395,16 +395,20 @@ function correctAnswer(p) {
     assert.equal(ok(await C.c.get('/api/me/journeys')).journeys.math4.stages.ship.reason, 'prereq');
   });
   console.log('ميزات المعلم والطالب الجديدة:');
-  await step('رحلة القراءة للصف الرابع: نصوص في المسارين، وتبدأ القلعة بأسئلة من المسار المختار مع النص', async () => {
+  await step('TIMSS فقط: رحلات القراءة وPISA وICILS مخفية عن الطلبة ولا تبدأ فيها محاولات', async () => {
     const r = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'قارئة صغيرة', school: 'مدرسة القراءة', section: '1' }] }));
     const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
     const j = ok(await c.get('/api/me/journeys'));
-    assert.ok(j.journeys.read4, 'رحلة القراءة ظاهرة'); assert.deepEqual(Object.keys(j.journeys.read4.tracks), ['literary', 'informational']);
-    ok(await c.post('/api/me/track', { journey: 'read4', track: 'literary' }));
-    const id = ok(await c.post('/api/attempts/start', { journey: 'read4', stage: 'castle' })).id;
-    const att = ok(await c.get(`/api/attempts/${id}`));
-    assert.ok(att.questions.length >= 6 && att.questions.every((q) => q.domain === 'literary' && /class="passage"/.test(q.stem)), 'أسئلة أدبية مع نصها');
-    assert.ok(att.questions.every((q) => q.parts.every((p) => p.a === undefined && p.acc === undefined && p.keys === undefined)), 'المفاتيح محجوبة');
+    assert.ok(!j.journeys.read4, 'رحلة القراءة مخفية');
+    const x = await c.post('/api/attempts/start', { journey: 'read4', stage: 'castle' });
+    assert.ok(x.status >= 400, 'لا تبدأ محاولة في رحلة مخفية');
+  });
+  await step('دخول الزائر: تدريب واختبار محاكٍ فقط، ولا يظهر في قوائم المستخدمين', async () => {
+    const g = client(); const r = await g.post('/api/guest', { grade: '8' }); assert.equal(r.status, 200);
+    assert.ok(ok(await g.get('/api/me')).user.guest, 'حساب زائر');
+    assert.equal(ok(await g.post('/api/practice/start', { journey: 'math8', mock: 10 })).questions.length, 10);
+    assert.equal((await g.post('/api/attempts/start', { journey: 'math8', stage: 'castle' })).status, 403, 'الزائر لا يبدأ المراحل الرسمية');
+    assert.ok(!ok(await ad.get('/api/admin/users')).some((u) => u.guest), 'الزوار لا يظهرون');
   });
   await step('التدريب المتدرّج: خمسة أسئلة بلا مفاتيح، والتصحيح على الخادم، و70٪ تنقل إلى المستوى التالي', async () => {
     const s = ok(await st4.post('/api/practice/start', { journey: 'math4', level: 1 }));

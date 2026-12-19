@@ -1,0 +1,248 @@
+{
+ "2866ecd9e155c0": {
+  "stem": "<p>Is the following statement true or false?<br><b>½ is greater than ⅓.</b></p>",
+  "explanation": "With a numerator of 1, the bigger the denominator the smaller the part: ½ > ⅓."
+ },
+ "5a40004d36506a": {
+  "stem": "<p>Is the following statement true or false?<br><b>The number 3050 is read as three thousand five hundred.</b></p>",
+  "explanation": "3050 is three thousand and fifty. Three thousand five hundred is 3500."
+ },
+ "e9004a0b9b7efb": {
+  "stem": "<p>Fill in the blanks.</p>",
+  "explanation": "The 4 is in the hundreds place, so its value is 4 × 100 = 400.",
+  "parts": {
+   "0": {
+    "text": "In the number <b>7482</b>, the digit 4 is in the {{0}} place, and its value is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "ones",
+       "tens",
+       "hundreds",
+       "thousands"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "5e4b145e06cfb6": {
+  "stem": "<p>A rectangle is <b>6 cm</b> long and <b>4 cm</b> wide. Complete.</p>",
+  "explanation": "Perimeter = 6 + 4 + 6 + 4 = 20 cm; area = 6 × 4 = 24 cm².",
+  "parts": {
+   "0": {
+    "text": "The perimeter = {{0}} cm, and the area = {{1}} cm²."
+   }
+  }
+ },
+ "3735dd123e34f9": {
+  "stem": "<p>Complete the conversions.</p>",
+  "explanation": "A metre is 100 centimetres; a kilogram is 1000 grams.",
+  "parts": {
+   "0": {
+    "text": "1 metre = {{0}} centimetres, and 1 kilogram = {{1}} grams."
+   }
+  }
+ },
+ "1f3064bf2eaf76": {
+  "stem": "<p>Is the following statement true or false?<br><b>Every square is a rectangle.</b></p>",
+  "explanation": "A square has four right angles and equal opposite sides, so it is a special rectangle with all sides equal."
+ },
+ "3fdc6787e1262a": {
+  "stem": "<p>Is the following statement true or false?<br><b>Green plants make their own food.</b></p>",
+  "explanation": "Plants make food in their leaves by photosynthesis."
+ },
+ "56346fc14e68ce": {
+  "stem": "<p>Is the following statement true or false?<br><b>Wood is a good conductor of electricity.</b></p>",
+  "explanation": "Dry wood is an electrical insulator; metals are good conductors."
+ },
+ "83d65a18d5c108": {
+  "stem": "<p>Choose the right word for each blank.</p>",
+  "explanation": "Evaporation: liquid → gas. Condensation: gas → liquid.",
+  "parts": {
+   "0": {
+    "text": "Water changes from a liquid to vapour by {{0}}, and from vapour back to droplets by {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "evaporation",
+       "condensation",
+       "freezing",
+       "melting"
+      ]
+     },
+     {
+      "opts": [
+       "evaporation",
+       "condensation",
+       "freezing",
+       "melting"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "aa3dd841127e76": {
+  "stem": "<p>Choose the right word for each blank.</p>",
+  "explanation": "Roots absorb water; leaves make food.",
+  "parts": {
+   "0": {
+    "text": "The {{0}} absorb water from the soil, and the {{1}} make food for the plant.",
+    "slots": [
+     {
+      "opts": [
+       "roots",
+       "leaves",
+       "flowers"
+      ]
+     },
+     {
+      "opts": [
+       "roots",
+       "leaves",
+       "flowers"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "a3fa3be7ee9d3d": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "We live on planet Earth, which moves around the Sun once a year.",
+  "parts": {
+   "0": {
+    "text": "The planet we live on is called {{0}}, and it moves around the {{1}}.",
+    "slots": [
+     {},
+     {
+      "opts": [
+       "Moon",
+       "Sun",
+       "Mars"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "61f1258efe34ba": {
+  "stem": "<p>Is the following statement true or false?<br><b>Water takes up more space when it freezes.</b></p>",
+  "explanation": "Water expands when it freezes; that is why ice floats and a full bottle can crack in the freezer."
+ },
+ "09774f201dde11": {
+  "stem": "<p>Is the following statement true or false?<br><b><span class=\"m\">(−3)² = −9</span></b></p>",
+  "explanation": "(−3)² = (−3) × (−3) = 9, because negative × negative = positive."
+ },
+ "12b28a63c4b024": {
+  "stem": "<p>Is the following statement true or false?<br><b>The interior angles of a triangle add up to 180°.</b></p>",
+  "explanation": "The interior angles of any triangle add up to 180°."
+ },
+ "68c0f77cd543ad": {
+  "stem": "<p>Solve the equation.</p>",
+  "explanation": "2x = 17 − 5 = 12, so x = 6.",
+  "parts": {
+   "0": {
+    "text": "If <span class=\"m\">2x + 5 = 17</span>, then x = {{0}}."
+   }
+  }
+ },
+ "dcaa9fc0558260": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "In y = mx + b: slope m = 4 and y-intercept b = −7.",
+  "parts": {
+   "0": {
+    "text": "The slope of <span class=\"m\">y = 4x − 7</span> is {{0}}, and its y-intercept is {{1}}."
+   }
+  }
+ },
+ "463100ea4eeaa3": {
+  "stem": "<p>Choose the right answer.</p>",
+  "explanation": "The even numbers are 2, 4 and 6: three outcomes out of six, so 3/6 = ½.",
+  "parts": {
+   "0": {
+    "text": "The probability of getting an even number when rolling a fair die once is {{0}}."
+   }
+  }
+ },
+ "af9fdbfff94cb8": {
+  "stem": "<p>Data: <b>4, 8, 6, 10</b>. Complete.</p>",
+  "explanation": "Mean = (4 + 8 + 6 + 10) ÷ 4 = 28 ÷ 4 = 7; range = 10 − 4 = 6.",
+  "parts": {
+   "0": {
+    "text": "The mean = {{0}}, and the range = {{1}}."
+   }
+  }
+ },
+ "e2c93294594bdb": {
+  "stem": "<p>Is the following statement true or false?<br><b>Sound can travel through a vacuum (where there is no air).</b></p>",
+  "explanation": "Sound needs a medium (solid, liquid or gas) to travel, so it cannot travel through a vacuum."
+ },
+ "95f20bab22a40f": {
+  "stem": "<p>Is the following statement true or false?<br><b>All living cells have a cell membrane.</b></p>",
+  "explanation": "Every cell has a cell membrane, which controls what enters and leaves."
+ },
+ "4a70128d56d835": {
+  "stem": "<p>Choose the right word for each blank.</p>",
+  "explanation": "The cell is the unit of life, and the nucleus is its control centre.",
+  "parts": {
+   "0": {
+    "text": "The basic unit of living things is the {{0}}, and its activities are controlled by the {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "cell",
+       "tissue",
+       "organ"
+      ]
+     },
+     {
+      "opts": [
+       "cell wall",
+       "nucleus",
+       "vacuole"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "131cf223ab02eb": {
+  "stem": "<p>Use Ohm's law.</p>",
+  "explanation": "I = V ÷ R = 12 ÷ 4 = 3 A.",
+  "parts": {
+   "0": {
+    "text": "A <b>12V</b> battery is connected to a <b>4Ω</b> resistor, so the current is {{0}} A."
+   }
+  }
+ },
+ "0db0640a3eb622": {
+  "stem": "<p>Choose the right answer for each blank.</p>",
+  "explanation": "Sodium is Na (from its Latin name, natrium); water is H₂O: two hydrogen atoms and one oxygen atom.",
+  "parts": {
+   "0": {
+    "text": "The chemical symbol for sodium is {{0}}, and the chemical formula of water is {{1}}."
+   }
+  }
+ },
+ "62c518316c7d55": {
+  "stem": "<p>Choose the right word.</p>",
+  "explanation": "Igneous rocks form when magma solidifies, such as basalt and granite.",
+  "parts": {
+   "0": {
+    "text": "{{0}} rocks form when magma cools and hardens.",
+    "slots": [
+     {
+      "opts": [
+       "Sedimentary",
+       "Igneous",
+       "Metamorphic"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

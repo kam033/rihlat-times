@@ -30,7 +30,7 @@ function client() {
     const ct = res.headers.get('content-type') || '';
     return { status: res.status, data: ct.includes('json') ? await res.json() : await res.arrayBuffer() };
   };
-  return { get: (p) => call('GET', p), post: (p, b) => call('POST', p, b || {}), put: (p, b) => call('PUT', p, b), del: (p) => call('DELETE', p), login: (u, pw) => call('POST', '/api/login', { username: u, password: pw }) };
+  return { cookie: () => cookie, get: (p) => call('GET', p), post: (p, b) => call('POST', p, b || {}), put: (p, b) => call('PUT', p, b), del: (p) => call('DELETE', p), login: (u, pw) => call('POST', '/api/login', { username: u, password: pw }) };
 }
 const ok = (r, msg) => { assert.equal(r.status, 200, `${msg || ''} → ${r.status} ${JSON.stringify(r.data).slice(0, 240)}`); return r.data; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,6 +55,8 @@ function correctAnswer(p) {
       return rec(0, target);
     }
     case 'circuit': return solveCircuit(p);
+    case 'tf': return !!p.a;
+    case 'cloze': return p.slots.map((x) => (x.t === 'sel' ? x.a : x.t === 'num' ? String(x.a) : x.acc[0]));
     default: return null;
   }
 }
@@ -126,7 +128,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -634,6 +636,8 @@ function solveCircuit(p) {
         return rec(0, target);
       }
       case 'num': return String(p.a[0]);
+      case 'tf': return !!p.a;
+      case 'cloze': return p.slots.map((x) => (x.t === 'sel' ? x.a : x.t === 'num' ? String(x.a) : x.acc[0]));
     }
     return null;
   };
@@ -648,12 +652,14 @@ function solveCircuit(p) {
       case 'circuit': return { w: [], s: {} };
       case 'balance': return p.weights.map(() => 0);
       case 'num': return String(p.a[0] + 1);
+      case 'tf': return !p.a;
+      case 'cloze': return p.slots.map((x) => (x.t === 'sel' ? (x.a + 1) % x.opts.length : x.t === 'num' ? String(x.a + 1) : 'xyz'));
     }
     return null;
   };
   await step('بنك المحاكاة: 59 سؤالًا منشورًا؛ المفتاح الصحيح يأخذ الدرجة كاملة والإجابة الخاطئة صفرًا', async () => {
     const rows = db.prepare('SELECT id, journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) })).filter((r) => r.d.source && r.d.source.bank === SIM_BANK);
-    assert.equal(rows.length, 59, 'عدد أسئلة المحاكاة');
+    assert.equal(rows.length, 83, 'عدد أسئلة المحاكاة (59 محاكاة + 24 صح/خطأ وإكمال فراغ)');
     assert.ok(rows.every((r) => r.published === 1), 'كلها منشورة');
     const types = new Set();
     for (const r of rows) r.d.parts.forEach((p, i) => {
@@ -662,7 +668,7 @@ function solveCircuit(p) {
       assert.equal(g.points, g.max, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الصحيحة`);
       assert.equal(S.gradePart(p, badSim(p)).points, 0, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الخاطئة`);
     });
-    for (const t of Object.keys(S.SIM_TYPES)) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
+    for (const t of [...Object.keys(S.SIM_TYPES), 'tf', 'cloze']) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
     // التوالي والتوازي يُميَّزان بالتيار
     const byN = Object.fromEntries(rows.map((r) => [r.d.source.n, r.d.parts[0]]));
     assert.equal(S.gradePart(byN[45], { w: CIRC[46] }).points, 0, 'التوازي لا يُقبل في سؤال التوالي');
@@ -690,6 +696,58 @@ function solveCircuit(p) {
     ok(await a.get('/api/me/journeys'), 'الرئيسية تعمل بعد الفوز في اختبار المعلم');
     ok(await a.get(`/api/attempts/${id}`), 'صفحة النتيجة تعمل');
     ok(await gr.del(`/api/teacher/tests/${t.id}`));
+  });
+  await step('الاختبار المحاكي المرن: مختلط، نوع الأسئلة، العدد، الوقت، والمتاح', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'طالب المحاكي المرن', school: 'مدرسة المرونة', section: '1' }] }));
+    const a = client(); ok(await a.login(r.created[0].username, r.created[0].password));
+    const av = ok(await a.post('/api/practice/available', { journey: 'math8', qtype: 'sim' }));
+    assert.ok(av.total >= 15, 'أسئلة محاكاة الرياضيات متاحة للتدريب: ' + av.total);
+    const sim = ok(await a.post('/api/practice/start', { journey: 'math8', mock: 'all', qtype: 'sim', minutes: 0 }));
+    assert.equal(sim.minutes, 0, 'بلا مؤقت');
+    assert.ok(sim.questions.length >= 15 && sim.questions.every((q) => q.parts.some((p) => S.QCATS.sim.includes(p.type))), 'كلها محاكاة');
+    assert.ok(sim.questions.every((q) => q.parts.every((p) => p.a === undefined)), 'لا مفاتيح');
+    const mix = ok(await a.post('/api/practice/start', { journey: 'math8', mock: 20, subject: 'mix', minutes: 30 }));
+    assert.equal(mix.minutes, 30); assert.equal(mix.questions.length, 20);
+    const js = new Set(mix.questions.map((q) => q.journey));
+    assert.ok(js.has('math8') && js.has('sci8'), 'مختلط من المادتين');
+    const cz = ok(await a.post('/api/practice/start', { journey: 'sci8', mock: 5, qtype: 'written' }));
+    assert.ok(cz.questions.every((q) => q.parts.some((p) => S.QCATS.written.includes(p.type))));
+    const anyCloze = cz.questions.flatMap((q) => q.parts).find((p) => p.type === 'cloze');
+    if (anyCloze) assert.ok(anyCloze.slots.every((x) => x.a === undefined && x.acc === undefined), 'مفاتيح الفراغات محجوبة');
+    // التصحيح والنقاط تُسجَّل في رحلة كل سؤال
+    const answers = {};
+    for (const q of mix.questions) { const d = JSON.parse(db.prepare('SELECT data FROM questions WHERE id=?').get(q.id).data); answers[q.id] = { parts: Object.fromEntries(d.parts.map((p, i) => [i, correctAnswer(p)])) }; }
+    const res = ok(await a.post(`/api/practice/${mix.id}/check`, { answers }));
+    assert.equal(res.percent, 100, 'كل الإجابات الصحيحة في المختلط');
+    const logs = db.prepare('SELECT DISTINCT journey FROM practice_log WHERE user_id=(SELECT id FROM users WHERE username=?)').all(r.created[0].username).map((x) => x.journey).sort();
+    assert.deepEqual(logs, ['math8', 'sci8']);
+    assert.equal((await a.post('/api/practice/start', { journey: 'math4', mock: 10 })).status, 403, 'رحلة ليست لصفه');
+  });
+  await step('المجلة الإثرائية: الطاقم يرفع، والطالب يرى صفّه، والمشاهدات تُحسب، والصلاحيات محكمة', async () => {
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a0a5f3a40000000049454e44ae426082', 'hex');
+    const up = await fetch(base + '/api/posters/upload', { method: 'POST', headers: { Cookie: gr.cookie(), 'Content-Type': 'image/png' }, body: png });
+    const u = await up.json(); assert.equal(up.status, 200, JSON.stringify(u)); assert.match(u.url, /^\/api\/media\/poster-[a-f0-9]{16}\.png$/);
+    assert.equal((await gr.post('/api/posters', { title: '', img: u.url })).status, 400, 'العنوان مطلوب');
+    assert.equal((await gr.post('/api/posters', { title: 'صورة خارجية', img: 'https://evil.example/x.png' })).status, 400, 'لا روابط خارجية');
+    const p8 = ok(await gr.post('/api/posters', { title: 'بوستر الثامن', caption: 'وصف', subject: 'sci', grade: '8', img: u.url }));
+    const p4 = ok(await gr.post('/api/posters', { title: 'بوستر الرابع', subject: 'math', grade: '4', img: u.url }));
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'قارئ المجلة', school: 'مدرسة المجلة', section: '1' }] }));
+    const a = client(); ok(await a.login(r.created[0].username, r.created[0].password));
+    const list = ok(await a.get('/api/posters'));
+    assert.ok(list.items.some((x) => x.id === p8.id) && !list.items.some((x) => x.id === p4.id), 'الطالب يرى بوسترات صفه');
+    assert.equal(list.canUpload, false);
+    assert.equal((await a.post('/api/posters', { title: 'x', img: u.url })).status, 403, 'الطالب لا يرفع');
+    ok(await a.post('/api/posters/view', { key: 'u' + p8.id })); ok(await a.post('/api/posters/view', { key: 'u' + p8.id }));
+    ok(await a.post('/api/posters/view', { key: 'bslope' }));
+    const g = client(); ok(await g.post('/api/guest', { grade: '8' })); ok(await g.post('/api/posters/view', { key: 'u' + p8.id }));
+    assert.equal((await g.post('/api/posters', { title: 'x', img: u.url })).status, 403, 'الزائر لا يرفع');
+    const after = ok(await ad.get('/api/posters'));
+    assert.equal(after.items.find((x) => x.id === p8.id).views, 2, 'مشاهدة واحدة لكل مستخدم في الساعة');
+    assert.equal(after.views.bslope, 1);
+    assert.equal((await a.post('/api/posters/view', { key: '../x' })).status, 400);
+    assert.equal((await a.del('/api/posters/' + p8.id)).status, 403);
+    ok(await ad.del('/api/posters/' + p8.id)); ok(await gr.del('/api/posters/' + p4.id));
+    assert.equal(ok(await a.get('/api/posters')).items.length, 0);
   });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });

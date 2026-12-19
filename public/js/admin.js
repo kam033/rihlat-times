@@ -3,6 +3,7 @@ import { el, esc, api, toast, modal, confirmDialog, promptDialog, fmtDateTime, f
 import { Board } from './board.js';
 import { showInk } from './ink.js';
 import { viewNoticesAdmin } from './notices.js';
+import { viewMagazine } from './posters.js';
 import { renderQuestion } from './qrender.js';
 import { officialCard } from './resources.js';
 
@@ -11,6 +12,7 @@ const TABS = [
   ['content', 'بنك الأسئلة', ['admin', 'supervisor']], ['stages', 'الرحلات والمواعيد', ['admin']], ['users', 'المستخدمون', ['admin']],
   ['grading', 'التصحيح', ['admin', 'grader']], ['tests', 'اختباراتي', ['admin', 'grader']], ['ranking', 'الترتيب والنتائج', ['admin', 'supervisor', 'school']], ['insights', 'تحليل الإتقان', ['admin', 'supervisor', 'school']],
   ['notices', 'الإشعارات', ['admin', 'supervisor', 'school']],
+  ['posters', 'المجلة الإثرائية', ['admin', 'supervisor', 'grader', 'school']],
   ['settings', 'الإعدادات', ['admin']],
 ];
 const store = safeStorage();
@@ -27,11 +29,11 @@ export async function viewAdmin(root, app, tab) {
   const allowed = TABS.filter((t) => t[2].includes(app.user.role));
   if (!allowed.find((t) => t[0] === tab)) tab = allowed[0][0];
   root.innerHTML = '';
-  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', notices: '🔔', settings: '⚙️' };
+  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', notices: '🔔', posters: '📰', settings: '⚙️' };
   const page = el(`<div class="adm-shell"><aside class="adm-side" aria-label="قائمة الإدارة"><div class="adm-brand">📖 <b>لوحة ${ROLE_TITLE[app.user.role] || 'الإدارة'}</b></div><nav>${allowed.map(([k, n]) => `<a href="#/admin/${k}" class="${k === tab ? 'active' : ''}"><span aria-hidden="true">${ICON[k] || '•'}</span>${n}</a>`).join('')}</nav></aside><div class="adm-main" data-r="body"><p class="muted">جارٍ التحميل…</p></div></div>`);
   root.appendChild(page);
   const body = page.querySelector('[data-r=body]');
-  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights, notices: viewNoticesAdmin })[tab](body, app);
+  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights, notices: viewNoticesAdmin, posters: viewMagazine })[tab](body, app);
 }
 
 // ======================= الإعدادات =======================
@@ -124,6 +126,8 @@ const PART_TEMPLATES = {
   draw: { type: 'draw', q: '', model: '', pts: 2 },
   match: { type: 'match', q: '', opts: ['الخيار 1', 'الخيار 2'], rows: [{ l: 'العنصر 1', a: 0 }, { l: 'العنصر 2', a: 1 }], pts: 2 },
   grid: { type: 'grid', q: '', cols: ['العمود 1', 'العمود 2'], rows: ['الصف 1', 'الصف 2'], a: [[1, 0], [0, 1]], pts: 2 },
+  tf: { type: 'tf', q: '', a: true, pts: 1 },
+  cloze: { type: 'cloze', q: '', text: 'الماء يغلي عند {{0}} درجة سيليزية، ويتجمّد عند {{1}}، ويُسمّى تحوّله إلى بخار {{2}}.', slots: [{ t: 'sel', opts: ['50', '100', '200'], a: 1 }, { t: 'num', a: 0 }, { t: 'txt', acc: ['التبخر', 'تبخر', 'evaporation'] }], pts: 3 },
   // ---- محاكاة تفاعلية (نمط eTIMSS) ----
   clock: { type: 'clock', q: '', step: 5, a: '7:35', pts: 1 },
   numline: { type: 'numline', q: '', min: 0, max: 1, major: 0.25, snap: 0.25, look: 'line', unit: '', hide: false, a: 0.75, pts: 1 },

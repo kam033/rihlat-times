@@ -169,7 +169,16 @@
     short: 'إجابة قصيرة', open: 'إجابة مفتوحة', draw: 'رسم على السبورة', match: 'توصيل وتصنيف', grid: 'جدول اختيارات',
     clock: 'محاكاة: ساعة', numline: 'محاكاة: خط أعداد أو تدريج', point: 'محاكاة: المستوى الإحداثي', order: 'محاكاة: ترتيب بالسحب',
     classify: 'محاكاة: تصنيف بالسحب', bars: 'محاكاة: تمثيل بالأعمدة', circuit: 'محاكاة: دائرة كهربائية', balance: 'محاكاة: ميزان',
+    tf: 'صح أو خطأ', cloze: 'إكمال الفراغ (قائمة منسدلة أو كتابة)',
   };
+  // فئات أنواع الأسئلة لتصفية الاختبار المحاكي
+  const QCATS = {
+    sim: ['clock', 'numline', 'point', 'order', 'classify', 'bars', 'circuit', 'balance'],
+    choice: ['choice', 'multi', 'tf'],
+    written: ['num', 'nums', 'cloze'],
+    drag: ['match', 'order', 'classify', 'grid'],
+  };
+  const inCat = (q, cat) => !cat || !QCATS[cat] || (q.parts || []).some((p) => QCATS[cat].includes(p.type));
   const MANUAL_TYPES = { open: 1, draw: 1 };
 
   /** تطبيع النص العربي لمقارنة الإجابات القصيرة: حذف التشكيل وتوحيد الهمزات والتاء المربوطة والياء */
@@ -312,6 +321,23 @@
       }
       case 'open': return !hasVal(v) ? zero : confidentOpen(p, v) ? { points: max, max, auto: true, kw: true } : { pending: true, max };
       case 'draw': return ctx && ctx.boardHasContent ? { pending: true, max } : zero;
+      case 'tf': return v === true || v === false ? (v === !!p.a ? full : zero) : zero;
+      case 'cloze': {
+        const sl = p.slots || [];
+        if (!Array.isArray(v) || !sl.length) return zero;
+        const ok = (x, i) => {
+          const s0 = sl[i], a = v[i];
+          if (!hasVal(a)) return false;
+          if (s0.t === 'sel') return +a === +s0.a;
+          if (s0.t === 'num') return checkNumeric(a, { correct: s0.a, tolerance: s0.tol || 0 }).ok;
+          // «ال» التعريف والمسافات الزائدة لا تُحسب خطأ
+          const nz = (x) => normalizeArabic(String(x)).trim().toLowerCase().replace(/\s+/g, ' ').replace(/^ال/, '');
+          const n = nz(a);
+          return (s0.acc || []).some((k) => nz(k) === n);
+        };
+        const good = sl.filter(ok).length;
+        return { points: round2(max * good / sl.length), max, auto: true };
+      }
       default: return SIM_TYPES[p.type] ? gradeSim(p, v, max) : { pending: true, max };
     }
   }
@@ -453,6 +479,6 @@
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
     JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
-    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock,
+    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat,
   };
 });

@@ -13,6 +13,8 @@ const drawn = (a) => (inkHas(a.ink) ? true : a.board);
 /** هل أجاب الطالب عن هذا الجزء؟ */
 export function partAnswered(p, v, board) {
   if (S.SIM_TYPES && S.SIM_TYPES[p.type]) return simAnswered(p, v);
+  if (p.type === 'tf') return v === true || v === false;
+  if (p.type === 'cloze') return Array.isArray(v) && (p.slots || []).every((_, i) => hasVal(v[i]));
   if (p.type === 'draw') return board === true || !!(board && ((board.objects || []).length || board.bg));
   if (p.type === 'match' || p.type === 'nums') return Array.isArray(v) && (p.rows || []).every((_, i) => hasVal(v[i]));
   if (p.type === 'grid') return Array.isArray(v) && v.some((r) => Array.isArray(r) && r.some(Boolean));
@@ -78,6 +80,8 @@ function revealNote(p, s) {
   if (p.type === 'short') bits.push(`الإجابة النموذجية: ${p.model || (p.acc || []).join('، ')}`);
   if ((p.type === 'open' || p.type === 'draw') && p.model) bits.push(`الإجابة النموذجية: ${p.model}`);
   if (S.SIM_TYPES && S.SIM_TYPES[p.type]) { const k = simKeyNote(p); if (k) bits.push(k); }
+  if (p.type === 'tf' && p.a !== undefined) bits.push(`الإجابة الصحيحة: <b data-noi18n>${document.body.classList.contains('lang-en') ? (p.a ? '✓ True' : '✗ False') : (p.a ? '✓ صح' : '✗ خطأ')}</b>`);
+  if (p.type === 'cloze' && p.slots && p.slots.some((x) => x.a !== undefined || x.acc)) bits.push(`الإجابات الصحيحة: ${p.slots.map((x, i) => `<b>(${i + 1})</b> ${esc(x.t === 'sel' ? x.opts[x.a] : x.t === 'num' ? S.fmt(x.a, 4) : (x.acc || [])[0] || '')}`).join(' · ')}`);
   if (s && s.comment) bits.push(`<b>ملاحظة المصحح:</b> ${esc(s.comment)}`);
   return bits.length ? `<div class="revealnote">${bits.join('<br>')}</div>` : '';
 }
@@ -150,6 +154,28 @@ const RENDER = {
         return `<td class="${st}"><input type="checkbox" data-i="${i}" data-j="${j}" ${cur[i][j] ? 'checked' : ''} ${ro ? 'disabled' : ''} aria-label="${esc(String(r).replace(/<[^>]+>/g, ''))}"></td>`;
       }).join('')}</tr>`).join('')}</tbody></table></div>`;
     box.querySelectorAll('input').forEach((c) => (c.onchange = () => { cur[+c.dataset.i][+c.dataset.j] = c.checked; set(cur.map((r) => r.map((x) => (x ? 1 : 0)))); }));
+  },
+  tf(box, p, v, set, ro, o) {
+    const cur = v === true || v === false ? v : null;
+    const st = (b) => (o.reveal && p.a !== undefined ? (b === !!p.a ? 'ok' : cur === b ? 'bad' : '') : '');
+    box.innerHTML = `<div class="tfrow" role="radiogroup" aria-label="صح أو خطأ">
+      <button type="button" class="tfbtn t ${cur === true ? 'on' : ''} ${st(true)}" data-v="1" role="radio" aria-checked="${cur === true}" ${ro ? 'disabled' : ''}><span aria-hidden="true">✓</span> <span data-noi18n>${document.body.classList.contains('lang-en') ? 'True' : 'صح'}</span></button>
+      <button type="button" class="tfbtn f ${cur === false ? 'on' : ''} ${st(false)}" data-v="0" role="radio" aria-checked="${cur === false}" ${ro ? 'disabled' : ''}><span aria-hidden="true">✗</span> <span data-noi18n>${document.body.classList.contains('lang-en') ? 'False' : 'خطأ'}</span></button></div>`;
+    box.querySelectorAll('.tfbtn').forEach((b) => (b.onclick = () => { const val = b.dataset.v === '1'; box.querySelectorAll('.tfbtn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); set(val); }));
+  },
+  cloze(box, p, v, set, ro, o) {
+    const cur = Array.isArray(v) ? v.slice() : (p.slots || []).map(() => '');
+    const good = (x, i) => { if (!o.reveal || x.a === undefined && !x.acc) return ''; const g = S.gradePart({ type: 'cloze', slots: [x], pts: 1 }, [cur[i]]).points >= 1; return g ? 'ok' : 'bad'; };
+    const html = String(p.text || '').replace(/\{\{(\d+)\}\}/g, (_, k) => {
+      const i = +k, x = (p.slots || [])[i]; if (!x) return '';
+      if (x.t === 'sel') return `<select class="clz ${good(x, i)}" data-i="${i}" ${ro ? 'disabled' : ''} aria-label="الفراغ ${i + 1}"><option value="">…اختر…</option>${x.opts.map((op, j) => `<option value="${j}" ${String(cur[i]) === String(j) ? 'selected' : ''}>${esc(op)}</option>`).join('')}</select>`;
+      return `<input class="clz ${good(x, i)}" data-i="${i}" type="text" ${x.t === 'num' ? 'inputmode="decimal" dir="ltr"' : ''} autocomplete="off" size="${x.w || 6}" value="${esc(cur[i] ?? '')}" ${ro ? 'disabled' : ''} aria-label="الفراغ ${i + 1}">`;
+    });
+    box.innerHTML = `<div class="clozetext">${html}</div>`;
+    box.querySelectorAll('.clz').forEach((c) => {
+      const upd = () => { const i = +c.dataset.i; cur[i] = c.tagName === 'SELECT' ? (c.value === '' ? '' : +c.value) : c.value; set(cur.slice()); };
+      c.addEventListener(c.tagName === 'SELECT' ? 'change' : 'input', upd);
+    });
   },
   ...SIM_RENDER,
 };

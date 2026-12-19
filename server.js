@@ -185,6 +185,19 @@ function validatePart(p, i) {
       o.a = p.a.map((r) => o.cols.map((_, j) => (r[j] ? 1 : 0)));
       if (o.a.length !== o.rows.length) bad('عدد صفوف المفتاح لا يطابق الجدول');
       break;
+    case 'tf': o.a = p.a === true || p.a === 'true' || p.a === 1 ? true : p.a === false || p.a === 'false' || p.a === 0 ? false : bad('حدّد: صح أم خطأ'); break;
+    case 'cloze': {
+      o.text = sanitize(p.text || '');
+      if (!Array.isArray(p.slots) || !p.slots.length || p.slots.length > 10) bad('أضف من 1 إلى 10 فراغات');
+      const refs = [...o.text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => +m[1]);
+      if (p.slots.some((_, i) => !refs.includes(i))) bad('كل فراغ يجب أن يظهر في النص بالشكل {{0}} و{{1}}…');
+      o.slots = p.slots.map((x) => {
+        if (x.t === 'sel') { if (!Array.isArray(x.opts) || x.opts.length < 2) bad('القائمة المنسدلة تحتاج خيارين على الأقل'); const a = +x.a; if (!(a >= 0 && a < x.opts.length)) bad('حدّد الخيار الصحيح في القائمة'); return { t: 'sel', opts: x.opts.map((y) => String(y).slice(0, 80)), a }; }
+        if (x.t === 'num') { const a = typeof x.a === 'number' ? x.a : (S.parseNumber(x.a) || {}).value; if (!isFinite(a)) bad('قيمة عددية غير صالحة في الفراغ'); return { t: 'num', a, tol: Math.abs(+x.tol || 0), w: Math.min(8, Math.max(2, +x.w || 4)) }; }
+        const acc = (x.acc || []).map((y) => String(y).trim()).filter(Boolean).slice(0, 20); if (!acc.length) bad('أضف الكلمات المقبولة للفراغ'); return { t: 'txt', acc, w: Math.min(14, Math.max(3, +x.w || 8)) };
+      });
+      break;
+    }
     // ---------- أسئلة المحاكاة ----------
     case 'clock': {
       const keys = (Array.isArray(p.a) ? p.a : [p.a]).map(String).filter((x) => S.parseClock(x));
@@ -550,6 +563,7 @@ function stripPart(p) {
   const o = { ...p };
   delete o.a; delete o.acc; delete o.model; delete o.keys; delete o.tol;
   if (o.rows && (p.type === 'match' || p.type === 'nums')) o.rows = p.rows.map((r) => ({ l: r.l }));
+  if (p.type === 'cloze' && Array.isArray(p.slots)) o.slots = p.slots.map((x) => (x.t === 'sel' ? { t: 'sel', opts: x.opts } : { t: x.t, w: x.w }));
   return o;
 }
 // ======================= الأسئلة بالإنجليزية =======================
@@ -557,7 +571,7 @@ function stripPart(p) {
 // المفاتيح والتصحيح لا يتغيران. السؤال الذي يعدّله المدير تتغير بصمته فيعود عربيًا حتى تُترجم نسخته الجديدة.
 const { AsyncLocalStorage } = require('node:async_hooks');
 const REQ = new AsyncLocalStorage();
-const qfp = (d) => crypto.createHash('sha1').update(JSON.stringify([d.stem || '', (d.parts || []).map((p) => [p.type, p.q || '', p.opts || [], (p.rows || []).map((r) => (typeof r === 'string' ? r : r.l))])])).digest('hex').slice(0, 14);
+const qfp = (d) => crypto.createHash('sha1').update(JSON.stringify([d.stem || '', (d.parts || []).map((p) => (p.type === 'cloze' ? [p.type, p.q || '', p.text || ''] : [p.type, p.q || '', p.opts || [], (p.rows || []).map((r) => (typeof r === 'string' ? r : r.l))]))])).digest('hex').slice(0, 14);
 const EN = new Map();
 function loadEn() {
   EN.clear();
@@ -576,7 +590,8 @@ function trQ(d) {
   o.parts = (d.parts || []).map((p, i) => {
     const tp = (t.parts || {})[i]; if (!tp) return p;
     const n = { ...p };
-    for (const k of ['q', 'label', 'unit', 'model', 'xlabel', 'ylabel', 'object']) if (tp[k] != null) n[k] = tp[k];
+    for (const k of ['q', 'label', 'unit', 'model', 'xlabel', 'ylabel', 'object', 'text']) if (tp[k] != null) n[k] = tp[k];
+    if (tp.slots && p.slots) n.slots = p.slots.map((x, j) => (tp.slots[j] && tp.slots[j].opts && x.opts ? { ...x, opts: x.opts.map((y, k) => (tp.slots[j].opts[k] != null ? tp.slots[j].opts[k] : y)) } : x));
     for (const k of ['items', 'bins', 'cats', 'ends']) if (tp[k] && p[k]) n[k] = p[k].map((x, j) => (tp[k][j] != null ? tp[k][j] : x));
     if (tp.comps && p.comps) n.comps = p.comps.map((c, j) => (tp.comps[j] != null ? { ...c, l: tp.comps[j] } : c));
     if (tp.opts && p.opts) n.opts = p.opts.map((x, j) => (tp.opts[j] != null ? tp.opts[j] : x));
@@ -878,7 +893,7 @@ route('POST', '/api/attempts/:id/submit', ['student'], (req, res, ctx) => {
 // أسئلة آلية التصحيح من البنك، بثلاثة مستويات. التصحيح على الخادم فقط، والطالب يرى «صحيح/خطأ» دون المفتاح،
 // حتى لا تتسرب إجابات البنك الذي تُسحب منه الاختبارات الرسمية. لا يؤثر في الدرجات أو المراحل.
 const PRACTICE = new Map(), PRACTICE_SEEN = new Map();
-const AUTO_TYPES = ['choice', 'multi', 'num', 'nums', 'match', 'grid'];
+const AUTO_TYPES = ['choice', 'multi', 'num', 'nums', 'match', 'grid', 'tf', 'cloze', ...Object.keys(S.SIM_TYPES)];
 const levelOf = (d) => (d.diff === 'easy' ? 1 : d.diff === 'medium' ? 2 : d.diff === 'hard' ? 3 : d.cog === 'k' ? 1 : d.cog === 'r' ? 3 : 2);
 setInterval(() => { const t = now(); for (const [k, v] of PRACTICE) if (t - v.at > 3 * 3600e3) PRACTICE.delete(k); }, 600e3).unref();
 // سجل التدريب: يحفظ ما حلّه الطالب ونقاطه (التدريب فقط؛ لا يمس الدرجات الرسمية)
@@ -944,22 +959,38 @@ function hintForAr(d) {
   return { text: topic + [COG_HINT[d.cog] || '', TYPE_HINT[types[0]] || '', SUBJ_HINT[subj] || ''].filter(Boolean).join(' '), kind: 'strategy' };
 }
 
-route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
-  const { journey, level, domain, unsolved, mock } = await readJson(req);
-  const u = getUser(ctx.user.id);
+/** مجموعة أسئلة التدريب حسب إعدادات الطالب: المادة (أو مختلط)، والمجال، ونوع الأسئلة، وغير المحلولة */
+function practicePool(u, { journey, subject, domain, qtype, unsolved, mock }) {
   if (!S.journeysForGrade(u.grade).includes(journey)) fail(403, 'هذه الرحلة ليست لصفك');
+  const js = mock && subject === 'mix' ? S.journeysForGrade(u.grade) : [journey];
+  const cat = S.QCATS[qtype] ? qtype : '';
+  const dom = js.length > 1 ? '' : domain;
   const busy = new Set();
   for (const r of q("SELECT snapshot FROM attempts WHERE user_id=? AND status='in_progress'").all(u.id)) for (const x of JSON.parse(r.snapshot)) busy.add(x.id);
-  const solved = unsolved ? solvedSet(u.id, journey) : new Set();
-  const all = autoPool(journey).filter((d) => !busy.has(d.id) && (!domain || d.domain === domain));
+  const solved = new Set(); if (unsolved) for (const j of js) for (const x of solvedSet(u.id, j)) solved.add(x);
+  const all = js.flatMap((j) => autoPool(j)).filter((d) => !busy.has(d.id) && (!dom || d.domain === dom) && S.inCat(d, cat));
+  return { js, cat, all, solved };
+}
+route('POST', '/api/practice/available', ['student'], async (req, res, ctx) => {
+  const b = await readJson(req);
+  const { all, solved } = practicePool(getUser(ctx.user.id), { ...b, mock: true });
+  return { total: all.length, unsolved: all.filter((d) => !solved.has(d.id)).length };
+});
+route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
+  const { journey, level, domain, unsolved, mock, subject, qtype, minutes: wantMin } = await readJson(req);
+  const u = getUser(ctx.user.id);
+  const { js, cat, all, solved } = practicePool(u, { journey, subject, domain, qtype, unsolved, mock });
   const seen = PRACTICE_SEEN.get(u.id) || new Set();
   let pick, lv = 0, count = 5, minutes = 0;
   if (mock) {
     // اختبار محاكٍ: 10 أو 15 أو 20 سؤالًا من كل المستويات، بزمن دقيقة ونصف لكل سؤال
-    count = [10, 15, 20].includes(+mock) ? +mock : 10; minutes = Math.round(count * 1.5);
+    // العدد: 5 إلى 30، أو «الكل» (حتى 40). الوقت: تلقائي (دقيقة ونصف للسؤال)، أو مدة يختارها الطالب، أو 0 بلا مؤقت
+    count = mock === 'all' ? 40 : [5, 10, 15, 20, 30].includes(+mock) ? +mock : 10;
     let pool = all.filter((d) => !solved.has(d.id));
     if (pool.length < count) pool = pool.concat(all.filter((d) => solved.has(d.id)));
-    if (pool.length < 3) fail(409, 'لا توجد أسئلة كافية للاختبار المحاكي في هذه الرحلة بعد.');
+    if (pool.length < (cat ? 1 : 3)) fail(409, cat ? 'لا توجد أسئلة كافية من هذا النوع بعد. اختر نوعًا آخر.' : 'لا توجد أسئلة كافية للاختبار المحاكي في هذه الرحلة بعد.');
+    count = Math.min(count, pool.length);
+    minutes = wantMin === 0 || wantMin === '0' ? 0 : [10, 15, 20, 30, 45, 60].includes(+wantMin) ? +wantMin : Math.max(5, Math.round(count * 1.5));
     // توزيع متوازن على المجالات
     const by = {}; shuffle(pool).forEach((d) => (by[d.domain] = by[d.domain] || []).push(d));
     pick = []; const keys = Object.keys(by);
@@ -975,8 +1006,8 @@ route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
   }
   pick.forEach((d) => seen.add(d.id)); PRACTICE_SEEN.set(u.id, seen);
   const id = crypto.randomBytes(12).toString('hex');
-  PRACTICE.set(id, { uid: u.id, journey, level: lv, mock: !!mock, qs: pick, hints: new Set(), at: now() });
-  return { id, level: lv, mock: !!mock, minutes, questions: pick.map(trQ).map((d) => ({ id: d.id, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, points: S.questionPoints(d), parts: d.parts.map(stripPart) })) };
+  PRACTICE.set(id, { uid: u.id, journey, journeys: js, level: lv, mock: !!mock, qs: pick, hints: new Set(), at: now() });
+  return { id, level: lv, mock: !!mock, minutes, journeys: js, questions: pick.map(trQ).map((d) => ({ id: d.id, journey: d.journey, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, points: S.questionPoints(d), parts: d.parts.map(stripPart) })) };
 });
 route('POST', '/api/practice/:id/hint', ['student'], async (req, res, ctx) => {
   const ses = PRACTICE.get(ctx.params.id);
@@ -995,7 +1026,7 @@ route('POST', '/api/practice/:id/check', ['student'], async (req, res, ctx) => {
   let got = 0, max = 0, earned = 0;
   const t = now();
   const ins = q('INSERT INTO practice_log(user_id,journey,qid,domain,cog,correct,points,hint,mode,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
-  const before = solvedSet(ses.uid, ses.journey);
+  const befores = {}, before = { has: (id, j) => (befores[j] || (befores[j] = solvedSet(ses.uid, j))).has(id) };
   const results = ses.qs.map((d) => {
     const a = (answers || {})[d.id] || {};
     let g = 0, m = 0;
@@ -1004,9 +1035,9 @@ route('POST', '/api/practice/:id/check', ['student'], async (req, res, ctx) => {
     const correct = g >= m, partial = g > 0 && g < m, hint = ses.hints.has(d.id);
     // النقاط: 10 للصحيح (5 مع التلميح)، 4 للجزئي، ونصفها إذا سبق حلّ السؤال
     let pts = correct ? (hint ? 5 : 10) : partial ? 4 : 0;
-    if (before.has(d.id)) pts = Math.floor(pts / 2);
+    if (before.has(d.id, d.journey || ses.journey)) pts = Math.floor(pts / 2);
     earned += pts;
-    ins.run(ses.uid, ses.journey, d.id, d.domain || null, d.cog || null, correct ? 1 : 0, pts, hint ? 1 : 0, ses.mock ? 'mock' : 'train', t);
+    ins.run(ses.uid, d.journey || ses.journey, d.id, d.domain || null, d.cog || null, correct ? 1 : 0, pts, hint ? 1 : 0, ses.mock ? 'mock' : 'train', t);
     return { id: d.id, correct, partial, points: Math.round(g * 100) / 100, max: m, domain: d.domain, cog: d.cog, earned: pts };
   });
   PRACTICE.delete(ctx.params.id);
@@ -1519,6 +1550,57 @@ route('POST', '/api/tests/:id/start', ['student'], (req, res, ctx) => {
 });
 
 // ---------- لوحة المدير والمعلم الرئيسية ----------
+// ---------- المجلة الإثرائية: بوسترات أصلية مدمجة + بوسترات يرفعها المدير والمعلمون ----------
+db.exec(`CREATE TABLE IF NOT EXISTS posters(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT 'all', grade TEXT NOT NULL DEFAULT '', img TEXT NOT NULL,
+  created_by INTEGER, creator TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS poster_views(key TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);`);
+const POSTER_ROLES = ['admin', 'supervisor', 'grader', 'school'];
+const posterView = (r, views) => ({ id: r.id, key: 'u' + r.id, title: r.title, caption: r.caption, subject: r.subject, grade: r.grade, img: r.img, creator: r.creator, createdAt: r.created_at, views: views['u' + r.id] || 0, mine: false });
+route('GET', '/api/posters', ALL, (req, res, ctx) => {
+  const u = getUser(ctx.user.id);
+  const views = Object.fromEntries(q('SELECT key, n FROM poster_views').all().map((r) => [r.key, r.n]));
+  const rows = q('SELECT * FROM posters ORDER BY created_at DESC LIMIT 300').all()
+    .filter((r) => u.role !== 'student' || !r.grade || r.grade === String(u.grade))
+    .map((r) => ({ ...posterView(r, views), mine: r.created_by === u.id }));
+  return { items: rows, views, canUpload: POSTER_ROLES.includes(u.role) && !isGuest(u) };
+});
+const viewHits = new Map();
+route('POST', '/api/posters/view', ALL, async (req, res, ctx) => {
+  const { key } = await readJson(req);
+  if (!/^(b[\w-]{1,40}|u\d{1,9})$/.test(String(key || ''))) fail(400, 'بوستر غير معروف');
+  // مشاهدة واحدة لكل مستخدم لكل بوستر خلال ساعة
+  const hk = ctx.user.id + ':' + key, t = now();
+  if ((viewHits.get(hk) || 0) > t - 3600e3) return { ok: true };
+  viewHits.set(hk, t);
+  q('INSERT INTO poster_views(key, n) VALUES(?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1').run(String(key));
+  return { ok: true };
+});
+route('POST', '/api/posters/upload', POSTER_ROLES, async (req) => {
+  const buf = await readBody(req, 8 * 1024 * 1024);
+  const sig = buf.slice(0, 12);
+  const ext = sig[0] === 0x89 && sig[1] === 0x50 ? 'png' : sig[0] === 0xff && sig[1] === 0xd8 ? 'jpg' : sig.slice(0, 4).toString() === 'RIFF' && sig.slice(8, 12).toString() === 'WEBP' ? 'webp' : null;
+  if (!ext) fail(400, 'البوستر يجب أن يكون صورة PNG أو JPG أو WEBP');
+  const name = 'poster-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '.' + ext;
+  fs.writeFileSync(path.join(MEDIA_DIR, name), buf);
+  return { url: '/api/media/' + name };
+});
+route('POST', '/api/posters', POSTER_ROLES, async (req, res, ctx) => {
+  const me = getUser(ctx.user.id), b = await readJson(req);
+  const title = String(b.title || '').trim().slice(0, 120), caption = String(b.caption || '').trim().slice(0, 600);
+  if (!title) fail(400, 'اكتب عنوان البوستر');
+  if (!/^\/api\/media\/poster-[a-f0-9]{16}\.(png|jpg|webp)$/.test(String(b.img || ''))) fail(400, 'ارفع صورة البوستر أولًا');
+  const subject = ['math', 'sci', 'all'].includes(b.subject) ? b.subject : 'all', grade = ['4', '8'].includes(String(b.grade)) ? String(b.grade) : '';
+  const r = q('INSERT INTO posters(title, caption, subject, grade, img, created_by, creator, created_at) VALUES (?,?,?,?,?,?,?,?)').run(title, caption, subject, grade, b.img, me.id, me.name, now());
+  return { id: Number(r.lastInsertRowid) };
+});
+route('DELETE', '/api/posters/:id', POSTER_ROLES, (req, res, ctx) => {
+  const me = getUser(ctx.user.id), r = q('SELECT * FROM posters WHERE id=?').get(+ctx.params.id);
+  if (!r) fail(404, 'البوستر غير موجود');
+  if (r.created_by !== me.id && me.role !== 'admin') fail(403, 'يحذف البوستر من رفعه أو مدير النظام فقط');
+  q('DELETE FROM posters WHERE id=?').run(r.id); q('DELETE FROM poster_views WHERE key=?').run('u' + r.id);
+  return { ok: true };
+});
+
 // ---------- الإشعارات: يرسلها المدير/المشرف/المدرسة إلى الطلبة أو المعلمين ----------
 db.exec(`CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER, sender_name TEXT NOT NULL, sender_role TEXT NOT NULL,
   title TEXT NOT NULL, body TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'info', audience TEXT NOT NULL DEFAULT 'students', grade TEXT, school TEXT, section TEXT, created_at INTEGER NOT NULL);
@@ -1721,7 +1803,7 @@ const server = http.createServer(async (req, res) => {
         ctx.user = currentUser(req);
         if (!ctx.user) fail(401, 'سجّل الدخول أولًا');
         if (!r.roles.includes(ctx.user.role)) fail(403, 'ليست لديك صلاحية لهذا الإجراء');
-        if (isGuest(ctx.user) && req.method !== 'GET' && !/^\/api\/(practice|logout|preview)\b/.test(url.pathname)) fail(403, 'الزائر يستطيع التدريب والاختبار المحاكي فقط. سجّل الدخول لبقية المنصة.');
+        if (isGuest(ctx.user) && req.method !== 'GET' && !/^\/api\/(practice|logout|preview|posters\/view)\b/.test(url.pathname)) fail(403, 'الزائر يستطيع التدريب والاختبار المحاكي فقط. سجّل الدخول لبقية المنصة.');
         if (req.method !== 'GET') { const origin = req.headers.origin; if (origin && new URL(origin).host !== req.headers.host) fail(403, 'مصدر الطلب غير موثوق'); }
       }
       const out = await REQ.run({ lang: req.headers['x-lang'] === 'en' ? 'en' : 'ar' }, () => r.handler(req, res, ctx));
@@ -1889,6 +1971,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:sim1'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:sim1','true')").run();
   if (n) console.log(`أُضيف ${n} سؤال محاكاة تفاعلية.`);
+}
+
+// تحديث لمرة واحدة: أسئلة «صح أو خطأ» و«إكمال الفراغ» التفاعلية — منشورة مباشرة، ولا تتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim2'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim2.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال تفاعلي:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim2','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا من «صح أو خطأ» و«إكمال الفراغ».`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

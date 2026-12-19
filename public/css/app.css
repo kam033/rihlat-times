@@ -1354,3 +1354,9 @@ select.clz { padding-inline-end: 24px; cursor: pointer; }
 /* المعادلات والأرقام داخل رسوم البوسترات تُقرأ من اليسار إلى اليمين دائمًا */
 .ps-art svg, .mag-art svg { direction: ltr; }
 .ps-art svg text, .mag-art svg text { direction: ltr; unicode-bidi: isolate; }
+/* أقسام المجلة: كل مادة وحدها */
+.mag-sec { margin-top: 18px; padding: 14px; border-radius: 20px; background: rgba(255, 255, 255, .55); border: 1px solid #eadfc6; }
+.mag-sec-h { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 1.35rem; padding-bottom: 8px; border-bottom: 4px solid #0e7490; width: fit-content; }
+.mag-sci .mag-sec-h { border-color: #15803d; } .mag-all .mag-sec-h { border-color: #7a1712; }
+.mag-math { background: linear-gradient(180deg, rgba(14, 116, 144, .06), rgba(255, 255, 255, .5)); }
+.mag-sci { background: linear-gradient(180deg, rgba(21, 128, 61, .06), rgba(255, 255, 255, .5)); }

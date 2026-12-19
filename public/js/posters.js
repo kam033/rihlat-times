@@ -123,16 +123,24 @@ export async function viewMagazine(root, app) {
       ${student ? '' : '<span class="seg" role="group" aria-label="الصف"><button type="button" class="on" data-g="">كل الصفوف</button><button type="button" data-g="4">الرابع</button><button type="button" data-g="8">الثامن</button></span>'}
       <input type="search" data-r="q" placeholder="ابحث في المجلة…" aria-label="بحث">
     </div>
-    <div class="mag-grid" data-r="grid"></div></div>`;
+    <div class="mag-secs" data-r="grid"></div></div>`;
   const grid = root.querySelector('[data-r=grid]');
   const draw = () => {
     list = items.filter((x) => (!fSubj || x.subj === fSubj || x.subj === 'all') && (!fGrade || x.grades.includes(fGrade)) && (!fText || (x.title + ' ' + (x.sub || '')).toLowerCase().includes(fText.toLowerCase())));
+    const SO = { math: 0, sci: 1, all: 2 }, gk = (x) => (x.grades.length > 1 ? 1 : x.grades[0] === '4' ? 0 : 2);
+    list = list.map((x, i) => [x, i]).sort((p, q) => (SO[p[0].subj] - SO[q[0].subj]) || (gk(p[0]) - gk(q[0])) || (p[1] - q[1])).map((p) => p[0]);
     root.querySelector('[data-r=cnt]').textContent = list.length;
-    grid.innerHTML = list.length ? list.map((x, i) => `<button type="button" class="mag-card" data-i="${i}" style="--ph:${x.kind === 'b' ? x.b.hue : x.subj === 'sci' ? '#15803d' : x.subj === 'math' ? '#0e7490' : '#7a1712'}">
+    const card = (x, i) => `<button type="button" class="mag-card" data-i="${i}" style="--ph:${x.kind === 'b' ? x.b.hue : x.subj === 'sci' ? '#15803d' : x.subj === 'math' ? '#0e7490' : '#7a1712'}">
       <span class="mag-thumb">${x.kind === 'b' ? `<span class="mag-art">${x.b.svg || ART[x.b.art] || ''}</span>` : `<img src="${esc(x.img)}" alt="" loading="lazy">`}<span class="mag-tag">${x.kind === 'b' ? '✨ أصلي' : '🖼️ صورة'}</span></span>
       <span class="mag-meta"><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small>
       <span class="mag-foot"><span>${SUBJ[x.subj] ? SUBJ[x.subj][0] : '📚'} ${x.grades.map((g) => (g === '4' ? 'الرابع' : 'الثامن')).join(' / ')}</span><span>👁 ${x.views}</span></span></span>
-      ${x.kind === 'up' && (x.mine || u.role === 'admin') ? `<span class="mag-del" role="button" tabindex="0" data-del="${x.id}" title="حذف" aria-label="حذف">🗑</span>` : ''}</button>`).join('')
+      ${x.kind === 'up' && (x.mine || u.role === 'admin') ? `<span class="mag-del" role="button" tabindex="0" data-del="${x.id}" title="حذف" aria-label="حذف">🗑</span>` : ''}</button>`;
+    const SEC = [['math', '📐 الرياضيات'], ['sci', '🔬 العلوم'], ['all', '📚 عام']];
+    grid.innerHTML = list.length ? SEC.map(([k, name]) => {
+      const idx = list.map((x, i) => [x, i]).filter(([x]) => x.subj === k);
+      if (!idx.length) return '';
+      return `<section class="mag-sec mag-${k}"><h2 class="mag-sec-h">${name} <span class="badge">${idx.length}</span></h2><div class="mag-grid">${idx.map(([x, i]) => card(x, i)).join('')}</div></section>`;
+    }).join('')
       : '<div class="nempty"><div aria-hidden="true">📭</div><p>لا توجد بوسترات بهذا البحث.</p></div>';
     grid.querySelectorAll('.mag-card').forEach((c) => (c.onclick = (e) => { if (e.target.closest('[data-del]')) return; open(+c.dataset.i); }));
     grid.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async (e) => {
@@ -142,22 +150,23 @@ export async function viewMagazine(root, app) {
     }));
   };
   function open(i) {
-    let k = i;
+    const seq = list.filter((y) => y.subj === list[i].subj); // لا اختلاط بين المواد
+    let k = seq.indexOf(list[i]);
     const m = modal('<div class="mag-view" data-r="v"></div>', { wide: true });
     m.root.classList.add('mag-modal');
     const show = () => {
-      const x = list[k];
+      const x = seq[k];
       api('/api/posters/view', { method: 'POST', body: { key: x.key } }).catch(() => {});
       const box = m.root.querySelector('[data-r=v]');
-      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${list.length}</span><button type="button" class="btn sm" data-p="1" ${k === list.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span>${student && x.kind === 'b' ? `<a class="btn sm primary" href="#/train/${x.subj}${u.grade}" data-train>🎯 تدرّب على هذا الموضوع</a>` : ''}<button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
+      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${seq.length}</span><button type="button" class="btn sm" data-p="1" ${k === seq.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span>${student && x.kind === 'b' ? `<a class="btn sm primary" href="#/train/${x.subj}${u.grade}" data-train>🎯 تدرّب على هذا الموضوع</a>` : ''}<button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
         <div class="mag-poster">${x.kind === 'b' ? posterHtml(x.b) : `<figure class="poster up" style="--ph:#7a1712"><img src="${esc(x.img)}" alt="${esc(x.title)}"><figcaption><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}<small>${esc(x.creator || '')}</small></figcaption></figure>`}</div>`;
       bindPoster(box);
-      box.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { k = Math.min(list.length - 1, Math.max(0, k + +b.dataset.p)); show(); }));
+      box.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { k = Math.min(seq.length - 1, Math.max(0, k + +b.dataset.p)); show(); }));
       box.querySelector('[data-r=print]').onclick = () => { document.body.classList.add('printing-poster'); window.print(); setTimeout(() => document.body.classList.remove('printing-poster'), 500); };
       box.querySelector('[data-close]').onclick = () => m.close();
       const tr = box.querySelector('[data-train]'); if (tr) tr.onclick = () => m.close();
     };
-    const key = (e) => { if (!document.body.contains(m.root)) { document.removeEventListener('keydown', key); return; } const rtl = !EN(); if (e.key === 'ArrowLeft') { k = Math.min(list.length - 1, Math.max(0, k + (rtl ? 1 : -1))); show(); } if (e.key === 'ArrowRight') { k = Math.min(list.length - 1, Math.max(0, k + (rtl ? -1 : 1))); show(); } };
+    const key = (e) => { if (!document.body.contains(m.root)) { document.removeEventListener('keydown', key); return; } const rtl = !EN(); if (e.key === 'ArrowLeft') { k = Math.min(seq.length - 1, Math.max(0, k + (rtl ? 1 : -1))); show(); } if (e.key === 'ArrowRight') { k = Math.min(seq.length - 1, Math.max(0, k + (rtl ? -1 : 1))); show(); } };
     document.addEventListener('keydown', key);
     show();
   }

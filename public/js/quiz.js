@@ -1,5 +1,5 @@
 // شاشة المحاولة: السؤال التفاعلي + السبورة (+ الملف المرجعي إن وُجد)، مع مؤقت مبني على وقت البدء المحفوظ وحفظ تلقائي
-import { el, esc, api, toast, modal, confirmDialog, reviewDialog, fmtDuration, safeStorage, S } from './ui.js';
+import { el, esc, api, toast, modal, confirmDialog, reviewDialog, fmtDuration, safeStorage, S, LOC } from './ui.js';
 import { PdfViewer, renderCrop } from './pdfview.js';
 import { Board } from './board.js';
 import { renderQuestion, questionAnswered, questionStarted, figureToImage } from './qrender.js';
@@ -121,7 +121,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
       const r = await api(`/api/attempts/${att.id}/answers`, { method: 'PUT', body: { items } });
       for (const id of ids) if (answers[id]) answers[id].savedAt = r.savedAt;
       if (!dirty.size && store) try { store.removeItem(lsKey); } catch { /* تجاهل */ }
-      setSave('', `حُفظت إجابتك ✓ ${new Date(r.savedAt).toLocaleTimeString('ar-OM', { timeZone: 'Asia/Muscat', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`);
+      setSave('', `حُفظت إجابتك ✓ ${new Date(r.savedAt).toLocaleTimeString(LOC(), { timeZone: 'Asia/Muscat', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`);
       return true;
     } catch (e) {
       ids.forEach((id) => dirty.add(id));

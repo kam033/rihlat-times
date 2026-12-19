@@ -1079,7 +1079,8 @@ route('POST', '/api/admin/media-video', ['admin'], async (req) => {
 
 route('GET', '/api/admin/questions', ['admin', 'supervisor'], (req, res, ctx) => {
   const j = needJourney(ctx.query.get('journey'));
-  return q('SELECT * FROM questions WHERE journey=? ORDER BY domain, id').all(j).map(rowToQuestion);
+  // في الوضع الإنجليزي: عنوان مترجم للعرض في القائمة فقط، والتحرير يبقى على النص العربي الأصلي
+  return q('SELECT * FROM questions WHERE journey=? ORDER BY domain, id').all(j).map(rowToQuestion).map((x) => { const t = trQ(x); return t && t.lang === 'en' ? { ...x, enStem: t.stem, enTopic: t.topic } : x; });
 });
 route('POST', '/api/admin/questions', ['admin'], async (req) => {
   const b = await readJson(req);
@@ -1263,7 +1264,7 @@ route('GET', '/api/admin/insights/:journey', REPORTERS, (req, res, ctx) => {
       qq.parts.forEach((p, i) => { const x = s0.parts && s0.parts[i]; max += +p.pts || 1; if (!x || x.pending) done = false; else got += +x.points || 0; });
       const a = ans[qq.id] || {}, answered = qq.parts.some((p, i) => filled((a.parts || {})[i])) || !!(a.board && (a.board.objects || []).length) || inkHas(a.ink);
       // تحليل المفردة: صحيح كامل، جزئي، خطأ، متروك، بانتظار التصحيح
-      const it = items[qq.id] = items[qq.id] || { id: qq.id, stage: r.stage, domain: qq.domain, cog: qq.cog || '', topic: qq.topic || '', stem: String(qq.stem || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140), n: 0, full: 0, partial: 0, wrong: 0, omitted: 0, pending: 0, got: 0, max: 0 };
+      const it = items[qq.id] = items[qq.id] || { id: qq.id, stage: r.stage, domain: qq.domain, cog: qq.cog || '', topic: qq.topic || '', stem: String(trQ(qq).stem || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140), n: 0, full: 0, partial: 0, wrong: 0, omitted: 0, pending: 0, got: 0, max: 0 };
       it.n++;
       if (!answered) it.omitted++;
       if (!done) { it.pending++; continue; }
@@ -1326,9 +1327,9 @@ function testSummary(t) {
 }
 route('GET', '/api/teacher/questions', TEACHERS, (req, res, ctx) => {
   const j = needJourney(ctx.query.get('journey'));
-  return q('SELECT * FROM questions WHERE journey=? AND published=1 ORDER BY domain, id').all(j).map(rowToQuestion).map((d) => ({
-    id: d.id, domain: d.domain, cog: d.cog || '', diff: d.diff || '', topic: d.topic || '', points: S.questionPoints(d),
-    types: [...new Set(d.parts.map((p) => p.type))], stem: plainStem(d.stem).slice(0, 160), fig: /<img|<svg/.test(String(d.fig || '') + String(d.stem || '')),
+  return q('SELECT * FROM questions WHERE journey=? AND published=1 ORDER BY domain, id').all(j).map(rowToQuestion).map((d0) => { const t = trQ(d0); return { d: d0, t }; }).map(({ d, t }) => ({
+    id: d.id, domain: d.domain, cog: d.cog || '', diff: d.diff || '', topic: t.topic || d.topic || '', points: S.questionPoints(d),
+    types: [...new Set(d.parts.map((p) => p.type))], stem: plainStem(t.stem).slice(0, 160), fig: /<img|<svg/.test(String(d.fig || '') + String(d.stem || '')),
   }));
 });
 route('GET', '/api/teacher/classes', TEACHERS, () => {
@@ -1364,7 +1365,7 @@ route('GET', '/api/teacher/tests/:id/results', TEACHERS, (req, res, ctx) => {
       const s0 = sc[qq.id] || { parts: {} }; let got = 0, max = 0, done = true;
       qq.parts.forEach((p, i) => { const x = s0.parts && s0.parts[i]; max += +p.pts || 1; if (!x || x.pending) done = false; else got += +x.points || 0; });
       if (!done) continue;
-      const e = per[qq.id] = per[qq.id] || { id: qq.id, domain: qq.domain, cog: qq.cog || '', stem: plainStem(qq.stem).slice(0, 120), got: 0, max: 0, n: 0 };
+      const e = per[qq.id] = per[qq.id] || { id: qq.id, domain: qq.domain, cog: qq.cog || '', stem: plainStem(trQ(qq).stem).slice(0, 120), got: 0, max: 0, n: 0 };
       e.got += got; e.max += max; e.n++;
     }
   }

@@ -1,5 +1,5 @@
 // لوحة الإدارة والتصحيح — رحلات TIMSS (الصفان الرابع والثامن، الرياضيات والعلوم)
-import { el, esc, api, toast, modal, confirmDialog, promptDialog, fmtDateTime, fmtPct, loadScript, LIBS, safeStorage, S } from './ui.js';
+import { el, esc, api, toast, modal, confirmDialog, promptDialog, fmtDateTime, fmtPct, loadScript, LIBS, safeStorage, S, LOC } from './ui.js';
 import { Board } from './board.js';
 import { showInk } from './ink.js';
 import { viewNoticesAdmin } from './notices.js';
@@ -159,11 +159,11 @@ async function vContent(body) {
     bankFilter = { domain: F('domain').value, cog: F('cog').value, status: F('status').value, text: F('text').value.trim() };
     const rows = list.filter((x) => (!bankFilter.domain || x.domain === bankFilter.domain) && (!bankFilter.cog || x.cog === bankFilter.cog)
       && (!bankFilter.status || (bankFilter.status === 'pub' ? x.published : bankFilter.status === 'draft' ? !x.published : (x.issues || []).length))
-      && (!bankFilter.text || strip(x.stem).includes(bankFilter.text)));
+      && (!bankFilter.text || strip(x.stem).includes(bankFilter.text) || strip(x.enStem).toLowerCase().includes(bankFilter.text.toLowerCase())));
     body.querySelector('[data-r=count]').textContent = `${rows.length} سؤال`;
     body.querySelector('[data-r=list]').innerHTML = rows.slice(0, 300).map((x) => `<div class="qbank-item ${(x.issues || []).length ? 'flag' : ''}" data-id="${x.id}">
       <span class="badge ${x.published ? 'green' : ''}">${x.published ? 'منشور' : 'مسودة'}</span>
-      <span class="t">${esc(strip(x.stem).slice(0, 160) || '(بلا نص)')}</span>
+      <span class="t">${esc(strip(x.enStem || x.stem).slice(0, 160) || '(بلا نص)')}</span>
       <span class="row" style="gap:4px"><span class="badge sea">${esc(J.tracks[x.domain] || x.domain)}</span>${x.cog ? `<span class="badge">${S.COG[x.cog]}</span>` : ''}<span class="badge">${x.parts.map((p) => S.PTYPES[p.type]).filter((v, i, a) => a.indexOf(v) === i).join('، ')}</span>${(x.issues || []).length ? '<span class="badge gold">تحتاج مراجعة</span>' : ''}</span></div>`).join('') || '<p class="muted">لا نتائج.</p>';
     body.querySelectorAll('[data-id]').forEach((it) => (it.onclick = () => editQuestion(list.find((x) => x.id === +it.dataset.id), () => vContent(body))));
   };
@@ -663,7 +663,7 @@ async function vInsights(body) {
   const rows = (o, names) => {
     const ent = Object.entries(o);
     if (!ent.length) return '<p class="muted">لا توجد محاولات مصححة بعد.</p>';
-    return ent.map(([k, v]) => { const p = pct(v.got, v.max); return `<div class="insight-row"><b>${esc(names[k] || k)}</b><div class="meter"><span style="width:${p}%;background:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--gold)' : 'var(--danger)'}"></span></div><span>${p}٪ <span class="small muted">(${v.n})</span></span></div>`; }).join('');
+    return ent.map(([k, v]) => { const p = pct(v.got, v.max); return `<div class="insight-row"><b>${esc(names[k] || k)}</b><div class="meter"><span style="width:${p}%;background:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--gold)' : 'var(--danger)'}"></span></div><span>${p}٪ <span class="small muted" dir="ltr">(${v.n})</span></span></div>`; }).join('');
   };
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
   const bar = (it) => { const g = it.n - it.pending || 1, w = (x) => Math.round((x / g) * 100); return `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;min-width:120px;background:#eee" title="صحيح ${it.full} • جزئي ${it.partial} • خطأ ${it.wrong} • متروك ${it.omitted}"><span style="width:${w(it.full)}%;background:var(--green)"></span><span style="width:${w(it.partial)}%;background:var(--gold)"></span><span style="width:${w(it.wrong)}%;background:var(--danger)"></span><span style="width:${w(it.omitted)}%;background:#9e9e9e"></span></div>`; };
@@ -704,7 +704,7 @@ async function vHome(body, app) {
   const pct = (v) => (v == null ? '—' : `${S.fmt(v)}٪`);
   const delta = d.avg30 != null && d.avgPrev != null ? Math.round((d.avg30 - d.avgPrev) * 10) / 10 : null;
   const STATUS = { open: ['مفتوحة', 'green', '🟢'], scheduled: ['مجدولة', 'gold', '🗓️'], closed: ['مغلقة', 'red', '🔒'] };
-  const dt = (ms) => (ms ? new Date(ms).toLocaleDateString('ar-OM', { timeZone: 'Asia/Muscat', year: 'numeric', month: '2-digit', day: '2-digit' }) : '—');
+  const dt = (ms) => (ms ? new Date(ms).toLocaleDateString(LOC(), { timeZone: 'Asia/Muscat', year: 'numeric', month: '2-digit', day: '2-digit' }) : '—');
   // ---- خط تقدم الطلبة (سلسلة واحدة: متوسط الدرجات أسبوعيًا) ----
   const W = 560, H = 230, pl = 44, pr = 16, pt = 18, pb = 34;
   const pts = d.weeks.map((w, i) => ({ ...w, x: pl + (i * (W - pl - pr)) / (d.weeks.length - 1), y: w.avg == null ? null : pt + (1 - w.avg / 100) * (H - pt - pb) }));
@@ -858,7 +858,7 @@ async function testResults(id) {
   modal(`<h3>📊 نتائج «${esc(d.test.title)}»</h3>
     <p class="muted small">${d.attempts.length} محاولة${d.test.avg != null ? ` • المتوسط ${S.fmt(d.test.avg)}٪` : ''}${d.test.pending ? ` • <a href="#/admin/grading" data-close>${d.test.pending} بانتظار التصحيح</a>` : ''}</p>
     ${d.attempts.length ? `<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>الشعبة</th><th>الحالة</th><th>الدرجة</th><th>التسليم</th></tr></thead><tbody>${d.attempts.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.section || '')}</td><td><span class="badge ${STAT[a.status][1]}">${STAT[a.status][0]}</span></td><td>${a.percent == null ? '—' : `<b style="color:${a.passed ? 'var(--green)' : 'var(--danger)'}">${S.fmt(a.percent)}٪</b>`}</td><td class="small">${a.submittedAt ? fmtDateTime(a.submittedAt) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">لم يبدأ أي طالب بعد.</p>'}
-    ${d.items.length ? `<h3 style="margin-top:14px">إتقان كل سؤال (الأصعب أولًا)</h3>${d.items.map((x) => { const p = x.max ? Math.round((x.got / x.max) * 100) : 0; return `<div class="insight-row"><b class="small" style="max-width:55%">#${x.id} ${esc(x.stem)}</b><div class="meter"><span style="width:${p}%;background:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--gold)' : 'var(--danger)'}"></span></div><span>${p}٪ <span class="small muted">(${x.n})</span></span></div>`; }).join('')}` : ''}
+    ${d.items.length ? `<h3 style="margin-top:14px">إتقان كل سؤال (الأصعب أولًا)</h3>${d.items.map((x) => { const p = x.max ? Math.round((x.got / x.max) * 100) : 0; return `<div class="insight-row"><b class="small" style="max-width:55%">#${x.id} ${esc(x.stem)}</b><div class="meter"><span style="width:${p}%;background:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--gold)' : 'var(--danger)'}"></span></div><span>${p}٪ <span class="small muted" dir="ltr">(${x.n})</span></span></div>`; }).join('')}` : ''}
     <div class="actions"><button class="btn" data-close>إغلاق</button></div>`, { wide: true });
   void J;
 }

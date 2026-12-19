@@ -761,7 +761,7 @@ export async function viewTrain(root, app, jkey) {
       if (r.mock) {
         // تقرير تشخيصي حسب المجال والمستوى المعرفي
         const agg = (k, names) => { const m = {}; r.results.forEach((x) => { const id = x[k]; if (!id) return; const o = m[id] = m[id] || { g: 0, n: 0 }; o.n++; o.g += x.correct ? 1 : x.partial ? 0.5 : 0; }); return Object.entries(m).map(([id, o]) => ({ name: names[id] || id, pct: Math.round((o.g / o.n) * 100), n: o.n })); };
-        const bars = (rows) => rows.map((x) => `<div class="mbar"><span>${esc(x.name)} <small class="muted">(${x.n})</small></span><div><i style="width:${Math.max(3, x.pct)}%" class="${x.pct >= 70 ? 'ok' : x.pct >= 50 ? 'mid' : 'low'}"></i></div><b>${x.pct}٪</b></div>`).join('');
+        const bars = (rows) => rows.map((x) => `<div class="mbar"><span>${esc(x.name)} <small class="muted" dir="ltr">(${x.n})</small></span><div><i style="width:${Math.max(3, x.pct)}%" class="${x.pct >= 70 ? 'ok' : x.pct >= 50 ? 'mid' : 'low'}"></i></div><b>${x.pct}٪</b></div>`).join('');
         const doms = agg('domain', J.tracks), cogs = agg('cog', COGN);
         const weak = doms.filter((x) => x.pct < 60).map((x) => x.name);
         body.querySelector('[data-r=sum]').innerHTML = `<div class="card"><h2 style="margin-top:0">📊 تقرير الاختبار المحاكي — ${r.percent}٪${auto ? ' <small class="muted">(سُلّم تلقائيًا عند انتهاء الوقت)</small>' : ''}</h2>

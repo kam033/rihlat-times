@@ -34,7 +34,9 @@ function paint() {
   n.hidden = !last.unread;
   n.textContent = last.unread > 9 ? '9+' : String(last.unread);
   bellEl.classList.toggle('has', last.unread > 0);
-  bellEl.setAttribute('aria-label', last.unread ? `الإشعارات (${last.unread} غير مقروء)` : 'الإشعارات');
+  const en = document.body.classList.contains('lang-en');
+  const lbl = en ? (last.unread ? `Notifications (${last.unread} unread)` : 'Notifications') : (last.unread ? `الإشعارات (${last.unread} غير مقروء)` : 'الإشعارات');
+  bellEl.setAttribute('aria-label', lbl); bellEl.title = lbl;
 }
 
 async function refresh(first) {
@@ -160,15 +162,16 @@ export async function viewNoticesAdmin(body, app) {
       const r = await api('/api/admin/notices/count', { method: 'POST', body: v });
       if (my !== ct) return;
       const parts = [];
-      if (r.students) parts.push(`<b>${r.students}</b> طالب`);
-      if (r.staff) parts.push(`<b>${r.staff}</b> معلم/مدرسة`);
+      const en = document.body.classList.contains('lang-en');
+      if (r.students) parts.push(en ? `<b>${r.students}</b> student${r.students === 1 ? '' : 's'}` : `<b>${r.students}</b> طالب`);
+      if (r.staff) parts.push(en ? `<b>${r.staff}</b> teacher/school account${r.staff === 1 ? '' : 's'}` : `<b>${r.staff}</b> معلم/مدرسة`);
       box.className = 'ncount' + (r.total ? '' : ' none');
-      box.innerHTML = r.total ? `👥 سيصل إلى ${parts.join(' و')}` : '⚠️ لا يوجد مستلمون بهذا الاستهداف';
+      box.innerHTML = r.total ? (en ? `👥 Will reach ${parts.join(' and ')}` : `👥 سيصل إلى ${parts.join(' و')}`) : '⚠️ لا يوجد مستلمون بهذا الاستهداف';
     } catch (e) { box.textContent = e.message; }
   }
   function preview() {
     const v = val(), k = KINDS[kind];
-    body.querySelector('[data-r=prev]').innerHTML = `<article class="nitem unread k-${kind}"><div class="nitem-ic" aria-hidden="true">${k.icon}</div><div class="nitem-b"><div class="nitem-h"><b>${esc(v.title || 'عنوان الإشعار')}</b><span class="ndot">جديد</span></div><p>${v.body ? body2html(v.body) : '<span class="muted">نص الإشعار…</span>'}</p><small>${k.name} · ${esc(app.user.name)} · الآن</small></div></article>`;
+    body.querySelector('[data-r=prev]').innerHTML = `<article class="nitem unread k-${kind}"><div class="nitem-ic" aria-hidden="true">${k.icon}</div><div class="nitem-b"><div class="nitem-h"><b>${esc(v.title || 'عنوان الإشعار')}</b><span class="ndot">جديد</span></div><p>${v.body ? body2html(v.body) : '<span class="muted">نص الإشعار…</span>'}</p><small><span>${k.name}</span> · <span data-noi18n>${esc(app.user.name)}</span> · <span>الآن</span></small></div></article>`;
     body.querySelector('[data-r=cnt]').textContent = `${v.body.length} / 2000`;
   }
   const setKind = (k) => { kind = k; f.querySelectorAll('[data-k]').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); preview(); };
@@ -207,7 +210,7 @@ function renderSent(box, d, app, reload) {
       <p class="small">${body2html(n.body.length > 220 ? n.body.slice(0, 220) + '…' : n.body)}</p>
       <div class="ntags">${tg.map((t) => `<span class="badge">${esc(t)}</span>`).join('')}</div>
       <div class="nread"><div class="nbar"><i style="width:${pct}%"></i></div><span class="small"><b>${n.reads}</b> من ${n.recipients} قرؤوه (${pct}٪)</span></div>
-      <small class="muted">${esc(n.senderName)} · ${fmtDateTime(n.createdAt)}</small></article>`;
+      <small class="muted"><span data-noi18n>${esc(n.senderName)}</span> · <span>${fmtDateTime(n.createdAt)}</span></small></article>`;
   }).join('');
   box.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
     if (!(await confirmDialog('حذف هذا الإشعار؟ سيختفي من عند المستلمين.', { ok: 'حذف', danger: true }))) return;

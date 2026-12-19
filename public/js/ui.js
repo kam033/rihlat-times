@@ -79,10 +79,13 @@ export function promptDialog(title, fields, { ok = 'حفظ' } = {}) {
 }
 
 // ---------- التواريخ بتوقيت عُمان ----------
-const dtf = new Intl.DateTimeFormat('ar-OM', { timeZone: 'Asia/Muscat', dateStyle: 'medium', timeStyle: 'short' });
-const df = new Intl.DateTimeFormat('ar-OM', { timeZone: 'Asia/Muscat', dateStyle: 'long' });
-export const fmtDateTime = (ms) => (ms == null ? '—' : dtf.format(new Date(ms)) + ' (بتوقيت عُمان)');
-export const fmtDate = (ms) => (ms == null ? '—' : df.format(new Date(ms)));
+// اللغة تُقرأ عند كل تنسيق: في الوضع الإنجليزي تُكتب التواريخ بالإنجليزية
+const isEn = () => { try { return localStorage.getItem('rihla-lang') === 'en'; } catch { return false; } };
+export const LOC = () => (isEn() ? 'en-GB' : 'ar-OM');
+const fmts = {};
+const fmtr = (k, o) => { const key = LOC() + k; return fmts[key] || (fmts[key] = new Intl.DateTimeFormat(LOC(), { timeZone: 'Asia/Muscat', ...o })); };
+export const fmtDateTime = (ms) => (ms == null ? '—' : fmtr('dt', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)) + (isEn() ? ' (Oman time)' : ' (بتوقيت عُمان)'));
+export const fmtDate = (ms) => (ms == null ? '—' : fmtr('d', { dateStyle: 'long' }).format(new Date(ms)));
 export const fmtPct = (n) => (n == null ? '—' : S.fmt(n, 1) + '٪');
 
 export function fmtDuration(ms) {

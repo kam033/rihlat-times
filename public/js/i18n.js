@@ -219,6 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "🎯 تدرّب على هذا الموضوع": "🎯 Practise this topic",
   "⏳ بلا مؤقت": "⏳ No timer",
   "⏱️ اختبار محاكٍ — صمّم اختبارك": "⏱️ Mock test — design your test",
   "بمؤقت وتقرير تشخيصي في النهاية.": "With a timer and a diagnostic report at the end.",

@@ -1,5 +1,6 @@
 // المجلة الإثرائية: بوسترات أصلية مدمجة (عربي/إنجليزي، تفاعلية وقابلة للطباعة) + بوسترات يرفعها المدير والمعلمون.
 import { el, esc, api, toast, modal, confirmDialog, S } from './ui.js';
+import { BUILTIN2 } from './posters2.js';
 
 const EN = () => document.body.classList.contains('lang-en');
 const L = (ar, en) => (EN() ? en : ar);
@@ -92,7 +93,7 @@ function posterHtml(b) {
   const c = EN() ? b.en : b.ar;
   return `<article class="poster" style="--ph:${b.hue}" data-noi18n dir="${EN() ? 'ltr' : 'rtl'}">
     <header class="ps-head"><span class="ps-brand">📰 ${L('المجلة الإثرائية — رحلة تايمز', 'Enrichment magazine — TIMSS Journey')}</span><span class="ps-chip">${SUBJ[b.subj][0]} ${L(SUBJ[b.subj][1], SUBJ[b.subj][2])} · ${b.grades.map((g) => L(g === '4' ? 'الرابع' : 'الثامن', 'Grade ' + g)).join(' / ')}</span></header>
-    <div class="ps-hero"><div class="ps-art">${ART[b.art] || ''}</div><div class="ps-titles"><h2>${esc(c.t)}</h2><p>${esc(c.s)}</p></div></div>
+    <div class="ps-hero"><div class="ps-art">${b.svg || ART[b.art] || ''}</div><div class="ps-titles"><h2>${esc(c.t)}</h2><p>${esc(c.s)}</p></div></div>
     <ul class="ps-points">${c.p.map(([i, t]) => `<li><span class="ps-ic" aria-hidden="true">${i}</span><span>${esc(t)}</span></li>`).join('')}</ul>
     <div class="ps-ex"><b>💡 ${L('مثال', 'Example')}</b><span>${esc(c.ex)}</span></div>
     <div class="ps-try"><b>🧠 ${L('جرّب', 'Try it')}:</b> <span>${esc(c.q)}</span>
@@ -111,7 +112,7 @@ export async function viewMagazine(root, app) {
   const u = app.user, student = u.role === 'student';
   const items = [
     ...d.items.map((x) => ({ key: x.key, kind: 'up', subj: x.subject, grades: x.grade ? [x.grade] : ['4', '8'], title: x.title, sub: x.caption, img: x.img, creator: x.creator, mine: x.mine, id: x.id, views: x.views, at: x.createdAt })),
-    ...BUILTIN.map((b) => ({ key: 'b' + b.id, kind: 'b', b, subj: b.subj, grades: b.grades, title: (EN() ? b.en : b.ar).t, sub: (EN() ? b.en : b.ar).s, views: d.views['b' + b.id] || 0 })),
+    ...[...BUILTIN, ...BUILTIN2].map((b) => ({ key: 'b' + b.id, kind: 'b', b, subj: b.subj, grades: b.grades, title: (EN() ? b.en : b.ar).t, sub: (EN() ? b.en : b.ar).s, views: d.views['b' + b.id] || 0 })),
   ].filter((x) => !student || x.grades.includes(String(u.grade)));
   let fSubj = '', fGrade = '', fText = '', list = items;
   root.innerHTML = `<div class="mag">
@@ -128,7 +129,7 @@ export async function viewMagazine(root, app) {
     list = items.filter((x) => (!fSubj || x.subj === fSubj || x.subj === 'all') && (!fGrade || x.grades.includes(fGrade)) && (!fText || (x.title + ' ' + (x.sub || '')).toLowerCase().includes(fText.toLowerCase())));
     root.querySelector('[data-r=cnt]').textContent = list.length;
     grid.innerHTML = list.length ? list.map((x, i) => `<button type="button" class="mag-card" data-i="${i}" style="--ph:${x.kind === 'b' ? x.b.hue : x.subj === 'sci' ? '#15803d' : x.subj === 'math' ? '#0e7490' : '#7a1712'}">
-      <span class="mag-thumb">${x.kind === 'b' ? `<span class="mag-art">${ART[x.b.art] || ''}</span>` : `<img src="${esc(x.img)}" alt="" loading="lazy">`}<span class="mag-tag">${x.kind === 'b' ? '✨ أصلي' : '🖼️ صورة'}</span></span>
+      <span class="mag-thumb">${x.kind === 'b' ? `<span class="mag-art">${x.b.svg || ART[x.b.art] || ''}</span>` : `<img src="${esc(x.img)}" alt="" loading="lazy">`}<span class="mag-tag">${x.kind === 'b' ? '✨ أصلي' : '🖼️ صورة'}</span></span>
       <span class="mag-meta"><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small>
       <span class="mag-foot"><span>${SUBJ[x.subj] ? SUBJ[x.subj][0] : '📚'} ${x.grades.map((g) => (g === '4' ? 'الرابع' : 'الثامن')).join(' / ')}</span><span>👁 ${x.views}</span></span></span>
       ${x.kind === 'up' && (x.mine || u.role === 'admin') ? `<span class="mag-del" role="button" tabindex="0" data-del="${x.id}" title="حذف" aria-label="حذف">🗑</span>` : ''}</button>`).join('')
@@ -148,12 +149,13 @@ export async function viewMagazine(root, app) {
       const x = list[k];
       api('/api/posters/view', { method: 'POST', body: { key: x.key } }).catch(() => {});
       const box = m.root.querySelector('[data-r=v]');
-      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${list.length}</span><button type="button" class="btn sm" data-p="1" ${k === list.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span><button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
+      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${list.length}</span><button type="button" class="btn sm" data-p="1" ${k === list.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span>${student && x.kind === 'b' ? `<a class="btn sm primary" href="#/train/${x.subj}${u.grade}" data-train>🎯 تدرّب على هذا الموضوع</a>` : ''}<button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
         <div class="mag-poster">${x.kind === 'b' ? posterHtml(x.b) : `<figure class="poster up" style="--ph:#7a1712"><img src="${esc(x.img)}" alt="${esc(x.title)}"><figcaption><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}<small>${esc(x.creator || '')}</small></figcaption></figure>`}</div>`;
       bindPoster(box);
       box.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { k = Math.min(list.length - 1, Math.max(0, k + +b.dataset.p)); show(); }));
       box.querySelector('[data-r=print]').onclick = () => { document.body.classList.add('printing-poster'); window.print(); setTimeout(() => document.body.classList.remove('printing-poster'), 500); };
       box.querySelector('[data-close]').onclick = () => m.close();
+      const tr = box.querySelector('[data-train]'); if (tr) tr.onclick = () => m.close();
     };
     const key = (e) => { if (!document.body.contains(m.root)) { document.removeEventListener('keydown', key); return; } const rtl = !EN(); if (e.key === 'ArrowLeft') { k = Math.min(list.length - 1, Math.max(0, k + (rtl ? 1 : -1))); show(); } if (e.key === 'ArrowRight') { k = Math.min(list.length - 1, Math.max(0, k + (rtl ? -1 : 1))); show(); } };
     document.addEventListener('keydown', key);

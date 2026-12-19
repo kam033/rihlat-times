@@ -1351,3 +1351,6 @@ select.clz { padding-inline-end: 24px; cursor: pointer; }
 /* الفراغ داخل الجملة: لا يأخذ عرض السطر كاملًا */
 .clozetext .clz { display: inline-block; width: auto !important; max-width: 100%; min-height: 0; height: auto; padding: 1px 8px; line-height: 1.6; vertical-align: baseline; box-shadow: none; }
 .clozetext input.clz { text-align: center; }
+/* المعادلات والأرقام داخل رسوم البوسترات تُقرأ من اليسار إلى اليمين دائمًا */
+.ps-art svg, .mag-art svg { direction: ltr; }
+.ps-art svg text, .mag-art svg text { direction: ltr; unicode-bidi: isolate; }

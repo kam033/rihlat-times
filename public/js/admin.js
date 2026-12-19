@@ -1,6 +1,8 @@
 // لوحة الإدارة والتصحيح — رحلات TIMSS (الصفان الرابع والثامن، الرياضيات والعلوم)
 import { el, esc, api, toast, modal, confirmDialog, promptDialog, fmtDateTime, fmtPct, loadScript, LIBS, safeStorage, S } from './ui.js';
 import { Board } from './board.js';
+import { showInk } from './ink.js';
+import { viewNoticesAdmin } from './notices.js';
 import { renderQuestion } from './qrender.js';
 import { officialCard } from './resources.js';
 
@@ -8,6 +10,7 @@ const TABS = [
   ['home', 'الرئيسية', ['admin', 'grader', 'supervisor', 'school']],
   ['content', 'بنك الأسئلة', ['admin', 'supervisor']], ['stages', 'الرحلات والمواعيد', ['admin']], ['users', 'المستخدمون', ['admin']],
   ['grading', 'التصحيح', ['admin', 'grader']], ['tests', 'اختباراتي', ['admin', 'grader']], ['ranking', 'الترتيب والنتائج', ['admin', 'supervisor', 'school']], ['insights', 'تحليل الإتقان', ['admin', 'supervisor', 'school']],
+  ['notices', 'الإشعارات', ['admin', 'supervisor', 'school']],
   ['settings', 'الإعدادات', ['admin']],
 ];
 const store = safeStorage();
@@ -24,11 +27,11 @@ export async function viewAdmin(root, app, tab) {
   const allowed = TABS.filter((t) => t[2].includes(app.user.role));
   if (!allowed.find((t) => t[0] === tab)) tab = allowed[0][0];
   root.innerHTML = '';
-  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', settings: '⚙️' };
+  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', notices: '🔔', settings: '⚙️' };
   const page = el(`<div class="adm-shell"><aside class="adm-side" aria-label="قائمة الإدارة"><div class="adm-brand">📖 <b>لوحة ${ROLE_TITLE[app.user.role] || 'الإدارة'}</b></div><nav>${allowed.map(([k, n]) => `<a href="#/admin/${k}" class="${k === tab ? 'active' : ''}"><span aria-hidden="true">${ICON[k] || '•'}</span>${n}</a>`).join('')}</nav></aside><div class="adm-main" data-r="body"><p class="muted">جارٍ التحميل…</p></div></div>`);
   root.appendChild(page);
   const body = page.querySelector('[data-r=body]');
-  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights })[tab](body, app);
+  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights, notices: viewNoticesAdmin })[tab](body, app);
 }
 
 // ======================= الإعدادات =======================
@@ -546,6 +549,9 @@ async function gradeAttempt(id, onDone) {
   att.questions.forEach((q, i) => {
     const card = m.root.querySelector(`[data-q="${i}"]`), sc = scores[q.id] || { parts: {} }, a = att.answers[q.id] || {};
     renderQuestion(card.querySelector('[data-r=q]'), q, { answer: a, reveal: true, scores: sc });
+    // رسم الطالب بالقلم فوق الشكل نفسه
+    const inked = showInk(card.querySelector('[data-r=q]'), a.ink);
+    if (inked.length) { boards.push(...inked); card.querySelector('.row').insertAdjacentHTML('beforeend', '<span class="badge gold">🖊️ رسم الطالب على الشكل</span>'); }
     if (a.board && ((a.board.objects || []).length || a.board.bg)) { const bx = card.querySelector('[data-board]'); bx.classList.remove('hidden'); boards.push(new Board(bx, { readOnly: true, initial: a.board })); }
     const g = card.querySelector('[data-r=grade]');
     g.innerHTML = q.parts.map((p, k) => {
@@ -716,7 +722,7 @@ async function vHome(body, app) {
   // ---- تحليل الأداء حسب المجال المعرفي ----
   const cogRows = Object.entries(S.COG).map(([k, n]) => { const v = d.cog[k]; return `<div class="dash-bar"><span class="nm">${n}</span><span class="tr"><i style="width:${v || 0}%"></i></span><b>${pct(v)}</b></div>`; }).join('');
   const gq = ['#/admin/grading', '✍️', `التصحيح${d.pending ? ` (${d.pending} بالانتظار)` : ''}`];
-  const quick = ({ admin: [['#/admin/stages', '🗓️', 'تحديد مواعيد المراحل'], ['#/admin/content', '📚', 'بنك الأسئلة والفيديوهات'], gq, ['#/admin/insights', '📊', 'تحليل النتائج وقياس الأثر']], grader: [gq], supervisor: [['#/admin/content', '✅', 'مراجعة الأسئلة واعتمادها'], ['#/admin/ranking', '🏆', 'ترتيب الطلبة والمدارس'], ['#/admin/insights', '📊', 'التقارير وقياس الأثر']], school: [['#/admin/ranking', '🏆', 'نتائج طلبة المدرسة'], ['#/admin/insights', '📊', 'تحليل الإتقان وقياس الأثر']] }[role] || [])
+  const quick = ({ admin: [['#/admin/stages', '🗓️', 'تحديد مواعيد المراحل'], ['#/admin/content', '📚', 'بنك الأسئلة والفيديوهات'], gq, ['#/admin/insights', '📊', 'تحليل النتائج وقياس الأثر']], grader: [gq], supervisor: [['#/admin/content', '✅', 'مراجعة الأسئلة واعتمادها'], ['#/admin/ranking', '🏆', 'ترتيب الطلبة والمدارس'], ['#/admin/insights', '📊', 'التقارير وقياس الأثر'], ['#/admin/notices', '🔔', 'إرسال إشعار للطلبة والمعلمين']], school: [['#/admin/ranking', '🏆', 'نتائج طلبة المدرسة'], ['#/admin/insights', '📊', 'تحليل الإتقان وقياس الأثر'], ['#/admin/notices', '🔔', 'إشعار لطلبة المدرسة']] }[role] || [])
     .map(([h, i, t]) => `<a class="dash-quick" href="${h}"><span aria-hidden="true">${i}</span>${esc(t)}<span class="chev" aria-hidden="true">‹</span></a>`).join('');
   const roleCards = [['admin', '👑', 'مدير النظام', 'إدارة المنصة والصلاحيات والاختبارات'], ['supervisor', '🏛️', 'المديرية والمشرف', 'متابعة المدارس واعتماد الأسئلة والتقارير'], ['school', '🏫', 'المدرسة', 'متابعة الطلبة والإنجاز في المدرسة'], ['grader', '🧑‍🏫', 'المعلم', 'التصحيح ومتابعة التحسن'], ['student', '🎓', 'الطالب', 'التدريب والإجابة ومتابعة النتائج']]
     .map(([k, i, n, t]) => `<div class="dash-role r-${k}"><span class="ic" aria-hidden="true">${i}</span><div><b>${n}</b> <span class="badge">${d.roles[k] || 0}</span><div class="small muted">${t}</div></div></div>`).join('');

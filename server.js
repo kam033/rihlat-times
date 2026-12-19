@@ -206,6 +206,25 @@ function saveAttempt(a) {
       a.passed == null ? null : a.passed ? 1 : 0, a.graded_at, a.submit_reason || null, a.id);
 }
 const boardHasContent = (b) => !!(b && ((Array.isArray(b.objects) && b.objects.length) || b.bg));
+// الرسم بالقلم فوق أشكال السؤال: { [رقم الشكل]: [{c, w, p:[x,y,...]}] } بإحداثيات نسبية 0..1
+const inkHas = (ink) => !!(ink && typeof ink === 'object' && Object.values(ink).some((a) => Array.isArray(a) && a.some((x) => x && Array.isArray(x.p) && x.p.length >= 2)));
+function cleanInk(ink) {
+  if (!ink || typeof ink !== 'object' || Array.isArray(ink)) return null;
+  const out = {};
+  for (const [k, arr] of Object.entries(ink).slice(0, 20)) {
+    if (!/^\d{1,2}$/.test(k) || !Array.isArray(arr)) continue;
+    const list = [];
+    for (const x of arr.slice(0, 300)) {
+      if (!x || !Array.isArray(x.p) || typeof x.c !== 'string' || !/^#[0-9a-f]{6}$/i.test(x.c)) continue;
+      const p = x.p.slice(0, 3000).map(Number);
+      if (p.length < 2 || p.length % 2 || p.some((v) => !(v >= 0 && v <= 1))) continue;
+      list.push({ c: x.c, w: Math.min(20, Math.max(1, +x.w || 4)), p });
+    }
+    if (list.length) out[k] = list;
+  }
+  return Object.keys(out).length ? out : null;
+}
+const hasDrawing = (ans) => boardHasContent(ans.board) || inkHas(ans.ink);
 
 /** تصحيح آلي لكل الأجزاء؛ الأجزاء اليدوية (أو الإجابات القصيرة غير المطابقة) تبقى بانتظار المصحح */
 function autoGrade(a) {
@@ -214,7 +233,7 @@ function autoGrade(a) {
     const sc = a.scores[qq.id] || { parts: {} };
     qq.parts.forEach((p, i) => {
       if (sc.parts[i] && sc.parts[i].auto === false) return; // درجة يدوية معتمدة
-      const r = S.gradePart(p, (ans.parts || {})[i], { boardHasContent: boardHasContent(ans.board) });
+      const r = S.gradePart(p, (ans.parts || {})[i], { boardHasContent: hasDrawing(ans) });
       if (r.pending) sc.parts[i] = { pending: true, review: !!r.review, max: r.max };
       else sc.parts[i] = { points: r.points, max: r.max, auto: true, ...(r.kw ? { kw: true } : {}) };
     });
@@ -541,9 +560,17 @@ const STAFF = ['admin', 'grader', 'supervisor', 'school'], ALL = ['student', 'ad
 const REPORTERS = ['admin', 'supervisor', 'school']; // من يرى التقارير والترتيب (المدرسة: طلبتها فقط)
 const needJourney = (j) => { if (!S.JOURNEYS[j]) fail(404, 'رحلة غير معروفة'); return j; };
 
+// أرقام صفحة الدخول (تُحسب مرة كل 10 دقائق)
+let pubStats = null, pubStatsAt = 0;
+function publicStats() {
+  if (pubStats && now() - pubStatsAt < 600e3) return pubStats;
+  const act = S.ACTIVE;
+  pubStats = { questions: q(`SELECT COUNT(*) n FROM questions WHERE published=1 AND journey IN (${act.map(() => '?').join(',')})`).get(...act).n, lessons: 15 };
+  pubStatsAt = now(); return pubStats;
+}
 route('GET', '/api/public/info', null, () => {
   const s = getSettings();
-  return { competitionName: s.competitionName, schoolName: s.schoolName, licensePhrase: s.licensePhrase, godot: fs.existsSync(path.join(PUBLIC_DIR, 'godot', 'index.html')), serverNow: now(), journeys: S.JOURNEYS };
+  return { competitionName: s.competitionName, schoolName: s.schoolName, licensePhrase: s.licensePhrase, godot: fs.existsSync(path.join(PUBLIC_DIR, 'godot', 'index.html')), serverNow: now(), journeys: S.JOURNEYS, stats: publicStats() };
 });
 
 route('POST', '/api/login', null, async (req, res) => {
@@ -717,6 +744,7 @@ route('PUT', '/api/attempts/:id/answers', ['student'], async (req, res, ctx) => 
       }
     }
     if ('board' in it) entry.board = it.board;
+    if ('ink' in it) { const ink = cleanInk(it.ink); if (ink) entry.ink = ink; else delete entry.ink; }
     a.answers[qq.id] = entry;
   }
   saveAttempt(a);
@@ -1233,7 +1261,7 @@ route('GET', '/api/admin/insights/:journey', REPORTERS, (req, res, ctx) => {
       const s0 = sc[qq.id] || { parts: {} };
       let got = 0, max = 0, done = true;
       qq.parts.forEach((p, i) => { const x = s0.parts && s0.parts[i]; max += +p.pts || 1; if (!x || x.pending) done = false; else got += +x.points || 0; });
-      const a = ans[qq.id] || {}, answered = qq.parts.some((p, i) => filled((a.parts || {})[i])) || !!(a.board && (a.board.objects || []).length);
+      const a = ans[qq.id] || {}, answered = qq.parts.some((p, i) => filled((a.parts || {})[i])) || !!(a.board && (a.board.objects || []).length) || inkHas(a.ink);
       // تحليل المفردة: صحيح كامل، جزئي، خطأ، متروك، بانتظار التصحيح
       const it = items[qq.id] = items[qq.id] || { id: qq.id, stage: r.stage, domain: qq.domain, cog: qq.cog || '', topic: qq.topic || '', stem: String(qq.stem || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140), n: 0, full: 0, partial: 0, wrong: 0, omitted: 0, pending: 0, got: 0, max: 0 };
       it.n++;
@@ -1383,6 +1411,93 @@ route('POST', '/api/tests/:id/start', ['student'], (req, res, ctx) => {
 });
 
 // ---------- لوحة المدير والمعلم الرئيسية ----------
+// ---------- الإشعارات: يرسلها المدير/المشرف/المدرسة إلى الطلبة أو المعلمين ----------
+db.exec(`CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER, sender_name TEXT NOT NULL, sender_role TEXT NOT NULL,
+  title TEXT NOT NULL, body TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'info', audience TEXT NOT NULL DEFAULT 'students', grade TEXT, school TEXT, section TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS notice_reads(notice_id INTEGER NOT NULL REFERENCES notices(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, read_at INTEGER NOT NULL, PRIMARY KEY(notice_id, user_id));`);
+const NOTICE_SENDERS = ['admin', 'supervisor', 'school'];
+const NOTICE_KINDS = ['info', 'reminder', 'congrats', 'urgent'];
+const RECEIVER_ROLES = { students: ['student'], teachers: ['grader', 'school'], all: ['student', 'grader', 'school'] };
+/** هل يستقبل المستخدم هذا الإشعار؟ الزائر لا يستقبل شيئًا */
+function noticeFor(n, u) {
+  if (!u || isGuest(u) || !(RECEIVER_ROLES[n.audience] || []).includes(u.role)) return false;
+  if (n.school && (u.school || '') !== n.school) return false;
+  if (u.role === 'student') {
+    if (n.grade && String(u.grade || '') !== n.grade) return false;
+    if (n.section && String(u.section || '') !== n.section) return false;
+  }
+  return true;
+}
+const noticeRecipients = (n) => q(`SELECT id, role, grade, section, school, username FROM users WHERE role IN ('student','grader','school') AND ${NOGUEST}`).all().filter((u) => noticeFor(n, u));
+const noticeView = (n, read) => ({ id: n.id, title: n.title, body: n.body, kind: n.kind, senderName: n.sender_name, senderRole: n.sender_role, createdAt: n.created_at, read: !!read });
+route('GET', '/api/notices', ALL, (req, res, ctx) => {
+  const u = getUser(ctx.user.id);
+  if (isGuest(u) || NOTICE_SENDERS.includes(u.role) && u.role !== 'school') return { items: [], unread: 0 };
+  const reads = new Set(q('SELECT notice_id FROM notice_reads WHERE user_id=?').all(u.id).map((r) => r.notice_id));
+  const items = q('SELECT * FROM notices ORDER BY created_at DESC LIMIT 200').all().filter((n) => n.sender_id !== u.id && noticeFor(n, u)).slice(0, 50).map((n) => noticeView(n, reads.has(n.id)));
+  return { items, unread: items.filter((n) => !n.read).length };
+});
+route('POST', '/api/notices/read', ALL, async (req, res, ctx) => {
+  const u = getUser(ctx.user.id);
+  const { ids } = await readJson(req);
+  const list = Array.isArray(ids) ? ids.slice(0, 100).map(Number).filter((x) => x > 0) : [];
+  const t = now(), ins = q('INSERT OR IGNORE INTO notice_reads(notice_id, user_id, read_at) VALUES (?,?,?)');
+  for (const id of list) { const n = q('SELECT * FROM notices WHERE id=?').get(id); if (n && noticeFor(n, u)) ins.run(id, u.id, t); }
+  return { ok: true };
+});
+/** خيارات الاستهداف: المدارس والشعب الموجودة فعلًا (المدرسة ترى مدرستها فقط) */
+route('GET', '/api/admin/notices', NOTICE_SENDERS, (req, res, ctx) => {
+  const me = getUser(ctx.user.id);
+  const rows = me.role === 'admin' || me.role === 'supervisor'
+    ? q('SELECT * FROM notices ORDER BY created_at DESC LIMIT 100').all()
+    : q('SELECT * FROM notices WHERE sender_id=? ORDER BY created_at DESC LIMIT 100').all(me.id);
+  const items = rows.map((n) => {
+    const rec = noticeRecipients(n), ids = new Set(rec.map((r) => r.id));
+    const reads = q('SELECT user_id FROM notice_reads WHERE notice_id=?').all(n.id).filter((r) => ids.has(r.user_id)).length;
+    return { ...noticeView(n, true), audience: n.audience, grade: n.grade || '', school: n.school || '', section: n.section || '', recipients: rec.length, reads, mine: n.sender_id === me.id };
+  });
+  const st = q(`SELECT DISTINCT school, grade, section FROM users WHERE role='student' AND ${NOGUEST} AND school IS NOT NULL AND school<>''${me.role === 'school' ? ' AND school=?' : ''} ORDER BY school, grade, section`).all(...(me.role === 'school' ? [me.school || ''] : []));
+  return { items, targets: st, fixedSchool: me.role === 'school' ? (me.school || '') : null, kinds: NOTICE_KINDS };
+});
+function readNoticeBody(me, b) {
+  const title = String(b.title || '').trim().slice(0, 120), body = String(b.body || '').trim().slice(0, 2000);
+  if (!title) fail(400, 'اكتب عنوان الإشعار');
+  if (!body) fail(400, 'اكتب نص الإشعار');
+  const audience = RECEIVER_ROLES[b.audience] ? b.audience : 'students';
+  const kind = NOTICE_KINDS.includes(b.kind) ? b.kind : 'info';
+  const grade = ['4', '8'].includes(String(b.grade || '')) ? String(b.grade) : null;
+  let school = String(b.school || '').trim().slice(0, 200) || null;
+  if (me.role === 'school') { if (!me.school) fail(403, 'حساب المدرسة غير مرتبط بمدرسة'); school = me.school; }
+  const section = String(b.section || '').trim().slice(0, 40) || null;
+  return { title, body, audience, kind, grade, school, section };
+}
+route('POST', '/api/admin/notices/count', NOTICE_SENDERS, async (req, res, ctx) => {
+  const me = getUser(ctx.user.id), b = await readJson(req);
+  const n = readNoticeBody(me, { ...b, title: 'x', body: 'x' });
+  const rec = noticeRecipients(n);
+  return { total: rec.length, students: rec.filter((r) => r.role === 'student').length, staff: rec.filter((r) => r.role !== 'student').length };
+});
+const noticeHits = new Map();
+route('POST', '/api/admin/notices', NOTICE_SENDERS, async (req, res, ctx) => {
+  const me = getUser(ctx.user.id), t = now();
+  const e = noticeHits.get(me.id);
+  if (e && t - e.first < 3600e3) { if (++e.count > 40) fail(429, 'أرسلت إشعارات كثيرة خلال ساعة. حاول لاحقًا.'); } else noticeHits.set(me.id, { count: 1, first: t });
+  const n = readNoticeBody(me, await readJson(req));
+  const rec = noticeRecipients(n);
+  if (!rec.length) fail(400, 'لا يوجد مستلمون يطابقون هذا الاستهداف');
+  const r = q('INSERT INTO notices(sender_id, sender_name, sender_role, title, body, kind, audience, grade, school, section, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .run(me.id, me.name, me.role, n.title, n.body, n.kind, n.audience, n.grade, n.school, n.section, t);
+  return { id: Number(r.lastInsertRowid), recipients: rec.length };
+});
+route('DELETE', '/api/admin/notices/:id', NOTICE_SENDERS, (req, res, ctx) => {
+  const me = getUser(ctx.user.id), n = q('SELECT * FROM notices WHERE id=?').get(+ctx.params.id);
+  if (!n) fail(404, 'الإشعار غير موجود');
+  if (n.sender_id !== me.id && me.role !== 'admin') fail(403, 'يحذف الإشعار مُرسله أو مدير النظام فقط');
+  q('DELETE FROM notice_reads WHERE notice_id=?').run(n.id);
+  q('DELETE FROM notices WHERE id=?').run(n.id);
+  return { ok: true };
+});
+
 route('GET', '/api/admin/dashboard', STAFF, (req, res, ctx) => {
   const t = now(), DAY = 864e5, settings = getSettings(), mine = ctx.user.role === 'school' ? ctx.user.school : null;
   const students = mine ? q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} AND school=?`).get(mine).n : q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST}`).get().n;

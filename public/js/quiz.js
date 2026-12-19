@@ -3,6 +3,7 @@ import { el, esc, api, toast, modal, confirmDialog, reviewDialog, fmtDuration, s
 import { PdfViewer, renderCrop } from './pdfview.js';
 import { Board } from './board.js';
 import { renderQuestion, questionAnswered, questionStarted, figureToImage } from './qrender.js';
+import { attachInk, inkToolbar, figureHosts } from './ink.js';
 import { arena, getChoice, hpFor, sfx } from './battle.js';
 import { puzzleBar, levelForStage } from './rope.js';
 
@@ -93,6 +94,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     };
   }
 
+  const inks = []; // طبقات القلم فوق أشكال السؤال الحالي
   // ---------- السبورة ----------
   const board = new Board(R('board'), {
     simple,
@@ -115,7 +117,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     saving = true;
     const ids = [...dirty]; dirty.clear();
     try {
-      const items = ids.map((qid) => ({ qid: +qid, parts: (answers[qid] && answers[qid].parts) || {}, board: (answers[qid] && answers[qid].board) || null }));
+      const items = ids.map((qid) => ({ qid: +qid, parts: (answers[qid] && answers[qid].parts) || {}, board: (answers[qid] && answers[qid].board) || null, ink: (answers[qid] && answers[qid].ink) || null }));
       const r = await api(`/api/attempts/${att.id}/answers`, { method: 'PUT', body: { items } });
       for (const id of ids) if (answers[id]) answers[id].savedAt = r.savedAt;
       if (!dirty.size && store) try { store.removeItem(lsKey); } catch { /* تجاهل */ }
@@ -269,19 +271,42 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
         markDirty(q.id);
       },
     });
-    // إرسال الأشكال والصور إلى السبورة
-    const done = new Set();
-    p.querySelectorAll('.qfig img, .qfig > svg, .qfig .fig svg, .qstem img, .markimg img').forEach((fig) => {
-      if (fig.closest('.optimg') || fig.closest('.chip') || fig.closest('.opt')) return; // صور الخيارات لا تحتاج زرًا
-      const host = fig.closest('.markimg') || fig.closest('.fig') || fig;
-      if (done.has(host)) return;
-      done.add(host);
-      const wrap = el('<div class="figsend"><button class="btn sm sea" type="button" data-f="board">✎ أرسل الشكل إلى السبورة</button> <button class="btn sm gold" type="button" data-f="3d">🧊 اعرضه ثلاثي الأبعاد</button> <button class="btn sm" type="button" data-f="live">🎬 مشهد حي</button></div>');
-      host.after(wrap);
+    // أدوات الأشكال: القلم فوقها مباشرة، والإرسال إلى السبورة، والعرض ثلاثي الأبعاد والمشهد الحي
+    let vidDone = false;
+    inks.forEach((k) => k.destroy()); inks.length = 0;
+    figureHosts(p).forEach(({ host, fig }, fi) => {
+      const ink = attachInk(host, {
+        strokes: ((answers[q.id] || {}).ink || {})[fi] || [],
+        readOnly: finished,
+        onChange: (list) => {
+          if (finished) return;
+          const a = answers[q.id] = { ...(answers[q.id] || {}), localAt: Date.now() };
+          const all = { ...(a.ink || {}) };
+          if (list.length) all[fi] = list; else delete all[fi];
+          a.ink = all;
+          markDirty(q.id);
+        },
+      });
+      inks.push(ink);
+      const wrap = el('<div class="figsend"><button class="btn sm pen" type="button" data-f="pen" aria-pressed="false">🖊️ ارسم على الشكل</button> <button class="btn sm sea" type="button" data-f="board">✎ أرسل الشكل إلى السبورة</button> <button class="btn sm gold" type="button" data-f="3d">🧊 اعرضه ثلاثي الأبعاد</button> <button class="btn sm" type="button" data-f="live">🎬 مشهد حي</button></div>');
+      ink.wrap.after(wrap);
+      const pen = wrap.querySelector('[data-f=pen]');
+      let bar = null;
+      const stop = () => { ink.setActive(false); if (bar) { bar.remove(); bar = null; } pen.classList.remove('on'); pen.setAttribute('aria-pressed', 'false'); };
+      ink.stop = stop;
+      if (finished) pen.remove();
+      else pen.onclick = () => {
+        if (ink.active) return stop();
+        inks.forEach((k) => k !== ink && k.stop && k.stop());
+        ink.setActive(true);
+        bar = inkToolbar(ink, { onDone: stop });
+        ink.wrap.before(bar);
+        pen.classList.add('on'); pen.setAttribute('aria-pressed', 'true');
+      };
       wrap.querySelector('[data-f=board]').onclick = async () => {
         try { sendPreview(await figureToImage(fig)); } catch { toast('تعذّر تحويل الشكل.', 'err'); }
       };
-      if (q.figVideo && !done.has('vid')) { done.add('vid'); const vb = el('<button class="btn sm sea" type="button">🎥 فيديو مولّد</button>'); wrap.appendChild(document.createTextNode(' ')); wrap.appendChild(vb); vb.onclick = async () => (await import('./lessons/figvideo.js')).openFigVideo(q.figVideo); }
+      if (q.figVideo && !vidDone) { vidDone = true; const vb = el('<button class="btn sm sea" type="button">🎥 فيديو مولّد</button>'); wrap.appendChild(document.createTextNode(' ')); wrap.appendChild(vb); vb.onclick = async () => (await import('./lessons/figvideo.js')).openFigVideo(q.figVideo); }
       wrap.querySelector('[data-f=live]').onclick = async () => {
         try { (await import('./lessons/live2d.js')).openLiveScene(await figureToImage(fig)); } catch (e) { console.error(e); toast('تعذّر فتح المشهد الحي.', 'err'); }
       };

@@ -6,6 +6,7 @@ import { Board } from './board.js';
 import { renderQuiz } from './quiz.js';
 import { pickDialog, hasChoice, replay, collectionHtml, MONSTERS, hpFor, gateGame, suggested } from './battle.js';
 import { renderQuestion, questionAnswered } from './qrender.js';
+import { showInk, scratchPens } from './ink.js';
 import { officialCard } from './resources.js';
 import { levelForStage } from './rope.js';
 import { toolsButton, closeTools } from './tools.js';
@@ -416,6 +417,7 @@ export function mountFeedback(root, att) {
     const card = root.querySelector(`[data-fb="${i}"]`);
     if (!card) return;
     renderQuestion(card.querySelector('[data-r=q]'), q, { answer: att.answers[q.id], reveal: true, scores: scores[q.id] });
+    showInk(card.querySelector('[data-r=q]'), (att.answers[q.id] || {}).ink);
     const lh = lessonFor(att, q);
     card.querySelectorAll('.qfig img, .qfig > svg, .qfig .fig svg, .qstem img').forEach((fig) => {
       if (fig.closest('.opt') || fig.closest('.chip') || fig.closest('.optimg')) return;
@@ -725,6 +727,7 @@ export async function viewTrain(root, app, jkey) {
     if (s.mock && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { visited.add(+e.target.dataset.tq); updNav(); } }), { threshold: 0.4 }); body.querySelectorAll('[data-tq]').forEach((c) => io.observe(c)); }
     s.questions.forEach((q) => {
       renderQuestion(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`), q, { answer: {}, onAnswer: (k, v) => { const a = answers[q.id] = answers[q.id] || { parts: {} }; a.parts[k] = v; updNav(); } });
+      scratchPens(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`));
     });
     body.querySelectorAll('[data-hint]').forEach((b) => (b.onclick = async () => {
       const card = b.closest('[data-tq]');

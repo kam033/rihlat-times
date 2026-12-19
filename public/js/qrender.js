@@ -1,25 +1,28 @@
 // عرض الأسئلة التفاعلية بأنواعها: اختيار، متعدد، عددي، عدة أعداد، قصيرة، مفتوحة، رسم، توصيل، جدول
 // يُستخدم في الاختبار (تفاعلي)، والنتائج والتصحيح (عرض مع المفتاح)، ومعاينة المدير.
 import { esc, S, openVideo } from './ui.js';
+import { inkHas } from './ink.js';
 
 const LETTERS_AR = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'], LETTERS_EN = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let LETTERS = LETTERS_AR;
 const hasVal = (v) => v !== undefined && v !== null && !(typeof v === 'string' && !v.trim()) && !(Array.isArray(v) && !v.length);
 
+// الرسم يُحتسب سواء كان على السبورة أو بالقلم فوق الشكل نفسه
+const drawn = (a) => (inkHas(a.ink) ? true : a.board);
 /** هل أجاب الطالب عن هذا الجزء؟ */
 export function partAnswered(p, v, board) {
-  if (p.type === 'draw') return !!(board && ((board.objects || []).length || board.bg));
+  if (p.type === 'draw') return board === true || !!(board && ((board.objects || []).length || board.bg));
   if (p.type === 'match' || p.type === 'nums') return Array.isArray(v) && (p.rows || []).every((_, i) => hasVal(v[i]));
   if (p.type === 'grid') return Array.isArray(v) && v.some((r) => Array.isArray(r) && r.some(Boolean));
   return hasVal(v);
 }
 export function questionAnswered(q, ans) {
   const a = ans || {};
-  return q.parts.every((p, i) => partAnswered(p, (a.parts || {})[i], a.board));
+  return q.parts.every((p, i) => partAnswered(p, (a.parts || {})[i], drawn(a)));
 }
 export function questionStarted(q, ans) {
   const a = ans || {};
-  return q.parts.some((p, i) => partAnswered(p, (a.parts || {})[i], a.board));
+  return q.parts.some((p, i) => partAnswered(p, (a.parts || {})[i], drawn(a)));
 }
 
 function markedImage(p) {
@@ -117,8 +120,9 @@ const RENDER = {
     box.querySelector('textarea').oninput = (e) => set(e.target.value);
   },
   draw(box, p, v, set, ro, o, ans) {
-    const has = ans.board && ((ans.board.objects || []).length || ans.board.bg);
-    box.innerHTML = `<div class="notice">${ro ? (has ? 'رسم الطالب معروض في السبورة.' : 'لم يُرسم شيء.') : 'أجب بالرسم على السبورة؛ يُحفظ رسمك مع هذا السؤال.'} ${!ro && o.onBoard ? '<button class="btn sm sea" type="button">✎ افتح السبورة</button>' : ''}</div>`;
+    const has = ans.board && ((ans.board.objects || []).length || ans.board.bg), inked = inkHas(ans.ink);
+    const roTxt = has && inked ? 'رسم الطالب معروض في السبورة وفوق الشكل.' : has ? 'رسم الطالب معروض في السبورة.' : inked ? 'رسم الطالب معروض فوق الشكل.' : 'لم يُرسم شيء.';
+    box.innerHTML = `<div class="notice">${ro ? roTxt : 'أجب بالرسم على السبورة أو بالقلم 🖊️ فوق الشكل؛ يُحفظ رسمك مع هذا السؤال.'} ${!ro && o.onBoard ? '<button class="btn sm sea" type="button">✎ افتح السبورة</button>' : ''}</div>`;
     const b = box.querySelector('button'); if (b) b.onclick = o.onBoard;
   },
   match(box, p, v, set, ro, o) {

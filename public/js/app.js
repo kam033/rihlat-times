@@ -1,5 +1,6 @@
 // نقطة الدخول: الموجّه، تسجيل الدخول، والشريط العلوي
 import { el, esc, api, toast } from './ui.js';
+import { bellButton, canReceive, mountBell, stopBell } from './notices.js';
 import { castleSVG } from './art.js';
 import * as St from './student.js';
 import { viewAdmin } from './admin.js';
@@ -24,6 +25,7 @@ function topbar() {
       <a class="brand" href="#/"><img src="/img/icon.svg" alt=""><b>${esc(app.info.competitionName)}</b></a>
       <span class="spacer"></span>
       <nav>${links}</nav>
+      ${canReceive(u) ? bellButton() : ''}
       <span class="who">${esc(u.name)}${u.role !== 'student' ? ` · ${({ admin: 'مدير النظام', grader: 'معلم', supervisor: 'المديرية والمشرف', school: 'حساب مدرسة' })[u.role] || ''}` : ''}</span>
       <button class="btn sm" data-x="logout">${u.guest ? 'تسجيل الدخول' : 'خروج'}</button>
     </div><div class="omani-band"></div></header>`);
@@ -31,37 +33,62 @@ function topbar() {
 
 function viewLogin() {
   root.innerHTML = '';
-  const v = el(`<div class="login-wrap"><form class="card login-card stack">
-      <div class="hero">${castleSVG(160)}</div>
-      <h1 style="text-align:center;margin:0">${esc(app.info.competitionName)}</h1>
-      <p class="muted" style="text-align:center">${esc(app.info.schoolName)}</p>
-      <label class="field"><span>اسم المستخدم</span><input type="text" name="u" dir="ltr" autocomplete="username" required></label>
-      <label class="field"><span>كلمة المرور</span><input type="password" name="p" dir="ltr" autocomplete="current-password" required></label>
-      <div class="notice err hidden" data-r="err"></div>
-      <button class="btn primary lg">دخول</button>
-      <button type="button" class="btn" data-r="quick">🔑 دخول سريع برمز المدرسة</button>
-      <div class="guest-row"><button type="button" class="btn sea" data-guest="4">🎓 زائر — الصف الرابع</button><button type="button" class="btn sea" data-guest="8">🎓 زائر — الصف الثامن</button></div>
-      <p class="small muted" style="text-align:center;margin:0">بدون حساب: تدريب واختبار محاكٍ في الرياضيات والعلوم، تختار فيه المادة وعدد الأسئلة.</p>
-      <p class="small muted" style="text-align:center">«بعلمك وطموحك تُسهم في بناء مستقبل عُمان.»</p>
-    </form></div>`);
+  const st = app.info.stats || {};
+  const qn = st.questions ? `${Math.floor(st.questions / 100) * 100}+` : '1000+';
+  const v = el(`<div class="lp">
+    <div class="lp-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><span class="s s1">π</span><span class="s s2">⚛</span><span class="s s3">√</span><span class="s s4">△</span><span class="s s5">🧪</span><span class="s s6">∑</span></div>
+    <section class="lp-intro">
+      <div class="lp-brand">${castleSVG(64)}<div><b>${esc(app.info.competitionName)}</b><span>${esc(app.info.schoolName)}</span></div></div>
+      <h1 class="lp-title">استعد لـ <span class="hl">TIMSS</span> بثقة<br>خطوة بخطوة <svg class="lp-flag" viewBox="0 0 30 20" aria-label="عُمان" role="img"><rect width="30" height="20" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#c8102e"/><rect y="13.33" width="30" height="6.67" fill="#009639"/><rect width="8" height="20" fill="#c8102e"/></svg></h1>
+      <p class="lp-sub">منصة تدريب تفاعلية للصفين الرابع والثامن في الرياضيات والعلوم، بأسئلة على نمط الاختبار الدولي وتصحيح فوري وتقارير للمعلم والمشرف.</p>
+      <div class="lp-stats">
+        <div><b dir="ltr">${qn}</b><span>سؤال بنمط TIMSS</span></div>
+        <div><b>${st.lessons || 15}</b><span>درسًا ثلاثي الأبعاد</span></div>
+        <div><b>2</b><span>لغتان: عربي / English</span></div>
+      </div>
+      <ul class="lp-feats">
+        <li><span>🏰</span><div><b>رحلة بمراحل</b><small>القلعة ثم السفينة ثم الخنجر، مع تدريب متدرّج بثلاثة مستويات</small></div></li>
+        <li><span>🧭</span><div><b>شاشة اختبار مثل eTIMSS</b><small>مؤقت، تنقّل بين الأسئلة، علامة للمراجعة، أدوات القياس والرسم</small></div></li>
+        <li><span>📈</span><div><b>تقارير دقيقة</b><small>إتقان حسب المجال والمستوى المعرفي، ومقارنة المدارس والشعب</small></div></li>
+      </ul>
+    </section>
+    <section class="lp-panel">
+      <form class="card lp-card stack">
+        <h2 class="lp-h">تسجيل الدخول</h2>
+        <label class="field"><span>اسم المستخدم</span><input type="text" name="u" dir="ltr" autocomplete="username" required></label>
+        <label class="field"><span>كلمة المرور</span><div class="pw"><input type="password" name="p" dir="ltr" autocomplete="current-password" required><button type="button" class="pw-eye" data-r="eye" aria-label="إظهار كلمة المرور">👁️</button></div></label>
+        <div class="notice err hidden" data-r="err" role="alert"></div>
+        <button class="btn primary lg">دخول</button>
+        <button type="button" class="btn" data-r="quick">🔑 دخول سريع برمز المدرسة</button>
+        <div class="lp-or"><span>أو جرّب بدون حساب</span></div>
+        <div class="guest-row">
+          <button type="button" class="lp-guest g4" data-guest="4"><span class="gi">🎒</span><b>زائر — الصف الرابع</b><small>رياضيات وعلوم</small></button>
+          <button type="button" class="lp-guest g8" data-guest="8"><span class="gi">🎓</span><b>زائر — الصف الثامن</b><small>رياضيات وعلوم</small></button>
+        </div>
+        <p class="small muted lp-note">الزائر يتدرّب ويختبر اختبارًا محاكيًا، ولا تُحفظ نتائجه في التقارير.</p>
+      </form>
+      <p class="lp-quote">«بعلمك وطموحك تُسهم في بناء مستقبل عُمان.»</p>
+    </section>
+  </div>`);
   root.appendChild(v);
-  const f = v.querySelector('form');
+  const f = v.querySelector('form'), err = v.querySelector('[data-r=err]');
+  const showErr = (m) => { err.textContent = m; err.classList.toggle('hidden', !m); };
+  v.querySelector('[data-r=eye]').onclick = () => { f.p.type = f.p.type === 'password' ? 'text' : 'password'; };
   f.onsubmit = async (e) => {
-    e.preventDefault();
-    const err = v.querySelector('[data-r=err]');
-    err.classList.add('hidden');
+    e.preventDefault(); showErr('');
+    const btn = f.querySelector('.btn.primary'); btn.disabled = true;
     try {
       const r = await api('/api/login', { method: 'POST', body: { username: f.u.value, password: f.p.value }, noAuthRedirect: true });
       app.user = r.user;
       const target = r.user.role === 'student' ? '#/home' : '#/admin/home';
       if (location.hash === target) route(); else location.hash = target;
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    } catch (ex) { showErr(ex.message); btn.disabled = false; }
   };
   v.querySelector('[data-r=quick]').onclick = () => viewQuickLogin();
   v.querySelectorAll('[data-guest]').forEach((b) => (b.onclick = async () => {
-    const err = v.querySelector('[data-r=err]'); err.classList.add('hidden');
+    showErr(''); b.disabled = true;
     try { const r = await api('/api/guest', { method: 'POST', body: { grade: b.dataset.guest }, noAuthRedirect: true }); app.user = r.user; location.hash = '#/train/math' + r.user.grade; }
-    catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    catch (ex) { showErr(ex.message); b.disabled = false; }
   }));
 }
 
@@ -129,8 +156,9 @@ async function route() {
   if (!full) {
     const tb = topbar();
     const ep = tb.querySelector('[data-x=endprev]'); if (ep) ep.onclick = async () => { try { const r = await api('/api/preview/end', { method: 'POST' }); app.user = r.user; location.hash = '#/admin/home'; } catch (e) { app.user = null; location.hash = '#/login'; } };
-    tb.querySelector('[data-x=logout]').onclick = async () => { try { await api('/api/logout', { method: 'POST' }); } catch { /* تجاهل */ } app.user = null; location.hash = '#/login'; };
+    tb.querySelector('[data-x=logout]').onclick = async () => { stopBell(); try { await api('/api/logout', { method: 'POST' }); } catch { /* تجاهل */ } app.user = null; location.hash = '#/login'; };
     root.appendChild(tb);
+    mountBell(tb, app);
   }
   const main = document.createElement('main');
   root.appendChild(main);

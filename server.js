@@ -995,6 +995,8 @@ route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
     const by = {}; shuffle(pool).forEach((d) => (by[d.domain] = by[d.domain] || []).push(d));
     pick = []; const keys = Object.keys(by);
     while (pick.length < count && keys.some((k) => by[k].length)) for (const k of keys) if (by[k].length && pick.length < count) pick.push(by[k].shift());
+    // الاختبار المختلط: أسئلة كل مادة متتالية (الرياضيات ثم العلوم) بلا تداخل
+    if (js.length > 1) pick.sort((x, y) => js.indexOf(x.journey) - js.indexOf(y.journey));
   } else {
     lv = Math.min(3, Math.max(1, Math.round(+level || 1)));
     let pool = all.filter((d) => levelOf(d) === lv && !solved.has(d.id));

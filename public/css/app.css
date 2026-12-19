@@ -1360,3 +1360,7 @@ select.clz { padding-inline-end: 24px; cursor: pointer; }
 .mag-sci .mag-sec-h { border-color: #15803d; } .mag-all .mag-sec-h { border-color: #7a1712; }
 .mag-math { background: linear-gradient(180deg, rgba(14, 116, 144, .06), rgba(255, 255, 255, .5)); }
 .mag-sci { background: linear-gradient(180deg, rgba(21, 128, 61, .06), rgba(255, 255, 255, .5)); }
+/* عنوان المادة في الاختبار المختلط وتقريره */
+.mx-subj { margin: 14px 0 4px; padding: 6px 14px; border-radius: 12px; width: fit-content; color: #fff; background: #0e7490; }
+.mx-subj.mx-sci { background: #15803d; }
+h4.mx-subj { font-size: .95rem; margin: 10px 0 6px; }

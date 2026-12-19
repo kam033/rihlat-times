@@ -219,6 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "حسب المادة": "By subject",
   "📐 الرياضيات": "📐 Mathematics",
   "🔬 العلوم": "🔬 Science",
   "📚 عام": "📚 General",

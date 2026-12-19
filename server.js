@@ -185,6 +185,111 @@ function validatePart(p, i) {
       o.a = p.a.map((r) => o.cols.map((_, j) => (r[j] ? 1 : 0)));
       if (o.a.length !== o.rows.length) bad('عدد صفوف المفتاح لا يطابق الجدول');
       break;
+    // ---------- أسئلة المحاكاة ----------
+    case 'clock': {
+      const keys = (Array.isArray(p.a) ? p.a : [p.a]).map(String).filter((x) => S.parseClock(x));
+      if (!keys.length) bad('اكتب الوقت الصحيح بالشكل 7:35');
+      o.a = keys; o.step = [1, 5, 15, 30].includes(+p.step) ? +p.step : 5; o.digital = !!p.digital;
+      break;
+    }
+    case 'numline': {
+      const num = (x, m) => { const n = +x; if (!isFinite(n)) bad(m); return n; };
+      o.min = num(p.min, 'أدنى قيمة غير صالحة'); o.max = num(p.max, 'أعلى قيمة غير صالحة');
+      if (!(o.max > o.min)) bad('أعلى قيمة يجب أن تكون أكبر من الأدنى');
+      o.major = num(p.major || (o.max - o.min) / 10, 'تدريج رئيسي غير صالح'); o.snap = num(p.snap || o.major, 'خطوة غير صالحة');
+      if (!(o.major > 0 && o.snap > 0) || (o.max - o.min) / o.snap > 2000) bad('خطوات التدريج غير صالحة');
+      o.minor = p.minor ? num(p.minor, 'تدريج فرعي غير صالح') : 0;
+      o.look = ['line', 'cylinder', 'thermo', 'ruler'].includes(p.look) ? p.look : 'line';
+      o.unit = sanitize(p.unit || ''); o.readout = !!p.readout;
+      if (Array.isArray(p.labels)) o.labels = p.labels.slice(0, 60).map((x) => ({ v: num(x.v, 'تسمية غير صالحة'), l: String(x.l || '').slice(0, 20) }));
+      if (p.hide) o.hide = true; // إخفاء أرقام التدريج (مثل «ضع الكسر» على خط بلا أرقام)
+      o.a = (Array.isArray(p.a) ? p.a : [p.a]).map(Number).filter((x) => isFinite(x) && x >= o.min && x <= o.max);
+      if (!o.a.length) bad('الإجابة خارج مدى التدريج');
+      o.tol = Math.abs(+p.tol || 0);
+      break;
+    }
+    case 'point': {
+      const r = ['xmin', 'xmax', 'ymin', 'ymax'].map((k) => +p[k]);
+      if (r.some((x) => !isFinite(x)) || !(r[1] > r[0] && r[3] > r[2]) || r[1] - r[0] > 40 || r[3] - r[2] > 40) bad('حدود المستوى غير صالحة');
+      [o.xmin, o.xmax, o.ymin, o.ymax] = r;
+      o.n = Math.min(4, Math.max(1, Math.round(+p.n || 1)));
+      o.fixed = (Array.isArray(p.fixed) ? p.fixed : []).slice(0, 6).map((f) => ({ x: +f.x, y: +f.y, l: String(f.l || '').slice(0, 6) }));
+      o.names = (Array.isArray(p.names) ? p.names : []).slice(0, 4).map((x) => String(x).slice(0, 6));
+      o.line = !!p.line; o.xlabel = sanitize(p.xlabel || ''); o.ylabel = sanitize(p.ylabel || '');
+      const a = p.a || {};
+      if (Array.isArray(a.pts) && a.pts.length === o.n) o.a = { pts: a.pts.map((q) => [+q[0], +q[1]]) };
+      else if (isFinite(+a.slope) && a.slope !== null && a.slope !== '' && o.fixed[+a.through || 0]) o.a = { slope: +a.slope, through: +a.through || 0 };
+      else if (isFinite(+a.m) && a.m !== null && a.m !== '') o.a = { m: +a.m, b: +a.b || 0 };
+      else bad('حدّد مفتاح النقاط: pts أو slope أو m وb');
+      break;
+    }
+    case 'order': {
+      if (!Array.isArray(p.items) || p.items.length < 2 || p.items.length > 10) bad('أضف من 2 إلى 10 عناصر للترتيب');
+      o.items = p.items.map((x) => sanitize(x)); o.dir = p.dir === 'v' ? 'v' : 'h';
+      o.ends = Array.isArray(p.ends) ? p.ends.slice(0, 2).map((x) => sanitize(x)) : [];
+      const a = (p.a || []).map(Number);
+      if (a.length !== o.items.length || new Set(a).size !== a.length || a.some((x) => !(x >= 0 && x < o.items.length))) bad('مفتاح الترتيب غير صالح');
+      if (a.every((x, i) => x === i)) bad('رتّب العناصر عشوائيًا في العرض (المفتاح يطابق الترتيب الظاهر)');
+      o.a = a;
+      break;
+    }
+    case 'classify': {
+      if (!Array.isArray(p.items) || p.items.length < 2 || p.items.length > 16) bad('أضف من 2 إلى 16 عنصرًا للتصنيف');
+      if (!Array.isArray(p.bins) || p.bins.length < 2 || p.bins.length > 5) bad('أضف من 2 إلى 5 مجموعات');
+      o.items = p.items.map((x) => sanitize(x)); o.bins = p.bins.map((x) => sanitize(x));
+      o.a = (p.a || []).map(Number);
+      if (o.a.length !== o.items.length || o.a.some((x) => !(x >= 0 && x < o.bins.length))) bad('مفتاح التصنيف غير صالح');
+      break;
+    }
+    case 'bars': {
+      if (!Array.isArray(p.cats) || p.cats.length < 2 || p.cats.length > 8) bad('أضف من 2 إلى 8 أعمدة');
+      o.cats = p.cats.map((x) => sanitize(x)); o.max = +p.max; o.step = +p.step || 1;
+      if (!(o.max > 0 && o.step > 0 && o.max / o.step <= 100)) bad('مدى المحور غير صالح');
+      o.ylabel = sanitize(p.ylabel || ''); o.xlabel = sanitize(p.xlabel || '');
+      o.given = o.cats.map((_, i) => (Array.isArray(p.given) && p.given[i] !== null && p.given[i] !== undefined && isFinite(+p.given[i]) ? +p.given[i] : null));
+      o.a = o.cats.map((_, i) => +((p.a || [])[i]));
+      if (o.a.some((x) => !(x >= 0 && x <= o.max))) bad('قيم الأعمدة خارج المدى');
+      o.tol = Math.abs(+p.tol || 0);
+      break;
+    }
+    case 'circuit': {
+      const KINDS = ['battery', 'bulb', 'resistor', 'switch', 'ammeter'];
+      if (!Array.isArray(p.comps) || p.comps.length < 2 || p.comps.length > 10) bad('أضف من 2 إلى 10 عناصر للدائرة');
+      const seen = new Set();
+      o.comps = p.comps.map((c) => {
+        if (!KINDS.includes(c.kind)) bad('نوع عنصر غير معروف');
+        const id = String(c.id || ''); if (!/^[A-Za-z][\w-]{0,7}$/.test(id) || seen.has(id)) bad('معرّف عنصر غير صالح أو مكرر'); seen.add(id);
+        const x = Math.min(100, Math.max(0, +c.x || 0)), y = Math.min(100, Math.max(0, +c.y || 0));
+        const out = { id, kind: c.kind, x, y, l: String(c.l || id).slice(0, 12) };
+        if (c.kind === 'battery') { out.V = +c.V; if (!(out.V > 0 && out.V <= 24)) bad('جهد البطارية غير صالح'); }
+        if (c.kind === 'bulb' || c.kind === 'resistor') { out.R = +c.R; if (!(out.R > 0 && out.R <= 1000)) bad('مقاومة غير صالحة'); if (c.showR) out.showR = true; }
+        if (c.kind === 'bulb' && c.Vn) out.Vn = +c.Vn;
+        if (c.vert) out.vert = true;
+        return out;
+      });
+      const conds = p.a && Array.isArray(p.a.conds) ? p.a.conds : [];
+      if (!conds.length) bad('أضف شرطًا واحدًا على الأقل لهدف الدائرة');
+      o.a = { conds: conds.slice(0, 6).map((c) => ({
+        ...(c.sw ? { sw: Object.fromEntries(Object.entries(c.sw).filter(([k]) => seen.has(k)).map(([k, v]) => [k, +v ? 1 : 0])) } : {}),
+        ...(Array.isArray(c.lit) ? { lit: c.lit.filter((k) => seen.has(k)) } : {}),
+        ...(Array.isArray(c.dark) ? { dark: c.dark.filter((k) => seen.has(k)) } : {}),
+        ...(c.i ? { i: Object.fromEntries(Object.entries(c.i).filter(([k, v]) => seen.has(k) && Array.isArray(v)).map(([k, v]) => [k, [+v[0], +v[1] || 0.05]])) } : {}),
+        ...(c.allowShort ? { allowShort: true } : {}),
+      })) };
+      o.meters = !!p.meters; // إظهار قراءة الأميتر للطالب
+      break;
+    }
+    case 'balance': {
+      if (!Array.isArray(p.weights) || !p.weights.length || p.weights.length > 6) bad('أضف من 1 إلى 6 أنواع من الأثقال');
+      o.weights = p.weights.map((w) => { const m = +w.m, n = Math.round(+w.n); if (!(m > 0 && n >= 1 && n <= 10)) bad('ثقل غير صالح'); return { m, n }; });
+      o.unit = sanitize(p.unit || 'غ'); o.object = sanitize(p.object || '📦'); o.tilt = p.tilt !== false;
+      o.showMass = !!p.showMass; o.objMass = +p.objMass || null;
+      o.a = (Array.isArray(p.a) ? p.a : [p.a]).map(Number).filter((x) => x > 0);
+      if (!o.a.length) bad('حدّد الكتلة المطلوبة');
+      if (o.tilt && !(o.objMass > 0)) o.objMass = o.a[0];
+      o.tol = Math.abs(+p.tol || 0);
+      break;
+    }
   }
   return o;
 }
@@ -243,7 +348,7 @@ function autoGrade(a) {
 /** إعدادات المحاولة: من المرحلة الرسمية، أو من اختبار المعلم إن كانت منه */
 function cfgFor(a) {
   if (a.stage !== 'custom') return getStage(a.journey, a.stage);
-  const t = q('SELECT * FROM tests WHERE id=?').get(a.test_id), c = t ? JSON.parse(t.cfg) : {};
+  const t = a.test_id ? q('SELECT * FROM tests WHERE id=?').get(a.test_id) : null, c = t ? JSON.parse(t.cfg) : {};
   return { openAt: c.openAt || null, closeAt: c.closeAt || null, durationMin: +c.durationMin || 0, passPercent: c.passPercent ?? 60, maxAttempts: c.maxAttempts || 1, count: (c.qids || []).length, feedbackMode: c.feedbackMode || 'immediate', feedbackAt: null, title: t ? t.title : 'اختبار المعلم' };
 }
 function recompute(a) {
@@ -396,10 +501,10 @@ function journeysFor(user) {
 // الوحوش التي هزمها الطالب: محاولة مصحّحة ناجحة نُشرت نتيجتها (لا تُكشف النتيجة قبل موعد نشرها)
 function battleCollection(u) {
   const out = {};
-  for (const r of q("SELECT id, journey, stage, battle, graded_at, status, submitted_at FROM attempts WHERE user_id=? AND status='graded' AND passed=1 AND battle IS NOT NULL ORDER BY graded_at").all(u.id)) {
+  for (const r of q("SELECT id, journey, stage, test_id, battle, graded_at, status, submitted_at FROM attempts WHERE user_id=? AND status='graded' AND passed=1 AND battle IS NOT NULL ORDER BY graded_at").all(u.id)) {
     const b = parseBattle(r.battle);
     if (!b || out[b.monster] || !isReleased(r, cfgFor(r))) continue;
-    out[b.monster] = { monster: b.monster, hero: b.hero, journey: r.journey, journeyName: S.JOURNEYS[r.journey].name, stage: r.stage, stageName: S.STAGES[r.stage].name, at: r.graded_at, attempt: r.id };
+    out[b.monster] = { monster: b.monster, hero: b.hero, journey: r.journey, journeyName: S.JOURNEYS[r.journey].name, stage: r.stage, stageName: (S.STAGES[r.stage] || {}).name || 'اختبار المعلم', at: r.graded_at, attempt: r.id };
   }
   return Object.values(out);
 }
@@ -471,7 +576,9 @@ function trQ(d) {
   o.parts = (d.parts || []).map((p, i) => {
     const tp = (t.parts || {})[i]; if (!tp) return p;
     const n = { ...p };
-    for (const k of ['q', 'label', 'unit', 'model']) if (tp[k] != null) n[k] = tp[k];
+    for (const k of ['q', 'label', 'unit', 'model', 'xlabel', 'ylabel', 'object']) if (tp[k] != null) n[k] = tp[k];
+    for (const k of ['items', 'bins', 'cats', 'ends']) if (tp[k] && p[k]) n[k] = p[k].map((x, j) => (tp[k][j] != null ? tp[k][j] : x));
+    if (tp.comps && p.comps) n.comps = p.comps.map((c, j) => (tp.comps[j] != null ? { ...c, l: tp.comps[j] } : c));
     if (tp.opts && p.opts) n.opts = p.opts.map((x, j) => (tp.opts[j] != null ? tp.opts[j] : x));
     if (tp.cols && p.cols) n.cols = p.cols.map((x, j) => (tp.cols[j] != null ? tp.cols[j] : x));
     if (tp.rows && p.rows) n.rows = p.rows.map((r, j) => (tp.rows[j] == null ? r : typeof r === 'string' ? tp.rows[j] : { ...r, l: tp.rows[j] }));
@@ -1767,6 +1874,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:models1'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:models1','true')").run();
   if (n) console.log(`أُضيفت إجابات نموذجية إلى ${n} سؤالًا مكتوبًا.`);
+}
+
+// تحديث لمرة واحدة: بنك أسئلة المحاكاة التفاعلية (نمط eTIMSS) — منشورة مباشرة، ولا تتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim1'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال محاكاة:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim1','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤال محاكاة تفاعلية.`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

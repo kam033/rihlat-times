@@ -2,6 +2,7 @@
 // يُستخدم في الاختبار (تفاعلي)، والنتائج والتصحيح (عرض مع المفتاح)، ومعاينة المدير.
 import { esc, S, openVideo } from './ui.js';
 import { inkHas } from './ink.js';
+import { SIM_RENDER, simAnswered, simKeyNote } from './sim.js';
 
 const LETTERS_AR = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'], LETTERS_EN = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let LETTERS = LETTERS_AR;
@@ -11,6 +12,7 @@ const hasVal = (v) => v !== undefined && v !== null && !(typeof v === 'string' &
 const drawn = (a) => (inkHas(a.ink) ? true : a.board);
 /** هل أجاب الطالب عن هذا الجزء؟ */
 export function partAnswered(p, v, board) {
+  if (S.SIM_TYPES && S.SIM_TYPES[p.type]) return simAnswered(p, v);
   if (p.type === 'draw') return board === true || !!(board && ((board.objects || []).length || board.bg));
   if (p.type === 'match' || p.type === 'nums') return Array.isArray(v) && (p.rows || []).every((_, i) => hasVal(v[i]));
   if (p.type === 'grid') return Array.isArray(v) && v.some((r) => Array.isArray(r) && r.some(Boolean));
@@ -75,6 +77,7 @@ function revealNote(p, s) {
   if (p.type === 'num' && p.a) bits.push(`الإجابة الصحيحة: <span class="ltr">${p.a.map((x) => S.fmt(x, 4)).join(' أو ')}</span>${p.unit ? ' ' + p.unit : ''}${p.tol ? ` (بهامش ±${S.fmt(p.tol, 4)})` : ''}`);
   if (p.type === 'short') bits.push(`الإجابة النموذجية: ${p.model || (p.acc || []).join('، ')}`);
   if ((p.type === 'open' || p.type === 'draw') && p.model) bits.push(`الإجابة النموذجية: ${p.model}`);
+  if (S.SIM_TYPES && S.SIM_TYPES[p.type]) { const k = simKeyNote(p); if (k) bits.push(k); }
   if (s && s.comment) bits.push(`<b>ملاحظة المصحح:</b> ${esc(s.comment)}`);
   return bits.length ? `<div class="revealnote">${bits.join('<br>')}</div>` : '';
 }
@@ -148,6 +151,7 @@ const RENDER = {
       }).join('')}</tr>`).join('')}</tbody></table></div>`;
     box.querySelectorAll('input').forEach((c) => (c.onchange = () => { cur[+c.dataset.i][+c.dataset.j] = c.checked; set(cur.map((r) => r.map((x) => (x ? 1 : 0)))); }));
   },
+  ...SIM_RENDER,
 };
 
 /** يحوّل صورة أو رسم SVG داخل السؤال إلى صورة للسبورة {dataURL,width,height} */

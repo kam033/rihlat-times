@@ -46,8 +46,36 @@ function correctAnswer(p) {
     case 'match': return p.rows.map((r) => r.a);
     case 'grid': return p.a;
     case 'open': return 'إجابة مفتوحة مفصلة';
+    case 'clock': case 'numline': return [].concat(p.a)[0];
+    case 'order': case 'classify': case 'bars': return p.a.slice();
+    case 'point': { const a = p.a; if (a.pts) return a.pts; if (a.slope !== undefined) { const F = p.fixed[a.through || 0]; return [[F.x + 1, F.y + a.slope]]; } return p.n === 2 ? [[0, a.b], [1, a.m + a.b]] : [[0, a.b]]; }
+    case 'balance': {
+      const target = [].concat(p.a)[0], ws = p.weights;
+      const rec = (i, left) => { if (Math.abs(left) < 1e-9) return ws.map(() => 0); if (i >= ws.length || left < 0) return null; for (let c = Math.min(ws[i].n, Math.floor(left / ws[i].m + 1e-9)); c >= 0; c--) { const r = rec(i + 1, left - c * ws[i].m); if (r) { r[i] = c; return r; } } return null; };
+      return rec(0, target);
+    }
+    case 'circuit': return solveCircuit(p);
     default: return null;
   }
+}
+/** يجد توصيلًا يحقق هدف الدائرة: حلقة توالٍ، أو فروع توازٍ، أو مزيج مع المفتاح في فرع واحد */
+function solveCircuit(p) {
+  const B = p.comps.find((c) => c.kind === 'battery').id, others = p.comps.filter((c) => c.kind !== 'battery').map((c) => c.id);
+  const series = (ids) => { const w = []; let prev = B + ':0'; for (const id of ids) { w.push([prev, id + ':0']); prev = id + ':1'; } w.push([prev, B + ':1']); return w; };
+  const subsets = (arr) => arr.reduce((acc, x) => acc.concat(acc.map((s) => [...s, x])), [[]]).filter((s) => s.length);
+  const perms = (arr) => (arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map((r) => [x, ...r])));
+  const cands = [];
+  for (const s of subsets(others)) for (const pr of perms(s)) cands.push(series(pr));
+  // فروع توازٍ: كل فرع سلسلة صغيرة من عنصر أو عنصرين
+  const sw = others.filter((id) => p.comps.find((c) => c.id === id).kind === 'switch');
+  const loads = others.filter((id) => !sw.includes(id));
+  for (const s of subsets(loads)) {
+    const base = s.flatMap((id) => [[B + ':0', id + ':0'], [id + ':1', B + ':1']]);
+    cands.push(base);
+    for (const k of sw) for (const id of s) cands.push([...s.filter((x) => x !== id).flatMap((x) => [[B + ':0', x + ':0'], [x + ':1', B + ':1']]), [B + ':0', k + ':0'], [k + ':1', id + ':0'], [id + ':1', B + ':1']]);
+  }
+  for (const w of cands) if (S.circuitGoalMet(p, { w, s: {} })) return { w, s: {} };
+  return { w: [], s: {} };
 }
 
 (async () => {
@@ -98,7 +126,7 @@ function correctAnswer(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -581,6 +609,87 @@ function correctAnswer(p) {
     assert.equal((await a.del(`/api/admin/notices/${n.id}`)).status, 403);
     ok(await ad.del(`/api/admin/notices/${n.id}`));
     assert.equal(ok(await a.get('/api/notices')).items.length, 0, 'الحذف يزيله من عند المستلم');
+  });
+  console.log('أسئلة المحاكاة التفاعلية:');
+  const SIM_BANK = 'محاكاة تفاعلية — رحلة تايمز';
+  const CIRC = {
+    15: [['B:0', 'L1:0'], ['L1:1', 'B:1']],
+    16: [['B:0', 'S:0'], ['S:1', 'L1:0'], ['L1:1', 'B:1']],
+    17: [['B:0', 'L1:0'], ['L1:1', 'L2:0'], ['L2:1', 'B:1']],
+    45: [['B:0', 'L1:0'], ['L1:1', 'L2:0'], ['L2:1', 'B:1']],
+    46: [['B:0', 'L1:0'], ['B:0', 'L2:0'], ['L1:1', 'B:1'], ['L2:1', 'B:1']],
+    47: [['B:0', 'L1:0'], ['L1:1', 'B:1'], ['B:0', 'S:0'], ['S:1', 'L2:0'], ['L2:1', 'B:1']],
+    48: [['B:0', 'A:0'], ['A:1', 'R1:0'], ['R1:1', 'B:1']],
+  };
+  const goodSim = (p, n) => {
+    switch (p.type) {
+      case 'clock': return [].concat(p.a)[0];
+      case 'numline': return [].concat(p.a)[0];
+      case 'point': { const a = p.a; if (a.pts) return a.pts; if (a.slope !== undefined) { const F = p.fixed[a.through || 0]; return [[F.x + 1, F.y + a.slope]]; } return p.n === 2 ? [[0, a.b], [1, a.m + a.b]] : [[0, a.b]]; }
+      case 'order': case 'classify': case 'bars': return p.a.slice();
+      case 'circuit': return { w: CIRC[n], s: {} };
+      case 'balance': {
+        const target = [].concat(p.a)[0], ws = p.weights;
+        const rec = (i, left) => { if (Math.abs(left) < 1e-9) return ws.map(() => 0); if (i >= ws.length || left < 0) return null; for (let c = Math.min(ws[i].n, Math.floor(left / ws[i].m + 1e-9)); c >= 0; c--) { const r = rec(i + 1, left - c * ws[i].m); if (r) { r[i] = c; return r; } } return null; };
+        return rec(0, target);
+      }
+      case 'num': return String(p.a[0]);
+    }
+    return null;
+  };
+  const badSim = (p) => {
+    switch (p.type) {
+      case 'clock': return [].concat(p.a)[0] === '1:00' ? '2:00' : '1:00';
+      case 'numline': return [].concat(p.a)[0] === p.min ? p.max : p.min;
+      case 'point': return Array.from({ length: p.n }, (_, i) => [p.xmin + i, p.ymin]);
+      case 'order': return p.a.slice().reverse();
+      case 'classify': return p.a.map((x) => (x + 1) % p.bins.length);
+      case 'bars': return p.a.map(() => 0);
+      case 'circuit': return { w: [], s: {} };
+      case 'balance': return p.weights.map(() => 0);
+      case 'num': return String(p.a[0] + 1);
+    }
+    return null;
+  };
+  await step('بنك المحاكاة: 59 سؤالًا منشورًا؛ المفتاح الصحيح يأخذ الدرجة كاملة والإجابة الخاطئة صفرًا', async () => {
+    const rows = db.prepare('SELECT id, journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) })).filter((r) => r.d.source && r.d.source.bank === SIM_BANK);
+    assert.equal(rows.length, 59, 'عدد أسئلة المحاكاة');
+    assert.ok(rows.every((r) => r.published === 1), 'كلها منشورة');
+    const types = new Set();
+    for (const r of rows) r.d.parts.forEach((p, i) => {
+      types.add(p.type);
+      const g = S.gradePart(p, goodSim(p, r.d.source.n));
+      assert.equal(g.points, g.max, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الصحيحة`);
+      assert.equal(S.gradePart(p, badSim(p)).points, 0, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الخاطئة`);
+    });
+    for (const t of Object.keys(S.SIM_TYPES)) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
+    // التوالي والتوازي يُميَّزان بالتيار
+    const byN = Object.fromEntries(rows.map((r) => [r.d.source.n, r.d.parts[0]]));
+    assert.equal(S.gradePart(byN[45], { w: CIRC[46] }).points, 0, 'التوازي لا يُقبل في سؤال التوالي');
+    assert.equal(S.gradePart(byN[46], { w: CIRC[45] }).points, 0, 'التوالي لا يُقبل في سؤال التوازي');
+    assert.equal(S.gradePart(byN[47], { w: CIRC[46].concat([['B:0', 'S:0']]) }).points, 0, 'مفتاح لا يتحكم في المصباح 2 وحده');
+    assert.equal(S.gradePart(byN[15], { w: [['B:0', 'B:1'], ['B:0', 'L1:0'], ['L1:1', 'B:1']] }).points, 0, 'دائرة القصر لا تُقبل');
+  });
+  await step('المحاكاة من البداية للنهاية: المفتاح محجوب عن الطالب، والتصحيح على الخادم', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'طالب المحاكاة', school: 'مدرسة المحاكاة', section: '1' }] }));
+    const sims = db.prepare('SELECT id, data FROM questions WHERE journey=?').all('sci8').map((x) => ({ id: x.id, d: JSON.parse(x.data) })).filter((x) => x.d.source && x.d.source.bank === SIM_BANK && [48, 56].includes(x.d.source.n));
+    assert.equal(sims.length, 2);
+    const t = ok(await gr.post('/api/teacher/tests', { title: 'اختبار المحاكاة', journey: 'sci8', school: 'مدرسة المحاكاة', section: '1', durationMin: 10, passPercent: 60, maxAttempts: 1, qids: sims.map((x) => x.id) }));
+    const a = client(); ok(await a.login(r.created[0].username, r.created[0].password));
+    const id = ok(await a.post(`/api/tests/${t.id}/start`)).id;
+    ok(await a.post(`/api/attempts/${id}/battle`, { hero: 'girl', monster: 'scorpion' })); // اختبار المعلم مع شدّ الحبل
+    const att = ok(await a.get(`/api/attempts/${id}`));
+    assert.ok(att.questions.every((q) => q.parts.every((p) => p.a === undefined && p.tol === undefined)), 'لا مفاتيح عند الطالب');
+    const circ = att.questions.find((q) => q.parts[0].type === 'circuit');
+    assert.ok(circ && circ.parts[0].comps.length === 5, 'عناصر الدائرة تصل للطالب');
+    const items = att.questions.map((q) => { const d = sims.find((x) => x.id === q.id).d; return { qid: q.id, parts: Object.fromEntries(d.parts.map((p, i) => [i, goodSim(p, d.source.n)])) }; });
+    ok(await a.put(`/api/attempts/${id}/answers`, { items }));
+    const v = ok(await a.post(`/api/attempts/${id}/submit`));
+    assert.equal(v.status, 'graded'); assert.equal(v.result.percent, 100);
+    // إصلاح: بعد الفوز في اختبار معلم مع شدّ الحبل كانت الصفحة الرئيسية للطالب تتعطل
+    ok(await a.get('/api/me/journeys'), 'الرئيسية تعمل بعد الفوز في اختبار المعلم');
+    ok(await a.get(`/api/attempts/${id}`), 'صفحة النتيجة تعمل');
+    ok(await gr.del(`/api/teacher/tests/${t.id}`));
   });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });

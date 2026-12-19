@@ -124,6 +124,15 @@ const PART_TEMPLATES = {
   draw: { type: 'draw', q: '', model: '', pts: 2 },
   match: { type: 'match', q: '', opts: ['الخيار 1', 'الخيار 2'], rows: [{ l: 'العنصر 1', a: 0 }, { l: 'العنصر 2', a: 1 }], pts: 2 },
   grid: { type: 'grid', q: '', cols: ['العمود 1', 'العمود 2'], rows: ['الصف 1', 'الصف 2'], a: [[1, 0], [0, 1]], pts: 2 },
+  // ---- محاكاة تفاعلية (نمط eTIMSS) ----
+  clock: { type: 'clock', q: '', step: 5, a: '7:35', pts: 1 },
+  numline: { type: 'numline', q: '', min: 0, max: 1, major: 0.25, snap: 0.25, look: 'line', unit: '', hide: false, a: 0.75, pts: 1 },
+  point: { type: 'point', q: '', xmin: -5, xmax: 5, ymin: -5, ymax: 5, n: 1, names: ['B'], fixed: [{ x: 1, y: 1, l: 'A' }], line: false, a: { pts: [[2, 3]] }, pts: 1 },
+  order: { type: 'order', q: '', items: ['الثاني', 'الأول', 'الثالث'], ends: ['الأصغر', 'الأكبر'], dir: 'h', a: [1, 0, 2], pts: 1 },
+  classify: { type: 'classify', q: '', items: ['عنصر 1', 'عنصر 2', 'عنصر 3', 'عنصر 4'], bins: ['المجموعة أ', 'المجموعة ب'], a: [0, 1, 0, 1], pts: 2 },
+  bars: { type: 'bars', q: '', cats: ['أ', 'ب', 'ج'], max: 10, step: 1, ylabel: 'العدد', given: [5, null, null], a: [5, 3, 8], pts: 2 },
+  circuit: { type: 'circuit', q: '', comps: [{ id: 'B', kind: 'battery', V: 3, x: 15, y: 50, l: 'بطارية' }, { id: 'S', kind: 'switch', x: 50, y: 20, l: 'مفتاح' }, { id: 'L1', kind: 'bulb', R: 6, x: 80, y: 50, l: 'مصباح' }], meters: false, a: { conds: [{ sw: { S: 1 }, lit: ['L1'] }, { sw: { S: 0 }, dark: ['L1'] }] }, pts: 1 },
+  balance: { type: 'balance', q: '', object: '🍎', objMass: 150, showMass: false, tilt: true, weights: [{ m: 100, n: 1 }, { m: 50, n: 2 }, { m: 10, n: 5 }], unit: 'غ', a: 150, pts: 1 },
 };
 let bankFilter = { domain: '', cog: '', status: '', text: '' };
 

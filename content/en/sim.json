@@ -1,0 +1,697 @@
+{
+ "e1597be14e0d21": {
+  "stem": "<p>Move the clock hands to show the time <b>7:35</b>.</p>",
+  "explanation": "The hour hand is between 7 and 8, and the minute hand points to 7 (35 minutes = 7 × 5)."
+ },
+ "899e0e46d44f6d": {
+  "stem": "<p>Maryam started her homework at <b>4:20</b> and it took her <b>45 minutes</b>. Set the clock to the time she finished.</p>",
+  "explanation": "4:20 + 45 minutes = 5:05."
+ },
+ "e7f4835e2a7494": {
+  "stem": "<p>A train arrived at the station at <b>9:50</b> after a journey of <b>one and a half hours</b>. Set the clock to the time the train left.</p>",
+  "explanation": "9:50 − 1:30 = 8:20."
+ },
+ "6562163ec85116": {
+  "stem": "<p>Place the marker on the number line at the fraction <b>¾</b>.</p>",
+  "explanation": "The distance from 0 to 1 is split into 4 equal parts, and ¾ is at the third part."
+ },
+ "a37962ba0b94f1": {
+  "stem": "<p>Place the marker on the number line at <b>2.6</b>.</p>",
+  "explanation": "Between 2 and 3 there are ten parts of 0.1 each, so 2.6 is at the sixth part."
+ },
+ "a853a9b80e7497": {
+  "stem": "<p>On the number line from 0 to 1000, place the marker at <b>450</b>.</p>",
+  "explanation": "450 is halfway between 400 and 500."
+ },
+ "e5db49286bf443": {
+  "stem": "<p>Pour water into the measuring cylinder until it holds <b>350 mL</b>.</p>",
+  "explanation": "Each small mark is 50 mL; 350 mL is between 300 and 400.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "a931626dff50dc": {
+  "stem": "<p>Order the numbers from <b>smallest</b> to <b>largest</b>.</p>",
+  "explanation": "−¾ = −0.75 < −0.5 < 0.3 < ⅓ ≈ 0.333.",
+  "parts": {
+   "0": {
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "f5953c13e1f896": {
+  "stem": "<p>Order the fractions from <b>smallest</b> to <b>largest</b>.</p>",
+  "explanation": "⅛ < ¼ < ½ < ¾ (compare equivalent fractions with denominator 8).",
+  "parts": {
+   "0": {
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "3b2d0e530dc1c8": {
+  "stem": "<p>Sort the shapes: which have at least one <b>right angle</b>?</p>",
+  "explanation": "The square, rectangle and right-angled triangle have right angles.",
+  "parts": {
+   "0": {
+    "items": [
+     "Square",
+     "Rectangle",
+     "Equilateral triangle",
+     "Circle",
+     "Parallelogram (not a rectangle)",
+     "Right-angled triangle"
+    ],
+    "bins": [
+     "Has a right angle",
+     "Has no right angle"
+    ]
+   }
+  }
+ },
+ "6ffc3bf1332c35": {
+  "stem": "<p>Sort the numbers: which are <b>multiples of 3</b>?</p>",
+  "explanation": "12 = 3×4, 18 = 3×6, 27 = 3×9. 25, 31 and 40 are not divisible by 3.",
+  "parts": {
+   "0": {
+    "bins": [
+     "Multiple of 3",
+     "Not a multiple of 3"
+    ]
+   }
+  }
+ },
+ "4fd9b17cfc408a": {
+  "stem": "<p>A teacher asked his class about their favourite fruit: <b>apple 8, banana 5, orange 7, mango 4</b>. The apple bar is drawn. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to the number of students who chose that fruit.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Apple",
+     "Banana",
+     "Orange",
+     "Mango"
+    ],
+    "ylabel": "Number of students"
+   }
+  }
+ },
+ "489cde98e3e88a": {
+  "stem": "<p>The bag of rice has a mass of <b>650 g</b>. Put weights on the right pan until the scale balances.</p>",
+  "explanation": "For example: 500 + 100 + 50 = 650 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "dfe5ae2286a06e": {
+  "stem": "<p>On the grid, place the point at <b>(3, 4)</b>: 3 units to the right and 4 units up.</p>",
+  "explanation": "Move 3 units along the horizontal axis, then 4 units up."
+ },
+ "15904386c041ef": {
+  "stem": "<p>Connect wires between the battery and the bulb to make <b>the bulb light up</b>.</p>",
+  "explanation": "The bulb lights when the circuit is closed: one wire from the positive terminal to the bulb, and one from the bulb back to the negative terminal.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb"
+    ]
+   }
+  }
+ },
+ "17de3a3e0e34ba": {
+  "stem": "<p>Build a circuit in which the <b>switch</b> controls the bulb: the bulb lights when the switch is closed and goes off when it is open.</p>",
+  "explanation": "The switch is connected in series in the same loop as the bulb and the battery.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Switch",
+     "Bulb"
+    ]
+   }
+  }
+ },
+ "fad8ef3a714144": {
+  "stem": "<p>Use one battery to make <b>both bulbs light up together</b>.</p>",
+  "explanation": "They can be connected in series or in parallel; current must flow through each bulb.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "562daee2811430": {
+  "stem": "<p>Sort the objects: which <b>conduct</b> electricity and which are <b>insulators</b>?</p>",
+  "explanation": "Metals (iron, copper, aluminium) conduct; wood, plastic and rubber insulate.",
+  "parts": {
+   "0": {
+    "items": [
+     "Iron nail",
+     "Wooden spoon",
+     "Copper wire",
+     "Plastic ruler",
+     "Aluminium foil",
+     "Rubber eraser"
+    ],
+    "bins": [
+     "Conductor",
+     "Insulator"
+    ]
+   }
+  }
+ },
+ "cd46528725b45f": {
+  "stem": "<p>Sort the objects: which are <b>attracted to a magnet</b>?</p>",
+  "explanation": "Iron and steel are attracted. Copper, aluminium and wood are not.",
+  "parts": {
+   "0": {
+    "items": [
+     "Steel paper clip",
+     "Copper coin",
+     "Iron nail",
+     "Piece of wood",
+     "Aluminium can",
+     "Steel sewing needle"
+    ],
+    "bins": [
+     "Attracted to a magnet",
+     "Not attracted"
+    ]
+   }
+  }
+ },
+ "91edbd3ef40627": {
+  "stem": "<p>Sort these into <b>living</b> and <b>non-living</b>.</p>",
+  "explanation": "Living things grow, feed and reproduce: the palm tree, the mushroom and the camel.",
+  "parts": {
+   "0": {
+    "items": [
+     "Palm tree",
+     "Rock",
+     "Mushroom",
+     "Water",
+     "Camel",
+     "Cloud"
+    ],
+    "bins": [
+     "Living",
+     "Non-living"
+    ]
+   }
+  }
+ },
+ "fa369f1ef728d0": {
+  "stem": "<p>Sort the animals into their groups.</p>",
+  "explanation": "The camel and whale are mammals, the falcon and ostrich are birds, the turtle and lizard are reptiles.",
+  "parts": {
+   "0": {
+    "items": [
+     "Camel",
+     "Falcon",
+     "Turtle",
+     "Whale",
+     "Ostrich",
+     "Lizard"
+    ],
+    "bins": [
+     "Mammals",
+     "Birds",
+     "Reptiles"
+    ]
+   }
+  }
+ },
+ "8518a30c3097b8": {
+  "stem": "<p>Sort the materials by their state at room temperature.</p>",
+  "explanation": "The ice cube and stone are solids, milk and juice are liquids, water vapour and air are gases.",
+  "parts": {
+   "0": {
+    "items": [
+     "Ice cube (in the freezer)",
+     "Milk",
+     "Water vapour",
+     "Stone",
+     "Juice",
+     "Air"
+    ],
+    "bins": [
+     "Solid",
+     "Liquid",
+     "Gas"
+    ]
+   }
+  }
+ },
+ "0251ecb26e1637": {
+  "stem": "<p>Order the stages of the butterfly life cycle from the <b>start</b>.</p>",
+  "explanation": "Egg → caterpillar → pupa → butterfly.",
+  "parts": {
+   "0": {
+    "items": [
+     "Caterpillar",
+     "Butterfly",
+     "Egg",
+     "Pupa"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "51498cd79e3e72": {
+  "stem": "<p>Order the growth stages of a flowering plant from the <b>start</b>.</p>",
+  "explanation": "Seed → seedling → flowering plant → fruit with seeds.",
+  "parts": {
+   "0": {
+    "items": [
+     "Flowering plant",
+     "Seed",
+     "Fruit with seeds",
+     "Seedling"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "23dc69204d78ff": {
+  "stem": "<p>Set the thermometer to read <b>35 °C</b>.</p>",
+  "explanation": "Each small mark is 5 degrees; 35 is halfway between 30 and 40.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "49ba77b4bafc9f": {
+  "stem": "<p>In the morning the temperature was <b>18 °C</b>, then it rose by <b>9 degrees</b> at noon. Set the thermometer to the noon temperature.</p>",
+  "explanation": "18 + 9 = 27 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "e039d701869088": {
+  "stem": "<p>A student measured a plant every week: <b>week 1: 2 cm, week 2: 5 cm, week 3: 9 cm, week 4: 12 cm</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to the plant height in that week.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Week 1",
+     "Week 2",
+     "Week 3",
+     "Week 4"
+    ],
+    "ylabel": "Height (cm)"
+   }
+  }
+ },
+ "f9b621eee55f54": {
+  "stem": "<p>Order the objects from <b>smallest</b> to <b>largest</b> in size.</p>",
+  "explanation": "The Moon is smaller than the Earth, and the Sun is much larger than both.",
+  "parts": {
+   "0": {
+    "items": [
+     "Earth",
+     "Sun",
+     "Moon"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "e06a534c2bf809": {
+  "stem": "<p>Put weights on the right pan until the scale balances, to find the <b>mass of the apple</b>.</p>",
+  "explanation": "The scale balances when the weights add up to 150 g, which is the mass of the apple.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   },
+   "1": {
+    "q": "Mass of the apple =",
+    "unit": "g"
+   }
+  }
+ },
+ "8725442a89dfa8": {
+  "stem": "<p>Place the marker on the number line at <b>−2.5</b>.</p>",
+  "explanation": "−2.5 is halfway between −3 and −2."
+ },
+ "6605cb1855d6b8": {
+  "stem": "<p>Place the marker on the number line at <b>⅝</b>.</p>",
+  "explanation": "The distance from 0 to 1 is split into 8 parts; ⅝ is at the fifth part (0.625)."
+ },
+ "83e66e80036277": {
+  "stem": "<p>Place the marker on the number line at the value of <span class=\"m\">3 − 7</span>.</p>",
+  "explanation": "3 − 7 = −4."
+ },
+ "490228a0d6cf8c": {
+  "stem": "<p>Plot the points <b>A(−3, 2)</b> and <b>B(4, −1)</b> on the coordinate plane.</p>",
+  "explanation": "A: 3 units left, then 2 up. B: 4 units right, then 1 down."
+ },
+ "f36f829640bab8": {
+  "stem": "<p>Point <b>A(1, 1)</b> is drawn. Place point <b>B</b> so that the <b>slope of line AB is 2</b>.</p>",
+  "explanation": "Slope = change in y ÷ change in x. For example B(2, 3), B(3, 5) or B(0, −1)."
+ },
+ "38311fde69b783": {
+  "stem": "<p>Place two different points that lie on the line <span class=\"m\">y = 2x − 1</span>.</p>",
+  "explanation": "Substitute x: when x = 0, y = −1; when x = 2, y = 3."
+ },
+ "42a812a676f7db": {
+  "stem": "<p>Point <b>P(3, 2)</b> is drawn. Place its image <b>P′</b> after a reflection in the <b>y-axis</b>.</p>",
+  "explanation": "Reflection in the y-axis changes the sign of x: P′(−3, 2)."
+ },
+ "c5bb3801c1f4e3": {
+  "stem": "<p>Translate point <b>Q(−2, −1)</b> by <b>4 units right</b> and <b>3 units up</b>, and place its image.</p>",
+  "explanation": "(−2 + 4, −1 + 3) = (2, 2)."
+ },
+ "792ac8b7cc06d3": {
+  "stem": "<p>If <span class=\"m\">x = 3</span>, order the expressions by value from <b>smallest</b> to <b>largest</b>.</p>",
+  "explanation": "5x − 11 = 4, 2x + 1 = 7, 20 − 4x = 8, x² = 9.",
+  "parts": {
+   "0": {
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "a67b5c6830a3e9": {
+  "stem": "<p>Sort the equations: which have the solution <span class=\"m\">x = 4</span>?</p>",
+  "explanation": "Substitute x = 4: 3x = 12 ✓, x + 7 = 11 ✓, 2x − 1 = 7 (not 9), x/2 = 2 ✓, 5x = 20 (not 25), 10 − x = 6 ✓.",
+  "parts": {
+   "0": {
+    "bins": [
+     "Solution is x = 4",
+     "Solution is not 4"
+    ]
+   }
+  }
+ },
+ "c612dba3f7ad74": {
+  "stem": "<p>Sort the angles by type.</p>",
+  "explanation": "Acute is less than 90°, right is 90°, obtuse is between 90° and 180°.",
+  "parts": {
+   "0": {
+    "bins": [
+     "Acute",
+     "Right",
+     "Obtuse"
+    ]
+   }
+  }
+ },
+ "e97816d8060050": {
+  "stem": "<p>30 students were asked how they travel to school: <b>car 12, bus 9, walking 6, bicycle 3</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to the number of students. Total 12 + 9 + 6 + 3 = 30.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Car",
+     "Bus",
+     "Walking",
+     "Bicycle"
+    ],
+    "ylabel": "Number of students"
+   }
+  }
+ },
+ "2cc916abde7270": {
+  "stem": "<p>A shop sold <b>160 bottles of water</b> in four days: 25 on Sunday, 40 on Monday, 35 on Tuesday and the rest on Wednesday. Show the sales as a bar graph.</p>",
+  "explanation": "Wednesday sales = 160 − (25 + 40 + 35) = 60.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Sunday",
+     "Monday",
+     "Tuesday",
+     "Wednesday"
+    ],
+    "ylabel": "Number of bottles"
+   }
+  }
+ },
+ "87b10cddcc7054": {
+  "stem": "<p>The left pan holds <b>3 tins of equal mass</b>. Put weights on the right pan until the scale balances, then find the mass of <b>one tin</b>.</p>",
+  "explanation": "The scale balances at 360 g, so 3x = 360 and x = 120 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   },
+   "1": {
+    "q": "Mass of one tin =",
+    "unit": "g"
+   }
+  }
+ },
+ "ecd0cf7b72bf00": {
+  "stem": "<p>Connect the two bulbs <b>in series</b> with the battery so that both light up.</p>",
+  "explanation": "In series the same current flows through both bulbs in a single path, so the battery current is 0.25 A (less than in parallel).",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "6d226647a41bca": {
+  "stem": "<p>Connect the two bulbs <b>in parallel</b> with the battery so that both light up.</p>",
+  "explanation": "In parallel each bulb has its own path, so each lights fully and the total battery current is 1 A.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "2919d554ccabaa": {
+  "stem": "<p>Design a circuit in which <b>bulb 1 is always on</b> and <b>the switch controls bulb 2 only</b>.</p>",
+  "explanation": "Connect the bulbs in parallel and put the switch in the branch of bulb 2 only.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Switch",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "45f8158bcc8f21": {
+  "stem": "<p>You have a 3V battery, an ammeter and three resistors. Design a circuit in which the <b>ammeter reads 1.5 A</b>.</p>",
+  "explanation": "Ohm's law: R = V ÷ I = 3 ÷ 1.5 = 2 Ω. Connect the 2 Ω resistor in series with the ammeter.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "R1",
+     "R2",
+     "R3"
+    ]
+   }
+  }
+ },
+ "e06d3dab10c1a4": {
+  "stem": "<p>Sort the substances into <b>element</b>, <b>compound</b> and <b>mixture</b>.</p>",
+  "explanation": "Oxygen and iron are elements, water and table salt are compounds, air and sea water are mixtures.",
+  "parts": {
+   "0": {
+    "items": [
+     "Oxygen",
+     "Water",
+     "Air",
+     "Iron",
+     "Table salt",
+     "Sea water"
+    ],
+    "bins": [
+     "Element",
+     "Compound",
+     "Mixture"
+    ]
+   }
+  }
+ },
+ "5945272a7393f3": {
+  "stem": "<p>Sort the changes into <b>physical</b> and <b>chemical</b>.</p>",
+  "explanation": "A chemical change makes a new substance: rusting, burning and cooking an egg. Melting, tearing and evaporation are physical.",
+  "parts": {
+   "0": {
+    "items": [
+     "Ice melting",
+     "Iron rusting",
+     "Wood burning",
+     "Tearing paper",
+     "Cooking an egg",
+     "Water evaporating"
+    ],
+    "bins": [
+     "Physical change",
+     "Chemical change"
+    ]
+   }
+  }
+ },
+ "38f97441486252": {
+  "stem": "<p>Sort the energy sources into <b>renewable</b> and <b>non-renewable</b>.</p>",
+  "explanation": "Solar, wind and hydro are renewable. Oil, coal and natural gas are non-renewable fossil fuels.",
+  "parts": {
+   "0": {
+    "items": [
+     "Sun",
+     "Oil",
+     "Wind",
+     "Coal",
+     "Natural gas",
+     "Running water"
+    ],
+    "bins": [
+     "Renewable",
+     "Non-renewable"
+    ]
+   }
+  }
+ },
+ "3262f78822ca6b": {
+  "stem": "<p>Order the organisms to make a <b>food chain</b> starting with the producer.</p>",
+  "explanation": "Grass → grasshopper → frog → snake → hawk.",
+  "parts": {
+   "0": {
+    "items": [
+     "Frog",
+     "Grass",
+     "Hawk",
+     "Grasshopper",
+     "Snake"
+    ],
+    "ends": [
+     "Producer",
+     "Top consumer"
+    ]
+   }
+  }
+ },
+ "76c5b1a5b283f7": {
+  "stem": "<p>Order the levels of organisation from <b>simplest</b> to <b>most complex</b>.</p>",
+  "explanation": "Cell → tissue → organ → organ system → organism.",
+  "parts": {
+   "0": {
+    "items": [
+     "Organ",
+     "Cell",
+     "Organism",
+     "Tissue",
+     "Organ system"
+    ],
+    "ends": [
+     "Simplest",
+     "Most complex"
+    ]
+   }
+  }
+ },
+ "7c4e6ee4f923b9": {
+  "stem": "<p>Order the layers of the Earth from the <b>surface</b> to the <b>centre</b>.</p>",
+  "explanation": "Crust → mantle → outer core → inner core.",
+  "parts": {
+   "0": {
+    "items": [
+     "Inner core",
+     "Crust",
+     "Outer core",
+     "Mantle"
+    ],
+    "ends": [
+     "Surface",
+     "Centre"
+    ]
+   }
+  }
+ },
+ "934708c3f6abd5": {
+  "stem": "<p>A measuring cylinder holds <b>40 mL</b> of water. A stone with a volume of <b>15 cm³</b> is dropped in. Set the new water level.</p>",
+  "explanation": "The stone displaces its own volume of water: 40 + 15 = 55 mL (1 cm³ = 1 mL).",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "82a5dc67ecf8fd": {
+  "stem": "<p>Water at <b>20 °C</b> was heated, and its temperature rose by <b>3 °C every minute</b> for <b>6 minutes</b>. Set the thermometer to the final temperature.</p>",
+  "explanation": "20 + 3 × 6 = 38 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "c811a6e87f5efe": {
+  "stem": "<p>A student measured his pulse per minute: <b>at rest 70, after walking 95, after running 140</b>. Complete the bar graph.</p>",
+  "explanation": "Pulse rate rises with activity because the muscles need more oxygen.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Rest",
+     "Walking",
+     "Running"
+    ],
+    "ylabel": "Beats per minute"
+   }
+  }
+ },
+ "5537afb716a882": {
+  "stem": "<p>A toy car moves at a constant speed of <b>2 m/s</b> from the start. Place two points on the distance–time graph.</p>",
+  "explanation": "Distance = speed × time = 2 × time, e.g. (2, 4) and (5, 10).",
+  "parts": {
+   "0": {
+    "xlabel": "Time (s)",
+    "ylabel": "Distance (m)"
+   }
+  }
+ },
+ "200ab6e9b074eb": {
+  "stem": "<p>Put weights on the right pan until the scale balances, to find the <b>mass of the stone</b>.</p>",
+  "explanation": "The scale balances at 235 g: 100 + 100 + 20 + 10 + 5.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   },
+   "1": {
+    "q": "Mass of the stone =",
+    "unit": "g"
+   }
+  }
+ }
+}

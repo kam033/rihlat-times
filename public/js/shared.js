@@ -167,6 +167,8 @@
   const PTYPES = {
     choice: 'اختيار من متعدد', multi: 'اختيار أكثر من إجابة', num: 'إجابة عددية', nums: 'عدة إجابات عددية',
     short: 'إجابة قصيرة', open: 'إجابة مفتوحة', draw: 'رسم على السبورة', match: 'توصيل وتصنيف', grid: 'جدول اختيارات',
+    clock: 'محاكاة: ساعة', numline: 'محاكاة: خط أعداد أو تدريج', point: 'محاكاة: المستوى الإحداثي', order: 'محاكاة: ترتيب بالسحب',
+    classify: 'محاكاة: تصنيف بالسحب', bars: 'محاكاة: تمثيل بالأعمدة', circuit: 'محاكاة: دائرة كهربائية', balance: 'محاكاة: ميزان',
   };
   const MANUAL_TYPES = { open: 1, draw: 1 };
 
@@ -310,7 +312,7 @@
       }
       case 'open': return !hasVal(v) ? zero : confidentOpen(p, v) ? { points: max, max, auto: true, kw: true } : { pending: true, max };
       case 'draw': return ctx && ctx.boardHasContent ? { pending: true, max } : zero;
-      default: return { pending: true, max };
+      default: return SIM_TYPES[p.type] ? gradeSim(p, v, max) : { pending: true, max };
     }
   }
   /** يتحقق من رابط فيديو (يوتيوب أو Google Drive) ويعيد رابط التضمين الآمن، أو null */
@@ -322,6 +324,128 @@
     if (m) { const id = m[1] || m[2]; return { provider: 'drive', id, embed: `https://drive.google.com/file/d/${id}/preview`, thumb: null }; }
     return null;
   }
+  // ======================= أسئلة المحاكاة التفاعلية (نمط eTIMSS) =======================
+  // التصحيح هنا يعمل في الخادم والمتصفح معًا؛ المفتاح دائمًا في p.a ويُحذف قبل إرساله للطالب.
+  const SIM_TYPES = { clock: 1, numline: 1, point: 1, order: 1, classify: 1, bars: 1, circuit: 1, balance: 1 };
+  const near = (x, y, e) => Math.abs(+x - +y) <= (e || 1e-6);
+  /** "7:35" → {h:7, m:35} */
+  function parseClock(s) { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? { h: +m[1] % 12, m: +m[2] % 60 } : null; }
+
+  /**
+   * محاكي الدوائر الكهربائية (تحليل العُقد): البطارية مصدر جهد بمقاومة داخلية صغيرة، والمصباح والمقاومة
+   * مقاومات، والأميتر مقاومة شبه صفرية، والمفتاح المغلق سلك. يعيد التيار في كل عنصر وحالة المصابيح.
+   * comps: [{id, kind:'battery'|'bulb'|'resistor'|'switch'|'ammeter', V, R}]
+   * v: { w: [['B:0','L1:1'], ...], s: { S1: 1 } }  (الطرف 0 للبطارية هو الموجب)
+   */
+  function simulateCircuit(comps, v, swOverride) {
+    const par = {};
+    const find = (x) => { while (par[x] !== undefined && par[x] !== x) x = par[x] = par[par[x]] !== undefined ? par[par[x]] : par[x]; return x; };
+    const uni = (a, b) => { if (par[a] === undefined) par[a] = a; if (par[b] === undefined) par[b] = b; const ra = find(a), rb = find(b); if (ra !== rb) par[ra] = rb; };
+    const ids = new Set(comps.map((c) => c.id));
+    for (const c of comps) { par[c.id + ':0'] = c.id + ':0'; par[c.id + ':1'] = c.id + ':1'; }
+    const wires = (v && Array.isArray(v.w) ? v.w : []).slice(0, 60);
+    for (const w of wires) {
+      if (!Array.isArray(w) || w.length !== 2) continue;
+      const [a, b] = w.map(String);
+      if (!/^[\w-]+:[01]$/.test(a) || !/^[\w-]+:[01]$/.test(b) || !ids.has(a.split(':')[0]) || !ids.has(b.split(':')[0])) continue;
+      uni(a, b);
+    }
+    const sw = { ...((v && v.s) || {}), ...(swOverride || {}) };
+    for (const c of comps) if (c.kind === 'switch' && +sw[c.id] === 1) uni(c.id + ':0', c.id + ':1');
+    const nodeOf = {}; let N = 0;
+    for (const c of comps) for (const t of [0, 1]) { const r = find(c.id + ':' + t); if (nodeOf[r] === undefined) nodeOf[r] = N++; }
+    const n = (c, t) => nodeOf[find(c.id + ':' + t)];
+    const G = Array.from({ length: N }, () => new Array(N).fill(0)), I = new Array(N).fill(0);
+    const R_INT = 0.01, R_AMM = 0.001;
+    const stamp = (a, b, g) => { if (a === b) return; G[a][a] += g; G[b][b] += g; G[a][b] -= g; G[b][a] -= g; };
+    for (let i = 0; i < N; i++) G[i][i] += 1e-9; // تسرّب صغير جدًا يمنع العقد المعزولة من تعطيل الحل
+    for (const c of comps) {
+      const a = n(c, 0), b = n(c, 1);
+      if (c.kind === 'bulb' || c.kind === 'resistor') stamp(a, b, 1 / Math.max(+c.R || 1, 1e-3));
+      else if (c.kind === 'ammeter') stamp(a, b, 1 / R_AMM);
+      else if (c.kind === 'battery') { const g = 1 / R_INT; stamp(a, b, g); if (a !== b) { I[a] += (+c.V || 0) * g; I[b] -= (+c.V || 0) * g; } }
+    }
+    // حذف غاوس مع اختيار المحور
+    const M = G.map((row, i) => [...row, I[i]]);
+    for (let col = 0; col < N; col++) {
+      let piv = col; for (let r = col + 1; r < N; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      [M[col], M[piv]] = [M[piv], M[col]];
+      const d = M[col][col] || 1e-18;
+      for (let r = 0; r < N; r++) { if (r === col) continue; const f = M[r][col] / d; if (f) for (let k = col; k <= N; k++) M[r][k] -= f * M[col][k]; }
+    }
+    const Vn = M.map((row, i) => row[N] / (row[i] || 1e-18));
+    const out = { I: {}, lit: {}, bright: {}, short: false };
+    for (const c of comps) {
+      const a = n(c, 0), b = n(c, 1), dv = Vn[a] - Vn[b];
+      let cur = 0;
+      if (c.kind === 'bulb' || c.kind === 'resistor') cur = a === b ? 0 : dv / Math.max(+c.R || 1, 1e-3);
+      else if (c.kind === 'ammeter') cur = a === b ? 0 : dv / R_AMM;
+      else if (c.kind === 'battery') { cur = a === b ? (+c.V || 0) / R_INT : ((+c.V || 0) - dv) / R_INT; if (Math.abs(cur) * R_INT > 0.5 * (+c.V || 0)) out.short = true; }
+      out.I[c.id] = Math.round(cur * 1e4) / 1e4;
+      if (c.kind === 'bulb') { const P = cur * cur * (+c.R || 1), Pn = Math.pow(+c.Vn || 3, 2) / (+c.R || 1); out.lit[c.id] = Math.abs(cur) >= 0.05; out.bright[c.id] = Math.max(0, Math.min(1, P / (Pn || 1))); }
+    }
+    if (out.short) for (const c of comps) if (c.kind === 'bulb') { out.lit[c.id] = false; out.bright[c.id] = 0; }
+    return out;
+  }
+  /** يتحقق من شروط هدف الدائرة: كل شرط يمكن أن يفرض حالة مفتاح، ويطلب مصابيح مضاءة/مطفأة أو تيارًا محددًا */
+  function circuitGoalMet(p, v) {
+    const conds = (p.a && Array.isArray(p.a.conds)) ? p.a.conds : [];
+    if (!conds.length || !v || !Array.isArray(v.w) || !v.w.length) return false;
+    return conds.every((c) => {
+      const r = simulateCircuit(p.comps || [], v, c.sw);
+      if (r.short && !c.allowShort) return false;
+      if ((c.lit || []).some((id) => !r.lit[id])) return false;
+      if ((c.dark || []).some((id) => r.lit[id])) return false;
+      if (c.i) for (const [id, [val, tol]] of Object.entries(c.i)) if (!near(Math.abs(r.I[id] || 0), val, tol || 0.05)) return false;
+      return true;
+    });
+  }
+  function gradeSim(p, v, max) {
+    const full = { points: max, max, auto: true }, zero = { points: 0, max, auto: true };
+    const a = p.a;
+    switch (p.type) {
+      case 'clock': { const x = parseClock(v); return x && (Array.isArray(a) ? a : [a]).some((k) => { const y = parseClock(k); return y && y.h === x.h && y.m === x.m; }) ? full : zero; }
+      case 'numline': {
+        if (v === null || v === undefined || v === '' || !isFinite(+v)) return zero;
+        const e = Math.max(+p.tol || 0, (+p.snap || 0) * 0.01, 1e-9);
+        return (Array.isArray(a) ? a : [a]).some((k) => near(v, k, e)) ? full : zero;
+      }
+      case 'point': {
+        const n = Math.max(1, +p.n || 1);
+        if (!Array.isArray(v) || v.length !== n || !v.every((q) => Array.isArray(q) && isFinite(+q[0]) && isFinite(+q[1]))) return zero;
+        const ps = v.map((q) => [+q[0], +q[1]]);
+        const distinct = ps.every((q, i) => ps.every((r, j) => i === j || !(near(q[0], r[0]) && near(q[1], r[1]))));
+        if (!distinct || !a) return zero;
+        if (a.pts) { const k = a.pts.map((q) => [+q[0], +q[1]]); return k.length === ps.length && k.every((q) => ps.some((r) => near(q[0], r[0]) && near(q[1], r[1]))) ? full : zero; }
+        if (a.slope !== undefined) { const F = (p.fixed || [])[+a.through || 0]; if (!F) return zero; return ps.every((q) => !near(q[0], F.x) && near((q[1] - F.y) / (q[0] - F.x), a.slope, 1e-6)) ? full : zero; }
+        if (a.m !== undefined) return ps.every((q) => near(q[1], a.m * q[0] + (+a.b || 0), 1e-6)) ? full : zero;
+        return zero;
+      }
+      case 'order': return Array.isArray(v) && Array.isArray(a) && v.length === a.length && a.every((x, i) => +v[i] === +x) ? full : zero;
+      case 'classify': {
+        if (!Array.isArray(v) || !Array.isArray(a) || !a.length) return zero;
+        const good = a.filter((x, i) => v[i] !== null && v[i] !== undefined && +v[i] === +x).length;
+        return { points: round2(max * good / a.length), max, auto: true };
+      }
+      case 'bars': {
+        if (!Array.isArray(v) || !Array.isArray(a)) return zero;
+        const idx = a.map((x, i) => i).filter((i) => !(p.given && p.given[i] !== null && p.given[i] !== undefined));
+        if (!idx.length) return zero;
+        const good = idx.filter((i) => v[i] !== null && v[i] !== undefined && near(v[i], a[i], Math.max(+p.tol || 0, 1e-9))).length;
+        return { points: round2(max * good / idx.length), max, auto: true };
+      }
+      case 'circuit': return circuitGoalMet(p, v) ? full : zero;
+      case 'balance': {
+        if (!Array.isArray(v)) return zero;
+        const ws = p.weights || [];
+        if (v.some((c, i) => !(+c >= 0) || +c > (+((ws[i] || {}).n) || 0))) return zero;
+        const sum = ws.reduce((s, w, i) => s + (+w.m || 0) * (+v[i] || 0), 0);
+        return sum > 0 && (Array.isArray(a) ? a : [a]).some((k) => near(sum, k, Math.max(+p.tol || 0, 1e-9))) ? full : zero;
+      }
+    }
+    return zero;
+  }
+
   const questionPoints = (q) => (q.parts || []).reduce((s, p) => s + (+p.pts || 1), 0);
 
   return {
@@ -329,5 +453,6 @@
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
     JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
+    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock,
   };
 });

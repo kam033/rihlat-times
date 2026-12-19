@@ -1162,3 +1162,114 @@ body.lang-en .lp-title, body.lang-en .lp-brand b { font-family: system-ui, 'Sego
 .ncompose .seg button { justify-content: center; }
 .ncompose .seg button + button { border-inline-start: 1px solid #e9dcb8; }
 @media (max-width: 480px) { .ncompose .seg[data-r=kind] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ncompose .seg[data-r=kind] button:nth-child(3) { border-inline-start: 0; } .ncompose .seg[data-r=kind] button:nth-child(n+3) { border-top: 1px solid #e9dcb8; } }
+
+/* ===== أسئلة المحاكاة التفاعلية ===== */
+.sim { --simink: #1f2937; --simacc: #0e5a7a; --simok: #15803d; background: linear-gradient(180deg, #fffdf8, #fbf6ea); border: 1px solid #eadfc6; border-radius: 16px; padding: 12px; margin-top: 6px; }
+.sim svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sim text { font-family: var(--font-body, system-ui); }
+.simctl { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.simctl output { min-width: 70px; text-align: center; font-weight: 800; color: var(--simacc); font-variant-numeric: tabular-nums; }
+.simhint { margin: 6px 0 0; text-align: center; font-size: .84rem; color: var(--muted, #6b6b6b); }
+.okey { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #eaf7ee; border: 1px solid #b7e1c4; }
+.sim .grab { cursor: grab; } .sim .grab:active { cursor: grabbing; }
+/* الساعة */
+.clockwrap { max-width: 260px; margin: 0 auto; }
+.cface { fill: #fff; stroke: #7a1712; stroke-width: 6; filter: drop-shadow(0 4px 8px rgba(60, 30, 10, .15)); }
+.ctick { stroke: #9ca3af; stroke-width: 1.5; } .ctick.major { stroke: #374151; stroke-width: 3; }
+.cnum { font-size: 20px; font-weight: 800; text-anchor: middle; fill: #1f2937; }
+.chour { stroke: #1f2937; stroke-width: 8; stroke-linecap: round; } .cmin { stroke: #b5121b; stroke-width: 5; stroke-linecap: round; }
+.chour.grab, .cmin.grab { stroke-width: 12; } .cmin.grab { stroke-width: 8; }
+.cghost .chour, .cghost .cmin { stroke: #22c55e; opacity: .55; }
+.cpin { fill: #1f2937; }
+.clockread { font-size: 1.4rem; }
+/* خط الأعداد والتدريج */
+.nlwrap { max-width: 640px; margin: 0 auto; } .sim-numline.vert .nlwrap { max-width: 240px; }
+.nlaxis { stroke: #374151; stroke-width: 3; marker-end: none; }
+.nlsvg .tk { stroke: #6b7280; stroke-width: 1.5; } .nlsvg .tk.major { stroke: #1f2937; stroke-width: 2.5; }
+.nlsvg .tl { font-size: 15px; text-anchor: middle; fill: #1f2937; font-weight: 700; } .vert .nlsvg .tl { text-anchor: start; } .nlsvg .tl.unit { font-weight: 800; fill: var(--simacc); }
+.nlmark .tri { fill: #b5121b; } .nlmark .stem { stroke: #b5121b; stroke-width: 3; } polygon.nlmark { fill: #b5121b; }
+.nlghost { fill: rgba(34, 197, 94, .35); stroke: #15803d; stroke-width: 3; } line.nlghost { stroke-dasharray: 6 4; }
+.nlsvg:focus-visible { outline: 3px solid var(--gold, #b8862b); border-radius: 8px; }
+.rulerbg { fill: #fde68a; stroke: #b8862b; stroke-width: 2; } .rulerbody { stroke: transparent; }
+.cyl { fill: rgba(224, 242, 254, .7); stroke: #64748b; stroke-width: 3; } .liquid { fill: rgba(56, 189, 248, .75); }
+.tube { fill: #fff; stroke: #94a3b8; stroke-width: 3; } .bulbT { fill: #dc2626; } .mercury { fill: #dc2626; }
+/* المستوى الإحداثي */
+.ptwrap { max-width: 520px; margin: 0 auto; }
+.ptsvg .gl { stroke: #e5dcc7; stroke-width: 1; } .ptsvg .ax { stroke: #374151; stroke-width: 2.2; }
+.ptsvg .al { font-size: 12px; text-anchor: middle; fill: #4b5563; } .ptsvg .al.end, .brsvg .al.end { text-anchor: end; }
+.ptfix { fill: #1f2937; } .ptl { font-size: 14px; font-weight: 800; fill: #1f2937; } .ptl.user { fill: #b5121b; }
+.ptdot { fill: #b5121b; stroke: #fff; stroke-width: 2; } .pthit { fill: transparent; cursor: grab; }
+.ptghost { fill: rgba(34, 197, 94, .3); stroke: #15803d; stroke-width: 2.5; }
+.ptline { stroke: #0e5a7a; stroke-width: 2.5; }
+.ptsvg { cursor: crosshair; }
+/* الترتيب */
+.sim-order { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sim-order.vert { flex-direction: column; }
+.oend { font-weight: 800; color: var(--simacc); background: var(--sea-soft, #e2f0f5); padding: 4px 10px; border-radius: 999px; font-size: .85rem; }
+.olist { list-style: none; display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; justify-content: center; }
+.vert .olist { flex-direction: column; width: 100%; max-width: 460px; }
+.ocard { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #e3cf9e; border-radius: 12px; padding: 8px 10px; min-height: 48px; cursor: grab; touch-action: none; box-shadow: 0 3px 8px rgba(60, 30, 10, .06); transition: transform .12s, box-shadow .12s; }
+.ocard:focus-visible { outline: 3px solid var(--gold, #b8862b); }
+.ocard.dragging { cursor: grabbing; transform: scale(1.05); box-shadow: 0 12px 24px rgba(60, 30, 10, .2); z-index: 2; border-color: var(--simacc); }
+.onum { width: 24px; height: 24px; border-radius: 50%; background: var(--simacc); color: #fff; font-size: .8rem; font-weight: 800; display: grid; place-items: center; flex: none; }
+.otx { font-weight: 700; } .otx .m, .otx { direction: ltr; unicode-bidi: isolate; }
+.oarrows { display: flex; gap: 2px; } .oarrows button { border: 1px solid #e3cf9e; background: #fffaf0; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: .75rem; }
+.oarrows button:disabled { opacity: .3; cursor: default; }
+.ocard.ok { border-color: #22c55e; background: #effaf2; } .ocard.bad { border-color: #ef4444; background: #fef2f2; }
+.olist.ok .ocard { border-color: #22c55e; cursor: default; }
+/* التصنيف */
+.ctray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 56px; padding: 10px; border: 2px dashed #d9c38f; border-radius: 14px; background: #fff; }
+.ctray.empty { min-height: 36px; opacity: .6; }
+.ctray.empty::after { content: '✓'; color: var(--simok); font-weight: 800; }
+.cbins { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+.cbin { border: 2px solid #c9b07a; border-radius: 14px; background: #fffaf0; min-height: 120px; display: flex; flex-direction: column; transition: background .15s, border-color .15s; }
+.cbin-h { background: var(--maroon, #7a1712); color: #fff; font-weight: 800; text-align: center; padding: 6px 8px; border-radius: 11px 11px 0 0; }
+.cbin-b { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; align-content: flex-start; flex: 1; cursor: pointer; }
+.cbin.over, .ctray.over { background: #e0f2fe; border-color: var(--simacc); }
+.ccard { border: 2px solid #e3cf9e; background: #fff; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: grab; touch-action: none; min-height: 44px; display: inline-flex; flex-direction: column; align-items: center; }
+.ccard.sel { border-color: var(--simacc); box-shadow: 0 0 0 3px rgba(14, 90, 122, .25); background: #e0f2fe; }
+.ccard.lifting { opacity: .35; } .ccard.ok { border-color: #22c55e; background: #effaf2; } .ccard.bad { border-color: #ef4444; background: #fef2f2; }
+.ccard .cfix { color: var(--simok); font-size: .75rem; }
+.ccard.cghost { position: fixed; z-index: 3000; pointer-events: none; transform: translate(-50%, -50%) rotate(-3deg); box-shadow: 0 14px 28px rgba(0, 0, 0, .25); }
+/* الأعمدة */
+.brwrap { max-width: 720px; margin: 0 auto; }
+.brsvg .bgl { stroke: #eee3cb; } .brsvg .bgl.major { stroke: #ddcfae; } .brsvg .ax { stroke: #374151; stroke-width: 2.2; }
+.brsvg .al { font-size: 13px; text-anchor: middle; fill: #374151; font-weight: 700; }
+.bbar { fill: #0e7490; } .bcol.locked .bbar { fill: #9ca3af; } .bhandle { fill: #b5121b; cursor: ns-resize; } .bcol.locked .bhandle { display: none; }
+.bhit { fill: transparent; cursor: ns-resize; } .bcol.locked .bhit { cursor: default; }
+.bval { font-size: 13px; font-weight: 800; text-anchor: middle; fill: #1f2937; }
+.bghost { fill: none; stroke: #16a34a; stroke-width: 3; stroke-dasharray: 6 4; }
+.bcol:focus-visible .bbar { stroke: var(--gold, #b8862b); stroke-width: 3; }
+/* الدائرة الكهربائية */
+.ccwrap { max-width: 720px; margin: 0 auto; }
+.ccboard { fill: #f1f5f0; stroke: #cbd5c0; stroke-width: 2; }
+.cclead { stroke: #475569; stroke-width: 4; stroke-linecap: round; }
+.bat { fill: #1f2937; stroke: #111; } .bat.hot { fill: #b91c1c; animation: hot .6s ease-in-out infinite alternate; } .batcap { fill: #9ca3af; }
+@keyframes hot { to { fill: #f97316; } }
+.batsign { fill: #fff; font-size: 16px; font-weight: 800; text-anchor: middle; } .batv { fill: #fde68a; font-size: 12px; font-weight: 800; text-anchor: middle; }
+.glow { fill: #fde047; filter: blur(6px); transition: opacity .25s; } .glass { fill: rgba(255, 255, 255, .85); stroke: #64748b; stroke-width: 2; transition: fill .25s; }
+.filament { fill: none; stroke: #92400e; stroke-width: 1.6; } .bulbbase { fill: #94a3b8; }
+.res { fill: #fef3c7; stroke: #92400e; stroke-width: 2; } .resv { font-size: 12px; font-weight: 800; text-anchor: middle; fill: #78350f; }
+.swpin { fill: #1f2937; } .swarm { stroke: #1f2937; stroke-width: 5; stroke-linecap: round; transition: all .2s; } .swarm.on { stroke: #15803d; }
+.swhit { fill: transparent; } .cc-switch.clickable { cursor: pointer; } .cc-switch:focus-visible .swhit { stroke: var(--gold, #b8862b); stroke-width: 3; }
+.amm { fill: #fff; stroke: #0e5a7a; stroke-width: 3; } .ammA { font-size: 16px; font-weight: 800; text-anchor: middle; fill: #0e5a7a; } .ammR { font-size: 11px; font-weight: 800; text-anchor: middle; fill: #b5121b; }
+.cclabel { font-size: 13px; font-weight: 800; text-anchor: middle; fill: #374151; }
+.wirepath { fill: none; stroke: #c2410c; stroke-width: 4; stroke-linecap: round; pointer-events: none; } .wirehit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+.wire:hover .wirepath { stroke: #ef4444; stroke-dasharray: 6 4; }
+.termhit { fill: transparent; cursor: pointer; } .termdot { fill: #fbbf24; stroke: #1f2937; stroke-width: 2; pointer-events: none; transition: r .15s; }
+.term:hover .termdot, .term:focus-visible .termdot { fill: #f59e0b; } .term.pick .termdot { fill: #22c55e; r: 9; }
+.ccstatus { font-weight: 800; color: var(--simacc); } .ccstatus.warn { color: #b91c1c; }
+/* الميزان */
+.blwrap { max-width: 560px; margin: 0 auto; }
+.blbase, .blpost { fill: #78350f; } .blbeam { fill: #a16207; } .blpivot { fill: #451a03; }
+.blstr { stroke: #57534e; stroke-width: 2; } .blpan { fill: #d6d3d1; stroke: #57534e; stroke-width: 2; }
+.blsvg g { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.blobj { font-size: 34px; text-anchor: middle; } .blobjm { font-size: 13px; font-weight: 800; text-anchor: middle; fill: #1f2937; }
+.blwt rect { fill: #475569; stroke: #1e293b; } .blwt text { font-size: 9px; fill: #fff; text-anchor: middle; font-weight: 800; } .blwt { cursor: pointer; }
+.bltray { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.blw { border: 2px solid #94a3b8; background: #fff; border-radius: 12px; padding: 6px 12px; display: flex; flex-direction: column; align-items: center; cursor: pointer; font: inherit; min-width: 80px; }
+.blw:disabled { opacity: .45; cursor: default; } .blw small { color: var(--muted, #6b6b6b); }
+@media (prefers-reduced-motion: reduce) { .blsvg g, .ocard, .glass, .swarm { transition: none; } .bat.hot { animation: none; } }
+@media (max-width: 520px) { .cbins { grid-template-columns: 1fr 1fr; } .sim { padding: 8px; } }
+/* النص العربي داخل رسوم المحاكاة: الاتجاه من أول حرف قوي (يمنع «Vبطارية 3») */
+.sim svg text { unicode-bidi: plaintext; }

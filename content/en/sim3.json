@@ -1,0 +1,4655 @@
+{
+ "1ed5df62fafd23": {
+  "stem": "<p>The number <b>36</b>.</p>",
+  "explanation": "36 is even; its factors are 1, 2, 3, 4, 6, 9, 12, 18, 36.",
+  "parts": {
+   "0": {
+    "q": "a) 36 is even. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the numbers that divide 36 exactly.",
+    "opts": [
+     "4",
+     "5",
+     "9",
+     "12"
+    ]
+   }
+  }
+ },
+ "be6b44c2ad90ad": {
+  "stem": "<p>The fractions <b>½, ⅔, ¼ and ¾</b>.</p>",
+  "explanation": "½ = 0.5, ⅔ ≈ 0.67, ¼ = 0.25, ¾ = 0.75. Greater than ½: ⅔ and ¾.",
+  "parts": {
+   "0": {
+    "q": "a) ¼ is greater than ½. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the fractions greater than ½.",
+    "opts": [
+     "⅔",
+     "¼",
+     "¾",
+     "⅓"
+    ]
+   }
+  }
+ },
+ "67d168201ddfad": {
+  "stem": "<p>Shapes and right angles.</p>",
+  "explanation": "Squares and rectangles have 4 right angles; a right triangle has one.",
+  "parts": {
+   "0": {
+    "q": "a) A rectangle has 4 right angles. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the shapes with at least one right angle.",
+    "opts": [
+     "Square",
+     "Circle",
+     "Right triangle",
+     "Equilateral triangle"
+    ]
+   }
+  }
+ },
+ "ad6bb7fcbacf6a": {
+  "stem": "<p>A bag has 3 red balls, 1 blue ball and no green balls.</p>",
+  "explanation": "Drawing a green ball is impossible; red is more likely than blue.",
+  "parts": {
+   "0": {
+    "q": "a) Drawing a green ball is possible. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the colours that could be drawn.",
+    "opts": [
+     "Red",
+     "Blue",
+     "Green"
+    ]
+   }
+  }
+ },
+ "154ec06ece99c2": {
+  "stem": "<p>The numbers <b>4025, 4250, 4205 and 4052</b>.</p>",
+  "explanation": "In order: 4025 < 4052 < 4205 < 4250. Greater than 4100: 4205 and 4250.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the numbers greater than 4100.",
+    "opts": [
+     "4025",
+     "4250",
+     "4205",
+     "4052"
+    ]
+   },
+   "1": {
+    "q": "b) Order the numbers from smallest to largest.",
+    "items": [
+     "4205",
+     "4250",
+     "4052",
+     "4025"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "3e6092da79a6d0": {
+  "stem": "<p>Lengths: <b>1 m, 85 cm, 120 cm, 2 m</b>.</p>",
+  "explanation": "1 m = 100 cm, 2 m = 200 cm. Order: 85 cm < 1 m < 120 cm < 2 m.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the lengths longer than 1 m.",
+    "opts": [
+     "85 cm",
+     "120 cm",
+     "2 m"
+    ]
+   },
+   "1": {
+    "q": "b) Order the lengths from shortest to longest.",
+    "items": [
+     "2 m",
+     "1 m",
+     "85 cm",
+     "120 cm"
+    ],
+    "ends": [
+     "Shortest",
+     "Longest"
+    ]
+   }
+  }
+ },
+ "9e968db6b401f1": {
+  "stem": "<p>Decimals: <b>0.5, 0.25, 0.75 and 0.05</b>.</p>",
+  "explanation": "0.05 < 0.25 < 0.5 < 0.75. Less than a half: 0.25 and 0.05.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the numbers less than 0.5.",
+    "opts": [
+     "0.25",
+     "0.75",
+     "0.05"
+    ]
+   },
+   "1": {
+    "q": "b) Order them from smallest to largest.",
+    "items": [
+     "0.75",
+     "0.05",
+     "0.25",
+     "0.5"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "852c7f352fe9c6": {
+  "stem": "<p>School-day times: <b>7:15, 9:40, 12:05 and 1:30 pm</b>.</p>",
+  "explanation": "From morning: 7:15, 9:40, 12:05, then 1:30.",
+  "parts": {
+   "0": {
+    "q": "a) Choose the times before 10:00 am.",
+    "opts": [
+     "7:15",
+     "9:40",
+     "12:05",
+     "1:30 pm"
+    ]
+   },
+   "1": {
+    "q": "b) Order the times from earliest to latest.",
+    "items": [
+     "1:30 pm",
+     "7:15",
+     "9:40",
+     "12:05"
+    ],
+    "ends": [
+     "Earliest",
+     "Latest"
+    ]
+   }
+  }
+ },
+ "dd505739a975ca": {
+  "stem": "<p>Is it true?<br><b>5 × 0 = 5</b></p>",
+  "explanation": "Any number times zero is zero."
+ },
+ "649365b42ee068": {
+  "stem": "<p>Is it true?<br><b>A triangle has 3 vertices.</b></p>",
+  "explanation": "A triangle has 3 sides and 3 vertices."
+ },
+ "f9f72f4370459e": {
+  "stem": "<p>Is it true?<br><b>Half of 50 is 25.</b></p>",
+  "explanation": "50 ÷ 2 = 25."
+ },
+ "8dcd4d44ffdac9": {
+  "stem": "<p>Order the numbers <b>from largest to smallest</b>.</p>",
+  "explanation": "9870 > 9807 > 9780 > 9078.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "9078",
+     "9807",
+     "9870",
+     "9780"
+    ],
+    "ends": [
+     "Largest",
+     "Smallest"
+    ]
+   }
+  }
+ },
+ "047b080c26b0ae": {
+  "stem": "<p>Order the masses <b>from lightest to heaviest</b>.</p>",
+  "explanation": "500 g < 1 kg < 1500 g < 2 kg.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "500 g",
+     "1500 g",
+     "2 kg",
+     "1 kg"
+    ],
+    "ends": [
+     "Lightest",
+     "Heaviest"
+    ]
+   }
+  }
+ },
+ "93bfde1f649ab1": {
+  "stem": "<p>Order the shapes by <b>number of sides</b>, fewest first.</p>",
+  "explanation": "Triangle 3, square 4, pentagon 5, hexagon 6.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Pentagon",
+     "Square",
+     "Hexagon",
+     "Triangle"
+    ],
+    "ends": [
+     "Fewest",
+     "Most"
+    ]
+   }
+  }
+ },
+ "ecaa3fbd3f27a9": {
+  "stem": "<p>Order the results <b>from smallest to largest</b>.</p>",
+  "explanation": "6 × 4 = 24, 30 − 7 = 23, 5 × 5 = 25, 52 ÷ 2 = 26.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "5 × 5",
+     "52 ÷ 2",
+     "6 × 4",
+     "30 − 7"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "bfee325a27b3d9": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "7 × 8 = 56, an even number.",
+  "parts": {
+   "0": {
+    "text": "7 × 8 = {{0}}, and this number is {{1}}.",
+    "slots": [
+     {},
+     {
+      "opts": [
+       "even",
+       "odd"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "5758e3c3a87b73": {
+  "stem": "<p>Complete the place value.</p>",
+  "explanation": "In 3482 the 8 is in the tens place and is worth 80.",
+  "parts": {
+   "0": {
+    "text": "In 3482 the digit 8 is in the {{0}} place, worth {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "ones",
+       "tens",
+       "hundreds"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "505ea472faca68": {
+  "stem": "<p>Complete about the square.</p>",
+  "explanation": "A square has 4 equal sides; one with 5 cm sides has a 20 cm perimeter.",
+  "parts": {
+   "0": {
+    "text": "A square has {{0}} equal sides, and a square with 5 cm sides has a perimeter of {{1}} cm.",
+    "slots": [
+     {
+      "opts": [
+       "3",
+       "4",
+       "5"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "302a82148857a4": {
+  "stem": "<p>Complete the fraction.</p>",
+  "explanation": "½ = 4/8, and a half is greater than ⅓.",
+  "parts": {
+   "0": {
+    "text": "½ = {{0}}/8, and ½ is {{1}} than ⅓.",
+    "slots": [
+     {},
+     {
+      "opts": [
+       "greater",
+       "smaller"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "cf34c67401d9a8": {
+  "stem": "<p>Complete the time conversion.</p>",
+  "explanation": "An hour is 60 minutes; two hours = 120 minutes.",
+  "parts": {
+   "0": {
+    "text": "One hour = {{0}} minutes, and two hours = {{1}} minutes.",
+    "slots": [
+     {
+      "opts": [
+       "30",
+       "60",
+       "100"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "0dfc77a1b039bb": {
+  "stem": "<p>Complete about chance.</p>",
+  "explanation": "The Sun rising tomorrow is certain; rolling a 7 on a normal die is impossible.",
+  "parts": {
+   "0": {
+    "text": "The Sun rising tomorrow is {{0}}, and rolling a 7 on a normal die is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "certain",
+       "possible",
+       "impossible"
+      ]
+     },
+     {
+      "opts": [
+       "certain",
+       "possible",
+       "impossible"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "750612738685f4": {
+  "stem": "<p>Complete about rounding.</p>",
+  "explanation": "68 rounds to 70; 450 to the nearest hundred is 500.",
+  "parts": {
+   "0": {
+    "text": "68 rounded to the nearest ten is {{0}}, and 450 rounded to the nearest hundred is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "60",
+       "70"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "47f2b6110d541d": {
+  "stem": "<p>Choose the right unit.</p>",
+  "explanation": "We measure a pitch in metres and a bag in kilograms.",
+  "parts": {
+   "0": {
+    "text": "We measure a football pitch in {{0}}, and a school bag in {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "centimetres",
+       "metres",
+       "millilitres"
+      ]
+     },
+     {
+      "opts": [
+       "grams",
+       "kilograms",
+       "litres"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "1e8f2448213922": {
+  "stem": "<p>Complete the pattern.</p>",
+  "explanation": "Rule: add 6. After 26 comes 32.",
+  "parts": {
+   "0": {
+    "text": "The pattern 8, 14, 20, 26, … has the rule add {{0}}, and the next term is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "4",
+       "6",
+       "8"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "610246251ea4eb": {
+  "stem": "<p>A table shows <b>football 12 students, swimming 7, running 9</b>. Complete.</p>",
+  "explanation": "Football is most popular; total 12 + 7 + 9 = 28.",
+  "parts": {
+   "0": {
+    "text": "The most chosen sport is {{0}}, and the total number of students is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "football",
+       "swimming",
+       "running"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "08d857b0ebc9ea": {
+  "stem": "<p>Match each shape with its number of sides.</p>",
+  "explanation": "Triangle 3, rectangle 4, pentagon 5, hexagon 6.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "rows": [
+     "Triangle",
+     "Rectangle",
+     "Pentagon",
+     "Hexagon"
+    ]
+   }
+  }
+ },
+ "a95c9fc7d44c26": {
+  "stem": "<p>Match each calculation with its answer.</p>",
+  "explanation": "9 × 3 = 27, 45 ÷ 5 = 9, 18 + 19 = 37, 60 − 24 = 36.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "9",
+     "27",
+     "36",
+     "37"
+    ],
+    "rows": [
+     "9 × 3",
+     "45 ÷ 5",
+     "18 + 19",
+     "60 − 24"
+    ]
+   }
+  }
+ },
+ "c037629619116c": {
+  "stem": "<p>Match each fraction with its equal decimal.</p>",
+  "explanation": "½ = 0.5, ¼ = 0.25, ¾ = 0.75, 1/10 = 0.1.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "0.1",
+     "0.25",
+     "0.5",
+     "0.75"
+    ],
+    "rows": [
+     "½",
+     "¼",
+     "¾",
+     "1/10"
+    ]
+   }
+  }
+ },
+ "dd0d1ee424cebc": {
+  "stem": "<p>Match each object with the best unit to measure it.</p>",
+  "explanation": "Water in a tank in litres, a pencil in centimetres, a lorry in tonnes, the distance between cities in kilometres.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "litre",
+     "centimetre",
+     "tonne",
+     "kilometre"
+    ],
+    "rows": [
+     "Water in a tank",
+     "Length of a pencil",
+     "Mass of a lorry",
+     "Distance from Muscat to Nizwa"
+    ]
+   }
+  }
+ },
+ "6c5f1c99423020": {
+  "stem": "<p>Match each solid with its number of faces.</p>",
+  "explanation": "Cube 6, triangular pyramid 4, cylinder 3 surfaces, sphere 1 curved surface.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "1",
+     "3",
+     "4",
+     "6"
+    ],
+    "rows": [
+     "Cube",
+     "Triangular pyramid",
+     "Cylinder (surfaces)",
+     "Sphere (surfaces)"
+    ]
+   }
+  }
+ },
+ "9492862c1b3627": {
+  "stem": "<p>In a pictograph <b>🍎 = 2 students</b>. Match each row with the number of students.</p>",
+  "explanation": "🍎🍎🍎 = 6, 🍎🍎🍎🍎🍎 = 10, 🍎🍎 = 4, 🍎🍎🍎🍎 = 8.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "4",
+     "6",
+     "8",
+     "10"
+    ],
+    "rows": [
+     "🍎🍎🍎",
+     "🍎🍎🍎🍎🍎",
+     "🍎🍎",
+     "🍎🍎🍎🍎"
+    ]
+   }
+  }
+ },
+ "935bdea76d7230": {
+  "stem": "<p>Mark each statement true or false.</p>",
+  "explanation": "12 + 8 = 20 true, 7 × 6 = 42 true, 100 − 45 = 65 false (55), 36 ÷ 4 = 9 true.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "12 + 8 = 20",
+     "7 × 6 = 42",
+     "100 − 45 = 65",
+     "36 ÷ 4 = 9"
+    ]
+   }
+  }
+ },
+ "a6f5601f2faef2": {
+  "stem": "<p>Is each number even or odd?</p>",
+  "explanation": "58 and 120 are even; 73 and 401 are odd.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Even",
+     "Odd"
+    ],
+    "rows": [
+     "58",
+     "73",
+     "120",
+     "401"
+    ]
+   }
+  }
+ },
+ "b84f59e7a11965": {
+  "stem": "<p>Classify each angle.</p>",
+  "explanation": "45° acute, 90° right, 130° obtuse, 80° acute.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Acute",
+     "Right",
+     "Obtuse"
+    ],
+    "rows": [
+     "45°",
+     "90°",
+     "130°",
+     "80°"
+    ]
+   }
+  }
+ },
+ "295cbdf66c61b6": {
+  "stem": "<p>Is each fraction greater than, equal to or less than a half?</p>",
+  "explanation": "3/6 = ½, 5/8 > ½, 2/5 < ½, 4/8 = ½.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "More than ½",
+     "Equal to ½",
+     "Less than ½"
+    ],
+    "rows": [
+     "3/6",
+     "5/8",
+     "2/5",
+     "4/8"
+    ]
+   }
+  }
+ },
+ "5d0465cd7aa149": {
+  "stem": "<p>Mark each measurement statement true or false.</p>",
+  "explanation": "1 m = 100 cm true; 1 kg = 100 g false (1000); 1 L = 1000 mL true; an hour = 100 min false (60).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "1 m = 100 cm",
+     "1 kg = 100 g",
+     "1 L = 1000 mL",
+     "An hour = 100 minutes"
+    ]
+   }
+  }
+ },
+ "b0c897939219cb": {
+  "stem": "<p>Is each number divisible by 5?</p>",
+  "explanation": "Numbers ending in 0 or 5 divide by 5: 135 and 70.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Yes",
+     "No"
+    ],
+    "rows": [
+     "135",
+     "72",
+     "70",
+     "403"
+    ]
+   }
+  }
+ },
+ "9ca134ea4f8e7a": {
+  "stem": "<p>Does the shape have at least one line of symmetry?</p>",
+  "explanation": "Squares, circles and rectangles have lines of symmetry; a non-rectangular parallelogram does not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Yes",
+     "No"
+    ],
+    "rows": [
+     "Square",
+     "Circle",
+     "Slanted parallelogram",
+     "Rectangle"
+    ]
+   }
+  }
+ },
+ "20a245aa88b9cd": {
+  "stem": "<p>How likely is each event?</p>",
+  "explanation": "Sunrise tomorrow certain; heads possible; Sunday straight after Friday impossible; a die showing 1 to 6 certain.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Certain",
+     "Possible",
+     "Impossible"
+    ],
+    "rows": [
+     "The Sun rises tomorrow",
+     "A coin lands heads",
+     "Sunday comes straight after Friday",
+     "A die shows a number from 1 to 6"
+    ]
+   }
+  }
+ },
+ "9fabbe1baf927b": {
+  "stem": "<p>Mark each statement true or false.</p>",
+  "explanation": "Odd + odd is even (true); n × 1 = n (true); 0.3 > 0.25 (true); ⅓ > ½ (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "The sum of two odd numbers is even",
+     "Any number × 1 = the same number",
+     "0.3 is greater than 0.25",
+     "⅓ is greater than ½"
+    ]
+   }
+  }
+ },
+ "d868d64064cd47": {
+  "stem": "<p>Is each statement about solids true?</p>",
+  "explanation": "A cube has 8 vertices (true); a cylinder has vertices (false); a square pyramid has a square base (true); a sphere has flat faces (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "A cube has 8 vertices",
+     "A cylinder has vertices",
+     "A square pyramid has a square base",
+     "A sphere has flat faces"
+    ]
+   }
+  }
+ },
+ "c878336806cae5": {
+  "stem": "<p>Sort into prime and not prime.</p>",
+  "explanation": "2, 7 and 13 are prime; 9, 15 and 20 are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "2",
+     "9",
+     "7",
+     "15",
+     "13",
+     "20"
+    ],
+    "bins": [
+     "Prime",
+     "Not prime"
+    ]
+   }
+  }
+ },
+ "110ba87b907985": {
+  "stem": "<p>Sort into flat shapes and solids.</p>",
+  "explanation": "Square, circle and triangle are flat; cube, sphere and cylinder are solids.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Square",
+     "Cube",
+     "Circle",
+     "Sphere",
+     "Triangle",
+     "Cylinder"
+    ],
+    "bins": [
+     "Flat shape",
+     "Solid"
+    ]
+   }
+  }
+ },
+ "d895acd8ce3785": {
+  "stem": "<p>Sort the results: less than 50 or more than 50?</p>",
+  "explanation": "6 × 7 = 42, 9 × 6 = 54, 100 ÷ 4 = 25, 27 + 28 = 55.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "6 × 7",
+     "9 × 6",
+     "100 ÷ 4",
+     "27 + 28"
+    ],
+    "bins": [
+     "Less than 50",
+     "More than 50"
+    ]
+   }
+  }
+ },
+ "c99e44f33bf94c": {
+  "stem": "<p>Sort into lengths, masses and capacities.</p>",
+  "explanation": "cm and km are lengths, g and kg masses, mL and L capacities.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "25 cm",
+     "3 kg",
+     "500 mL",
+     "12 km",
+     "750 g",
+     "2 L"
+    ],
+    "bins": [
+     "Length",
+     "Mass",
+     "Capacity"
+    ]
+   }
+  }
+ },
+ "4ea5c31b0fdb31": {
+  "stem": "<p>Sort: multiples of 4 or not?</p>",
+  "explanation": "12, 28 and 40 are multiples of 4; 14, 30 and 22 are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "12",
+     "14",
+     "28",
+     "30",
+     "40",
+     "22"
+    ],
+    "bins": [
+     "Multiple of 4",
+     "Not a multiple of 4"
+    ]
+   }
+  }
+ },
+ "e73ee48fee2387": {
+  "stem": "<p>Sort the everyday lines.</p>",
+  "explanation": "Railway tracks and the edges of a road are parallel; a door corner and two walls meeting are perpendicular.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Railway tracks",
+     "The corner of a door",
+     "The edges of a straight road",
+     "A wall meeting the floor"
+    ],
+    "bins": [
+     "Parallel",
+     "Perpendicular"
+    ]
+   }
+  }
+ },
+ "e1664a202ed830": {
+  "stem": "<p>Sort: closer to 0 or closer to 1?</p>",
+  "explanation": "1/8 and ⅕ are closer to 0; 7/8 and ⅘ are closer to 1.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "1/8",
+     "7/8",
+     "⅕",
+     "⅘"
+    ],
+    "bins": [
+     "Closer to 0",
+     "Closer to 1"
+    ]
+   }
+  }
+ },
+ "087f21008cd5df": {
+  "stem": "<p>Sort the events: certain or impossible?</p>",
+  "explanation": "Sunset today and a day after Saturday are certain; a cat hatching from an egg and a 40-day month are impossible.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "The Sun sets today",
+     "A cat hatches from an egg",
+     "A day comes after Saturday",
+     "A month with 40 days"
+    ],
+    "bins": [
+     "Certain",
+     "Impossible"
+    ]
+   }
+  }
+ },
+ "a3115ae70d0731": {
+  "stem": "<p>Set the clock to <b>a quarter past two</b> (2:15).</p>",
+  "explanation": "15 minutes = minute hand on 3."
+ },
+ "a83a2783c5e22c": {
+  "stem": "<p>Set the clock to <b>a quarter to eleven</b>.</p>",
+  "explanation": "A quarter to eleven = 10:45."
+ },
+ "b24b54855f085d": {
+  "stem": "<p>Set the clock to <b>6:50</b>.</p>",
+  "explanation": "Minute hand on 10 (50 minutes), hour hand near 7."
+ },
+ "0c23933f24b2d7": {
+  "stem": "<p>A show started at <b>3:40</b> and lasted <b>35 minutes</b>. Set the clock to when it ended.</p>",
+  "explanation": "3:40 + 20 min = 4:00, then + 15 = 4:15."
+ },
+ "dce9dff7d1b505": {
+  "stem": "<p>Ahmed arrived at <b>12:30</b> after leaving home <b>20 minutes</b> earlier. Set the clock to when he left.</p>",
+  "explanation": "12:30 − 20 minutes = 12:10."
+ },
+ "f4d784999ac27b": {
+  "stem": "<p>Set the clock to <b>a quarter of an hour</b> after <b>9:30</b>.</p>",
+  "explanation": "9:30 + 15 minutes = 9:45."
+ },
+ "a9039097e43320": {
+  "stem": "<p>Lessons start at <b>7:15</b> and two lessons together last <b>45 minutes</b>. Set the clock to when they end.</p>",
+  "explanation": "7:15 + 45 minutes = 8:00."
+ },
+ "6e2fa0ea3512a3": {
+  "stem": "<p>Place the marker at <b>65</b>.</p>",
+  "explanation": "65 is halfway between 60 and 70."
+ },
+ "bc26a668d5da43": {
+  "stem": "<p>Place the marker at <b>0.3</b>.</p>",
+  "explanation": "There are ten parts between 0 and 1; 0.3 is the third."
+ },
+ "bda88f896ff14a": {
+  "stem": "<p>Place the marker at <b>1½</b>.</p>",
+  "explanation": "1½ is halfway between 1 and 2."
+ },
+ "0e719e994734fd": {
+  "stem": "<p>Place the marker at <b>⅔</b>.</p>",
+  "explanation": "The distance is split into 3 equal parts; ⅔ is the second."
+ },
+ "fc6536c260033a": {
+  "stem": "<p>Place the marker at <b>1750</b>.</p>",
+  "explanation": "1750 is halfway between 1500 and 2000."
+ },
+ "8e2e52ec75e14b": {
+  "stem": "<p>On the ruler, place the marker at <b>17 cm</b>.</p>",
+  "explanation": "17 = 15 + 2: two marks after 15."
+ },
+ "d2f708e372fd7c": {
+  "stem": "<p>Place the point on the grid at <b>(2, 5)</b>.</p>",
+  "explanation": "Move 2 across, then 5 up."
+ },
+ "f977650dc222c7": {
+  "stem": "<p>Place the point on the grid at <b>(5, 1)</b>.</p>",
+  "explanation": "Move 5 across, then 1 up."
+ },
+ "42810f8d36ddce": {
+  "stem": "<p>Place the point on the grid at <b>(0, 3)</b>.</p>",
+  "explanation": "Move 0 across, then 3 up."
+ },
+ "a628f3e9639878": {
+  "stem": "<p>Place the point on the grid at <b>(4, 4)</b>.</p>",
+  "explanation": "Move 4 across, then 4 up."
+ },
+ "af458040213976": {
+  "stem": "<p>Place the point on the grid at <b>(6, 2)</b>.</p>",
+  "explanation": "Move 6 across, then 2 up."
+ },
+ "6fbc8fb765a928": {
+  "stem": "<p>Place the point on the grid at <b>(1, 6)</b>.</p>",
+  "explanation": "Move 1 across, then 6 up."
+ },
+ "80f17331807de6": {
+  "stem": "<p>Place the point on the grid at <b>(3, 0)</b>.</p>",
+  "explanation": "Move 3 across, then 0 up."
+ },
+ "9db1bb86e28e42": {
+  "stem": "<p>Place the point on the grid at <b>(5, 5)</b>.</p>",
+  "explanation": "Move 5 across, then 5 up."
+ },
+ "d1e62c847d5f58": {
+  "stem": "<p>Place the point on the grid at <b>(2, 2)</b>.</p>",
+  "explanation": "Move 2 across, then 2 up."
+ },
+ "e17f8da73a85a9": {
+  "stem": "<p>Books borrowed from the school library: <b>Sat 6, Sun 9, Mon 4, Tue 8</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Sat",
+     "Sun",
+     "Mon",
+     "Tue"
+    ],
+    "ylabel": "Books borrowed"
+   }
+  }
+ },
+ "64ac40d3694ff2": {
+  "stem": "<p>Favourite colours in a class: <b>Red 5, Blue 8, Green 3, Yellow 6</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Red",
+     "Blue",
+     "Green",
+     "Yellow"
+    ],
+    "ylabel": "Students"
+   }
+  }
+ },
+ "8eccfd80f28544": {
+  "stem": "<p>Pets at pupils' homes: <b>Cats 7, Birds 4, Fish 9, Rabbits 2</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Cats",
+     "Birds",
+     "Fish",
+     "Rabbits"
+    ],
+    "ylabel": "Students"
+   }
+  }
+ },
+ "9b15ccde32c76f": {
+  "stem": "<p>Book-fair visitors in four cities: <b>Muscat 12, Salalah 8, Sohar 6, Nizwa 10</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Muscat",
+     "Salalah",
+     "Sohar",
+     "Nizwa"
+    ],
+    "ylabel": "Visitors (hundreds)"
+   }
+  }
+ },
+ "da70f6dc633baf": {
+  "stem": "<p>Seedlings planted by the eco club: <b>Week 1 3, Week 2 5, Week 3 8, Week 4 10</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Week 1",
+     "Week 2",
+     "Week 3",
+     "Week 4"
+    ],
+    "ylabel": "Seedlings"
+   }
+  }
+ },
+ "d234e88b93fc4b": {
+  "stem": "<p>Fruit boxes sold at Nizwa market: <b>Dates 10, Oranges 6, Bananas 7, Grapes 3</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Dates",
+     "Oranges",
+     "Bananas",
+     "Grapes"
+    ],
+    "ylabel": "Boxes"
+   }
+  }
+ },
+ "72d53de3b22638": {
+  "stem": "<p>Pupils in each grade 4 class: <b>4A 24, 4B 18, 4C 22</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "4A",
+     "4B",
+     "4C"
+    ],
+    "ylabel": "Students"
+   }
+  }
+ },
+ "4b6687f4f7d9bd": {
+  "stem": "<p>Rainy days in a mountain village: <b>Jan 4, Feb 6, Mar 3, Apr 1</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr"
+    ],
+    "ylabel": "Rainy days"
+   }
+  }
+ },
+ "2a8e4455c668d0": {
+  "stem": "<p>Favourite sports: <b>Football 15, Basketball 10, Volleyball 5, Tennis 5</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Football",
+     "Basketball",
+     "Volleyball",
+     "Tennis"
+    ],
+    "ylabel": "Students"
+   }
+  }
+ },
+ "b3ae0668663fd3": {
+  "stem": "<p>The 🥭 has a mass of <b>300 g</b>. Add weights to balance the scale.</p>",
+  "explanation": "The scale balances at 300 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "52186b9f175463": {
+  "stem": "<p>The 🧀 has a mass of <b>450 g</b>. Add weights to balance the scale.</p>",
+  "explanation": "The scale balances at 450 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "ece060be732b7f": {
+  "stem": "<p>The 🍍 has a mass of <b>1200 g</b>. Add weights to balance the scale.</p>",
+  "explanation": "The scale balances at 1200 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "6ffbf62de364a3": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 🥥, to find its mass.</p>",
+  "explanation": "The scale balances at 750 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "0d6d27ad4ee787": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 🍐, to find its mass.</p>",
+  "explanation": "The scale balances at 180 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "5e0de86f9fea59": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 📘, to find its mass.</p>",
+  "explanation": "The scale balances at 520 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "722be7416f22a2": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 🧸, to find its mass.</p>",
+  "explanation": "The scale balances at 350 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "56c8cce6f1c8b4": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 🎁, to find its mass.</p>",
+  "explanation": "The scale balances at 900 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "436d9d6bef125d": {
+  "stem": "<p>Add weights to the right pan until the scale balances with the 🥚, to find its mass.</p>",
+  "explanation": "The scale balances at 60 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "a86611eedb17af": {
+  "stem": "<p>A spider has <b>8 legs</b>; an insect has <b>6 legs</b>.</p>",
+  "explanation": "A spider is not an insect. 3 spiders have 3 × 8 = 24 legs.",
+  "parts": {
+   "0": {
+    "q": "a) A spider is an insect. True or false?"
+   },
+   "1": {
+    "q": "b) How many legs do 3 spiders have altogether?",
+    "unit": "legs"
+   }
+  }
+ },
+ "c5497246724f4f": {
+  "stem": "<p>A cup holds <b>200 mL</b> of water, and <b>150 mL</b> more is added.</p>",
+  "explanation": "Water is a liquid that takes the shape of its container. 200 + 150 = 350 mL.",
+  "parts": {
+   "0": {
+    "q": "a) Water takes the shape of its container. True or false?"
+   },
+   "1": {
+    "q": "b) How many millilitres of water are in the cup now?",
+    "unit": "mL"
+   }
+  }
+ },
+ "c28885dbfa3fc4": {
+  "stem": "<p>It was <b>22 °C</b> in the morning and rose to <b>34 °C</b> at noon.</p>",
+  "explanation": "Noon is usually warmer than morning. The difference is 34 − 22 = 12 degrees.",
+  "parts": {
+   "0": {
+    "q": "a) It is warmer at noon than in the morning. True or false?"
+   },
+   "1": {
+    "q": "b) By how many degrees did it rise?",
+    "unit": "°C"
+   }
+  }
+ },
+ "b05cf7e82e6155": {
+  "stem": "<p>A plant needs <b>250 mL</b> of water every day.</p>",
+  "explanation": "Plants need water. In 4 days: 4 × 250 = 1000 mL = 1 litre.",
+  "parts": {
+   "0": {
+    "q": "a) A plant can live without water. True or false?"
+   },
+   "1": {
+    "q": "b) How many millilitres does it need in 4 days?",
+    "unit": "mL"
+   }
+  }
+ },
+ "e37db6ca4bb30c": {
+  "stem": "<p>The life cycle of a chicken.</p>",
+  "explanation": "Egg → chick → young hen → adult hen. Birds have feathers and beaks and lay eggs.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the features of birds.",
+    "opts": [
+     "Feathers",
+     "Lay eggs",
+     "Gills",
+     "A beak"
+    ]
+   },
+   "1": {
+    "q": "b) Order the stages of a chicken's life.",
+    "items": [
+     "Young hen",
+     "Chick",
+     "Adult hen",
+     "Egg"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "8bf2933ff3209b": {
+  "stem": "<p>Heating wax.</p>",
+  "explanation": "Wax is a solid that melts when heated. Water, milk and juice are liquids.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the liquids at room temperature.",
+    "opts": [
+     "Milk",
+     "Wax",
+     "Juice",
+     "Stone"
+    ]
+   },
+   "1": {
+    "q": "b) Order what happens to a piece of wax as we heat it.",
+    "items": [
+     "It melts into a liquid",
+     "The wax softens",
+     "Solid wax"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "eb0ddc78faf7e6": {
+  "stem": "<p>The Moon, the Earth and the Sun.</p>",
+  "explanation": "The Sun is a star that makes its own light; the Earth and Moon reflect it. Size: Moon < Earth < Sun.",
+  "parts": {
+   "0": {
+    "q": "a) Choose what reflects sunlight and gives no light of its own.",
+    "opts": [
+     "The Moon",
+     "The Sun",
+     "The Earth"
+    ]
+   },
+   "1": {
+    "q": "b) Order them from smallest to largest.",
+    "items": [
+     "Sun",
+     "Earth",
+     "Moon"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "686379abf33661": {
+  "stem": "<p>How a mango tree grows.</p>",
+  "explanation": "Seed → seedling → young tree → tree with fruit.",
+  "parts": {
+   "0": {
+    "q": "a) Trees are living things that grow. True or false?"
+   },
+   "1": {
+    "q": "b) Order the growth stages of a mango tree.",
+    "items": [
+     "Young tree",
+     "Seedling",
+     "Seed",
+     "Tree with fruit"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "2a66184a319c96": {
+  "stem": "<p>Is it true?<br><b>A magnet attracts an iron nail.</b></p>",
+  "explanation": "Iron is a magnetic material."
+ },
+ "fcd6814a591288": {
+  "stem": "<p>Is it true?<br><b>The Sun goes around the Earth every day.</b></p>",
+  "explanation": "The Earth spins, so the Sun only seems to move."
+ },
+ "1564da56542038": {
+  "stem": "<p>A butterfly has <b>4 wings</b>. How many wings do <b>5 butterflies</b> have altogether?</p>",
+  "explanation": "5 × 4 = 20.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "wings"
+   }
+  }
+ },
+ "a2f5b0690663ae": {
+  "stem": "<p>A toy car needs <b>2 batteries</b>. How many batteries do <b>5 cars</b> need?</p>",
+  "explanation": "5 × 2 = 10.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "batteries"
+   }
+  }
+ },
+ "f8d388051c4177": {
+  "stem": "<p>A rain gauge recorded <b>12 mm</b> on Sunday and <b>9 mm</b> on Monday. What is the total?</p>",
+  "explanation": "12 + 9 = 21 mm.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "mm"
+   }
+  }
+ },
+ "43dfcff6c90d7d": {
+  "stem": "<p>A plant is <b>8 cm</b> tall and grows <b>3 cm a week</b>. How tall is it after <b>4 weeks</b>?</p>",
+  "explanation": "8 + 4 × 3 = 20 cm.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "cm"
+   }
+  }
+ },
+ "3a06535711c26b": {
+  "stem": "<p>Order the stages of human life.</p>",
+  "explanation": "Baby → child → teenager → adult.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Adult",
+     "Teenager",
+     "Child",
+     "Baby"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "fcecac5dec4f2b": {
+  "stem": "<p>Order the water cycle starting from the sea.</p>",
+  "explanation": "Evaporation → condensation (clouds) → rain → collection in wadis and the sea.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Water collects in wadis",
+     "Rain falls",
+     "Clouds form",
+     "Sea water evaporates"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "52b4177a54b7d8": {
+  "stem": "<p>Order the materials from softest to hardest.</p>",
+  "explanation": "Sponge < wood < iron < diamond.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Sponge",
+     "Iron",
+     "Wood",
+     "Diamond"
+    ],
+    "ends": [
+     "Softest",
+     "Hardest"
+    ]
+   }
+  }
+ },
+ "4d3542586e9ec7": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Plants make food by photosynthesis in their leaves.",
+  "parts": {
+   "0": {
+    "text": "Plants make their food in their {{0}} using light from the {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "roots",
+       "leaves",
+       "flowers"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "67eab552e216c8": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Iron is attracted to magnets; opposite poles attract.",
+  "parts": {
+   "0": {
+    "text": "{{0}} is attracted to a magnet, and a north pole attracts a {{1}} pole.",
+    "slots": [
+     {
+      "opts": [
+       "Wood",
+       "Iron",
+       "Plastic"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "73f4dbc89ccec0": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "The Earth goes round the Sun in a year and spins once a day.",
+  "parts": {
+   "0": {
+    "text": "The Earth goes around the Sun once every {{0}}, and spins once every {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "day",
+       "month",
+       "year"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "39b3593bc674bb": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Plant-eaters are herbivores; meat-eaters are carnivores.",
+  "parts": {
+   "0": {
+    "text": "The camel is a {{0}} because it eats plants, and an animal that eats meat is called a {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "herbivore",
+       "carnivore"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "5e00fa65c689c9": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Sound comes from vibration, and we hear it with our ears.",
+  "parts": {
+   "0": {
+    "text": "Sound is made when objects {{0}}, and we hear it with our {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "vibrate",
+       "heat up",
+       "cool down"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "1fdf3cbac44e5a": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "We measure temperature with a thermometer and rain with a rain gauge.",
+  "parts": {
+   "0": {
+    "text": "We measure temperature with a {{0}}, and rainfall with a {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "thermometer",
+       "ruler",
+       "compass"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "20e791f7e20d97": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Fish breathe with gills; people breathe with lungs.",
+  "parts": {
+   "0": {
+    "text": "Fish breathe with {{0}}, and people breathe with {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "gills",
+       "lungs",
+       "skin"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "0579805b7b40a7": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "The highest peak in Oman is Jebel Shams.",
+  "parts": {
+   "0": {
+    "text": "The highest mountain peak in Oman is {{0}}.",
+    "slots": [
+     {}
+    ]
+   }
+  }
+ },
+ "7d25380480a9c9": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Water freezes at 0 °C.",
+  "parts": {
+   "0": {
+    "text": "Water turns to ice at {{0}} degrees Celsius; this is called {{1}}.",
+    "slots": [
+     {},
+     {}
+    ]
+   }
+  }
+ },
+ "f8ebecb49864e5": {
+  "stem": "<p>Is each thing living or non-living?</p>",
+  "explanation": "The cow and grass are living; rock and air are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Living",
+     "Non-living"
+    ],
+    "rows": [
+     "Cow",
+     "Rock",
+     "Grass",
+     "Air"
+    ]
+   }
+  }
+ },
+ "37bb9ea7c7663d": {
+  "stem": "<p>What state is each material?</p>",
+  "explanation": "Wood solid, oil liquid, oxygen gas, ice solid.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Solid",
+     "Liquid",
+     "Gas"
+    ],
+    "rows": [
+     "Wood",
+     "Oil",
+     "Oxygen",
+     "Ice"
+    ]
+   }
+  }
+ },
+ "df4b61f499d554": {
+  "stem": "<p>Is each material attracted to a magnet?</p>",
+  "explanation": "Iron and steel are attracted; copper and glass are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Yes",
+     "No"
+    ],
+    "rows": [
+     "Iron nail",
+     "Copper piece",
+     "Steel clip",
+     "Glass cup"
+    ]
+   }
+  }
+ },
+ "1e8bdb48cac52e": {
+  "stem": "<p>Which group is each animal in?</p>",
+  "explanation": "Goat mammal, pigeon bird, crocodile reptile, frog amphibian.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Mammal",
+     "Bird",
+     "Reptile",
+     "Amphibian"
+    ],
+    "rows": [
+     "Goat",
+     "Pigeon",
+     "Crocodile",
+     "Frog"
+    ]
+   }
+  }
+ },
+ "48339ba7bbb493": {
+  "stem": "<p>Is each material a conductor or an insulator?</p>",
+  "explanation": "Aluminium and copper conduct; rubber and dry wood insulate.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Conductor",
+     "Insulator"
+    ],
+    "rows": [
+     "Aluminium",
+     "Rubber",
+     "Copper",
+     "Dry wood"
+    ]
+   }
+  }
+ },
+ "c89f706083e82b": {
+  "stem": "<p>Mark each statement true or false.</p>",
+  "explanation": "The Moon reflects sunlight (true); Earth has one moon (true); the Sun is a planet (false, a star); Mars is closer to the Sun than Earth (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "The Moon reflects sunlight",
+     "The Earth has one moon",
+     "The Sun is a planet",
+     "Mars is closer to the Sun than Earth is"
+    ]
+   }
+  }
+ },
+ "dae13cfa8f0ec9": {
+  "stem": "<p>Producer, consumer or decomposer?</p>",
+  "explanation": "Palm producer; camel and falcon consumers; mushroom decomposer.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Producer",
+     "Consumer",
+     "Decomposer"
+    ],
+    "rows": [
+     "Palm tree",
+     "Camel",
+     "Mushroom",
+     "Falcon"
+    ]
+   }
+  }
+ },
+ "bd07613ec96f84": {
+  "stem": "<p>Does each object float or sink in water?</p>",
+  "explanation": "Cork and a plastic ball float; a stone and a metal key sink.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Floats",
+     "Sinks"
+    ],
+    "rows": [
+     "Cork",
+     "Stone",
+     "Plastic ball",
+     "Metal key"
+    ]
+   }
+  }
+ },
+ "f5be3d3ce06a68": {
+  "stem": "<p>Mark each health statement true or false.</p>",
+  "explanation": "Hand washing reduces germs (true); lots of sweets help teeth (false); exercise strengthens the heart (true); sleep does not matter (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "Washing hands reduces germs",
+     "Lots of sweets are good for teeth",
+     "Exercise strengthens the heart",
+     "Sleep does not matter to the body"
+    ]
+   }
+  }
+ },
+ "217ce2f9f575e2": {
+  "stem": "<p>Is each resource renewable or non-renewable?</p>",
+  "explanation": "Wind and sunlight are renewable; oil and gas are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Renewable",
+     "Non-renewable"
+    ],
+    "rows": [
+     "Wind",
+     "Oil",
+     "Sunlight",
+     "Natural gas"
+    ]
+   }
+  }
+ },
+ "758555738a6693": {
+  "stem": "<p>Sort the animals by body covering.</p>",
+  "explanation": "Camel and cat have fur; falcon and pigeon feathers; fish and snake scales.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Camel",
+     "Falcon",
+     "Fish",
+     "Cat",
+     "Pigeon",
+     "Snake"
+    ],
+    "bins": [
+     "Hair or fur",
+     "Feathers",
+     "Scales"
+    ]
+   }
+  }
+ },
+ "228036753d46a9": {
+  "stem": "<p>Sort into light sources and objects that reflect light.</p>",
+  "explanation": "Sun, lamp and fire are sources; the Moon and a mirror reflect.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "The Sun",
+     "The Moon",
+     "A lit lamp",
+     "A mirror",
+     "A campfire"
+    ],
+    "bins": [
+     "Light source",
+     "Reflects light"
+    ]
+   }
+  }
+ },
+ "59cb7483cf96a3": {
+  "stem": "<p>Sort the foods by their main use.</p>",
+  "explanation": "Rice and bread for energy; fish and eggs for growth; oranges and carrots for vitamins.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Rice",
+     "Fish",
+     "Orange",
+     "Bread",
+     "Egg",
+     "Carrot"
+    ],
+    "bins": [
+     "Energy",
+     "Growth (protein)",
+     "Vitamins"
+    ]
+   }
+  }
+ },
+ "822e1e9f28d25c": {
+  "stem": "<p>Sort into what usually happens by day and by night.</p>",
+  "explanation": "We see the Sun and short shadows by day; stars and hunting owls at night.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "We see the Sun in the sky",
+     "We see stars clearly",
+     "Owls hunt",
+     "Shadows are short at noon"
+    ],
+    "bins": [
+     "Day",
+     "Night"
+    ]
+   }
+  }
+ },
+ "a46c6be53a3de7": {
+  "stem": "<p>Sort into pushes and pulls.</p>",
+  "explanation": "Opening a drawer and pulling a rope are pulls; kicking a ball and pushing a cart are pushes.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Kicking a ball",
+     "Opening a drawer",
+     "Pushing a shopping cart",
+     "Pulling a rope"
+    ],
+    "bins": [
+     "Push",
+     "Pull"
+    ]
+   }
+  }
+ },
+ "32e68721f831a5": {
+  "stem": "<p>Set the thermometer to <b>24 °C</b>.</p>",
+  "explanation": "24 is two marks after 20.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "d3306fb266bb5b": {
+  "stem": "<p>On a summer day in Muscat it was <b>42 °C</b>. Set the thermometer.</p>",
+  "explanation": "42 is one mark after 40.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "ade96f85111f25": {
+  "stem": "<p>In winter on Jebel Akhdar it was <b>15 °C</b>. Set the thermometer.</p>",
+  "explanation": "15 is between 10 and 20.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "a359557f7c5a7e": {
+  "stem": "<p>Pour <b>250 mL</b> of water into the cylinder.</p>",
+  "explanation": "250 is halfway between 200 and 300.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "cfd7971342b047": {
+  "stem": "<p>The cylinder holds 300 mL; 150 mL is added. Set the new level.</p>",
+  "explanation": "300 + 150 = 450 mL.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "05dbd574faca1f": {
+  "stem": "<p>Pour <b>35 mL</b> of juice into the cylinder.</p>",
+  "explanation": "35 is between 30 and 40.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "1c603851bc16cd": {
+  "stem": "<p>A leaf is <b>12 cm</b> long. Mark its length on the ruler.</p>",
+  "explanation": "12 is two marks after 10.",
+  "parts": {
+   "0": {
+    "unit": "cm"
+   }
+  }
+ },
+ "3db59e2fffabeb": {
+  "stem": "<p>A worm is <b>7 cm</b> long. Mark it on the ruler.</p>",
+  "explanation": "7 is two marks after 5.",
+  "parts": {
+   "0": {
+    "unit": "cm"
+   }
+  }
+ },
+ "a568a616fa93d2": {
+  "stem": "<p>Maximum temperatures in Sohar: <b>Sun 30, Mon 33, Tue 35, Wed 31</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Sun",
+     "Mon",
+     "Tue",
+     "Wed"
+    ],
+    "ylabel": "Temperature (°C)"
+   }
+  }
+ },
+ "da88c4c6c48b20": {
+  "stem": "<p>Drizzle days in Salalah during the khareef: <b>Jun 5, Jul 20, Aug 18, Sep 6</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Jun",
+     "Jul",
+     "Aug",
+     "Sep"
+    ],
+    "ylabel": "Drizzle days"
+   }
+  }
+ },
+ "dbcd6691208848": {
+  "stem": "<p>Insects spotted in the garden: <b>Butterflies 6, Bees 9, Beetles 4, Ants 12</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Butterflies",
+     "Bees",
+     "Beetles",
+     "Ants"
+    ],
+    "ylabel": "Number"
+   }
+  }
+ },
+ "d9a50a29876279": {
+  "stem": "<p>Seedling heights after two weeks: <b>Seed 1 4, Seed 2 7, Seed 3 5, Seed 4 8</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Seed 1",
+     "Seed 2",
+     "Seed 3",
+     "Seed 4"
+    ],
+    "ylabel": "Height (cm)"
+   }
+  }
+ },
+ "9bb9c7c2af191a": {
+  "stem": "<p>Materials collected by the recycling club: <b>Glass 5, Plastic 12, Paper 9, Metal 4</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Glass",
+     "Plastic",
+     "Paper",
+     "Metal"
+    ],
+    "ylabel": "Kilograms"
+   }
+  }
+ },
+ "db8fc3dd56956d": {
+  "stem": "<p>Sightings on a boat trip in Musandam: <b>Turtles 8, Dolphins 14, Whales 3, Sharks 5</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Turtles",
+     "Dolphins",
+     "Whales",
+     "Sharks"
+    ],
+    "ylabel": "Sightings"
+   }
+  }
+ },
+ "7fc704ff918cc4": {
+  "stem": "<p>Temperatures in Nizwa over one day: <b>Morning 26, Noon 38, Afternoon 34, Night 24</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Morning",
+     "Noon",
+     "Afternoon",
+     "Night"
+    ],
+    "ylabel": "Temperature (°C)"
+   }
+  }
+ },
+ "dd03be8eb55916": {
+  "stem": "<p>Clips a magnet lifted from different distances: <b>1 cm 9, 2 cm 6, 3 cm 3, 4 cm 1</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "1 cm",
+     "2 cm",
+     "3 cm",
+     "4 cm"
+    ],
+    "ylabel": "Clips lifted"
+   }
+  }
+ },
+ "0d891bcf13938d": {
+  "stem": "<p>A stick's shadow during the day: <b>8 am shadow 18, 10 am shadow 9, 12 noon shadow 3, 2 pm shadow 8</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "8 am shadow",
+     "10 am shadow",
+     "12 noon shadow",
+     "2 pm shadow"
+    ],
+    "ylabel": "Shadow length (cm)"
+   }
+  }
+ },
+ "cd546da0bcbec6": {
+  "stem": "<p>Build a circuit where <b>the switch controls both bulbs</b>.</p>",
+  "explanation": "Put the switch in the main path that feeds both bulbs.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb 1",
+     "Bulb 2",
+     "Switch"
+    ]
+   }
+  }
+ },
+ "24804c44a0687d": {
+  "stem": "<p>Make <b>only bulb 1</b> light, with bulb 2 off.</p>",
+  "explanation": "Connect bulb 1 alone in a closed loop with the battery.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "d93c332b876539": {
+  "stem": "<p>Use one battery to light <b>all three bulbs</b>.</p>",
+  "explanation": "Series or parallel; each bulb must be in a closed path.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb 1",
+     "Bulb 2",
+     "Bulb 3"
+    ]
+   }
+  }
+ },
+ "7e0dbfeebc4194": {
+  "stem": "<p>Build a circuit where the bulb lights only when <b>both switches are closed</b>.</p>",
+  "explanation": "Put both switches in series with the bulb; opening either breaks the circuit.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb",
+     "Switch 1",
+     "Switch 2"
+    ]
+   }
+  }
+ },
+ "b9225b3e5c8198": {
+  "stem": "<p>Build a circuit where the bulb lights if <b>either switch</b> is closed, like a stair light.</p>",
+  "explanation": "Put the switches in parallel (side by side), then in series with the bulb.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb",
+     "Switch 1",
+     "Switch 2"
+    ]
+   }
+  }
+ },
+ "7d8158b3aca82e": {
+  "stem": "<p>Keep <b>bulb 1 always on</b>, with <b>the switch controlling bulb 2 only</b>.</p>",
+  "explanation": "Bulbs in parallel, with the switch only in bulb 2's branch.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery",
+     "Bulb 1",
+     "Bulb 2",
+     "Switch"
+    ]
+   }
+  }
+ },
+ "3d3c064ea88b2e": {
+  "stem": "<p>Use <b>both batteries together</b> to make the bulb shine as brightly as possible.</p>",
+  "explanation": "Join the batteries in series (+ to −), then to the bulb; the voltage doubles, so it is brighter.",
+  "parts": {
+   "0": {
+    "comps": [
+     "Battery 1",
+     "Battery 2",
+     "Bulb"
+    ]
+   }
+  }
+ },
+ "ce296dca540d93": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🍌.</p>",
+  "explanation": "Its mass is 120 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "3f186383a70986": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🥕.</p>",
+  "explanation": "Its mass is 80 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "523df6134de8d2": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🐚.</p>",
+  "explanation": "Its mass is 45 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "20aaaebaad0d7c": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🌰.</p>",
+  "explanation": "Its mass is 15 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "0af4b6241a9cd0": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🍉.</p>",
+  "explanation": "Its mass is 2500 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "3bb75f4547dff7": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🥔.</p>",
+  "explanation": "Its mass is 210 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "44f1628c275e20": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🪨.</p>",
+  "explanation": "Its mass is 640 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "706854047da566": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🌽.</p>",
+  "explanation": "Its mass is 330 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "072e04d52d2963": {
+  "stem": "<p>Add weights until the scale balances to find the mass of the 🍊.</p>",
+  "explanation": "Its mass is 165 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "3527c646310067": {
+  "stem": "<p>Prime numbers.</p>",
+  "explanation": "2 is the only even prime. Primes in the list: 11, 17, 23.",
+  "parts": {
+   "0": {
+    "q": "a) All prime numbers are odd. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the prime numbers.",
+    "opts": [
+     "11",
+     "15",
+     "17",
+     "21",
+     "23"
+    ]
+   }
+  }
+ },
+ "4c8d96b573dff2": {
+  "stem": "<p>The equation <span class=\"m\">3x − 5 = 10</span>.</p>",
+  "explanation": "3x = 15 ⇒ x = 5. Values greater than 4: 5 and 6.",
+  "parts": {
+   "0": {
+    "q": "a) The solution is x = 5. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all values that satisfy x > 4.",
+    "opts": [
+     "3",
+     "4",
+     "5",
+     "6"
+    ]
+   }
+  }
+ },
+ "dddcb57ecbea67": {
+  "stem": "<p>Regular polygons.</p>",
+  "explanation": "A square is a regular quadrilateral; a regular hexagon has 120° angles. Squares and equilateral triangles are regular.",
+  "parts": {
+   "0": {
+    "q": "a) Each interior angle of a regular hexagon is 120°. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the regular polygons.",
+    "opts": [
+     "Square",
+     "Non-square rectangle",
+     "Equilateral triangle",
+     "Non-square rhombus"
+    ]
+   }
+  }
+ },
+ "46efac2e980464": {
+  "stem": "<p>Data: <b>4, 7, 7, 9, 13</b>.</p>",
+  "explanation": "Mean 40 ÷ 5 = 8, median 7, mode 7, range 9.",
+  "parts": {
+   "0": {
+    "q": "a) The mean is 7. True or false?"
+   },
+   "1": {
+    "q": "b) Choose all the true statements.",
+    "opts": [
+     "The median is 7",
+     "The mode is 7",
+     "The range is 13",
+     "The mean is 8"
+    ]
+   }
+  }
+ },
+ "9a1e3c0dd13d0d": {
+  "stem": "<p>Percentages.</p>",
+  "explanation": "25% = ¼ = 0.25, and 50% of 80 = 40.",
+  "parts": {
+   "0": {
+    "q": "a) 50% of 80 is 40. True or false?"
+   },
+   "1": {
+    "q": "b) Choose everything equal to 25%.",
+    "opts": [
+     "¼",
+     "0.25",
+     "2.5",
+     "25/100"
+    ]
+   }
+  }
+ },
+ "76ce5af43c6015": {
+  "stem": "<p>Is it true?<br><b><span class=\"m\">(−4) × (−5) = 20</span></b></p>",
+  "explanation": "Negative × negative = positive."
+ },
+ "1db2a525fb7386": {
+  "stem": "<p>Is it true?<br><b><span class=\"m\">2(x + 3) = 2x + 3</span></b></p>",
+  "explanation": "Correct: 2(x + 3) = 2x + 6."
+ },
+ "77c8a83be8525a": {
+  "stem": "<p>Is it true?<br><b>The angles of a quadrilateral add up to 360°.</b></p>",
+  "explanation": "(4 − 2) × 180° = 360°."
+ },
+ "11215eed6a442e": {
+  "stem": "<p>Choose all expressions equal to <span class=\"m\">4x + 8</span>.</p>",
+  "explanation": "4(x + 2), 2(2x + 4) and 8 + 4x all equal 4x + 8.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "4(x + 2)",
+     "4x + 2",
+     "2(2x + 4)",
+     "8 + 4x"
+    ]
+   }
+  }
+ },
+ "67b5ecd3fbdb1e": {
+  "stem": "<p>Choose all the sets of lengths that form a right triangle.</p>",
+  "explanation": "3² + 4² = 5², 6² + 8² = 10², 5² + 12² = 13²; 2, 3, 4 does not work.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "3, 4, 5",
+     "2, 3, 4",
+     "6, 8, 10",
+     "5, 12, 13"
+    ]
+   }
+  }
+ },
+ "7a6f0521c59008": {
+  "stem": "<p>Choose all the numbers between 0.3 and 0.4.</p>",
+  "explanation": "0.35, ⅜ = 0.375 and 0.31 lie between 0.3 and 0.4.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "0.35",
+     "⅜",
+     "0.41",
+     "0.31",
+     "¼"
+    ]
+   }
+  }
+ },
+ "938a8d64849d29": {
+  "stem": "<p>Order the integers and fractions from smallest to largest.</p>",
+  "explanation": "−3 < −1.5 < 0 < ⅔ < 1.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "⅔",
+     "0",
+     "−3",
+     "−1.5",
+     "1"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "2133416a03fdb0": {
+  "stem": "<p>Order the powers from smallest to largest.</p>",
+  "explanation": "2³ = 8, 3² = 9, 2⁴ = 16, 5² = 25.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "2⁴",
+     "3²",
+     "5²",
+     "2³"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "3c370c42393ba5": {
+  "stem": "<p>Order the numbers in standard form from smallest to largest.</p>",
+  "explanation": "0.04 < 3 < 2000 < 15000.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "3 × 10⁰",
+     "2 × 10³",
+     "1.5 × 10⁴",
+     "4 × 10⁻²"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "7dc3db42e4c265": {
+  "stem": "<p>If <span class=\"m\">x = −2</span>, order the expressions by value, smallest first.</p>",
+  "explanation": "3x = −6, x − 1 = −3, x² = 4, 10 + x = 8.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "10 + x",
+     "x − 1",
+     "3x",
+     "x²"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "7375df1a532b9d": {
+  "stem": "<p>Order the polygons by the sum of their interior angles, least first.</p>",
+  "explanation": "Triangle 180° < quadrilateral 360° < pentagon 540° < hexagon 720°.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Quadrilateral",
+     "Triangle",
+     "Pentagon",
+     "Hexagon"
+    ],
+    "ends": [
+     "Least",
+     "Most"
+    ]
+   }
+  }
+ },
+ "b03aae5c33c8c8": {
+  "stem": "<p>Order the events from least to most likely when rolling a die.</p>",
+  "explanation": "A 7: 0; a 6: ⅙; an even number: ½; a number below 7: 1.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Rolling less than 7",
+     "Rolling an even number",
+     "Rolling a 6",
+     "Rolling a 7"
+    ],
+    "ends": [
+     "Least likely",
+     "Most likely"
+    ]
+   }
+  }
+ },
+ "f5bfc2dbe1a1dd": {
+  "stem": "<p>Order the areas from smallest to largest.</p>",
+  "explanation": "Triangle base 6 height 4: 12; square side 4: 16; rectangle 3 × 6: 18; circle radius 3: ≈ 28.3.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Circle, radius 3",
+     "Rectangle 3 × 6",
+     "Square, side 4",
+     "Triangle, base 6, height 4"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "f6ea15dbfe64e0": {
+  "stem": "<p>Order these numbers close to 3 from smallest to largest.</p>",
+  "explanation": "√10 ≈ 3.16, π ≈ 3.14, 22/7 ≈ 3.143. Order: π < 22/7 < √10 < 3.2.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "3.2",
+     "√10",
+     "22/7",
+     "π"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "23cdede7334103": {
+  "stem": "<p>Sort into rational and irrational numbers.</p>",
+  "explanation": "¾, −5, 0.25 and √9 = 3 are rational; √2 and π are irrational.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "¾",
+     "√2",
+     "−5",
+     "π",
+     "0.25",
+     "√9"
+    ],
+    "bins": [
+     "Rational",
+     "Irrational"
+    ]
+   }
+  }
+ },
+ "9d0ef3d24ce618": {
+  "stem": "<p>Sort the points: on the line <span class=\"m\">y = 2x + 1</span> or not?</p>",
+  "explanation": "(0, 1), (2, 5) and (−1, −1) are on it; (1, 4) and (3, 6) are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "(0, 1)",
+     "(1, 4)",
+     "(2, 5)",
+     "(3, 6)",
+     "(−1, −1)"
+    ],
+    "bins": [
+     "On the line",
+     "Not on the line"
+    ]
+   }
+  }
+ },
+ "8e67682916f8ea": {
+  "stem": "<p>Sort the triangles by their angles.</p>",
+  "explanation": "(60, 60, 60) and (50, 60, 70) acute; (30, 60, 90) and (45, 45, 90) right; (20, 40, 120) and (25, 25, 130) obtuse.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "60°, 60°, 60°",
+     "30°, 60°, 90°",
+     "20°, 40°, 120°",
+     "50°, 60°, 70°",
+     "45°, 45°, 90°",
+     "25°, 25°, 130°"
+    ],
+    "bins": [
+     "Acute",
+     "Right",
+     "Obtuse"
+    ]
+   }
+  }
+ },
+ "7b13ccaec9a305": {
+  "stem": "<p>Sort the relations: linear or not linear?</p>",
+  "explanation": "y = 3x − 2, y = x/2 + 1 and y = 5 are linear; y = x² and y = 1/x are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "y = 3x − 2",
+     "y = x²",
+     "y = x/2 + 1",
+     "y = 1/x",
+     "y = 5"
+    ],
+    "bins": [
+     "Linear",
+     "Not linear"
+    ]
+   }
+  }
+ },
+ "ac6aa23c001eb0": {
+  "stem": "<p>Sort the data: categorical or numerical?</p>",
+  "explanation": "Favourite colour and governorate are categorical; height, mass and number of siblings are numerical.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Favourite colour",
+     "Height in cm",
+     "Governorate",
+     "Mass in kg",
+     "Number of siblings"
+    ],
+    "bins": [
+     "Categorical",
+     "Numerical"
+    ]
+   }
+  }
+ },
+ "fc4adc223923dc": {
+  "stem": "<p>Sort: perfect squares or not?</p>",
+  "explanation": "16, 49, 81 and 144 are perfect squares; 20 and 50 are not.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "16",
+     "20",
+     "49",
+     "50",
+     "81",
+     "144"
+    ],
+    "bins": [
+     "Perfect square",
+     "Not a perfect square"
+    ]
+   }
+  }
+ },
+ "118278244f9d24": {
+  "stem": "<p>Sort the transformations by their effect.</p>",
+  "explanation": "Reflection, translation and rotation keep the size; enlargement by 2 and by ½ change it.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Reflection",
+     "Enlargement by 2",
+     "Translation",
+     "Rotation of 90°",
+     "Enlargement by ½"
+    ],
+    "bins": [
+     "Keeps the size",
+     "Changes the size"
+    ]
+   }
+  }
+ },
+ "7ed3285803d838": {
+  "stem": "<p>Sort the equations by their solution.</p>",
+  "explanation": "2x = 6 and x + 4 = 7 give 3; 5x = −15 and x − 1 = −4 give −3.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "2x = 6",
+     "5x = −15",
+     "x + 4 = 7",
+     "x − 1 = −4"
+    ],
+    "bins": [
+     "x = 3",
+     "x = −3"
+    ]
+   }
+  }
+ },
+ "417064d53a4011": {
+  "stem": "<p>Mark each statement true or false.</p>",
+  "explanation": "−3 + 7 = 4 true; 2⁰ = 0 false (it is 1); 0.5 = ½ true; √25 = 5 true.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "−3 + 7 = 4",
+     "2⁰ = 0",
+     "0.5 = ½",
+     "√25 = 5"
+    ]
+   }
+  }
+ },
+ "dd74b340732fcd": {
+  "stem": "<p>Is x = 2 a solution of each equation?</p>",
+  "explanation": "3x + 1 = 7 yes; x² = 4 yes; 5 − x = 2 no (3); 4x = 6 no.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Yes",
+     "No"
+    ],
+    "rows": [
+     "3x + 1 = 7",
+     "x² = 4",
+     "5 − x = 2",
+     "4x = 6"
+    ]
+   }
+  }
+ },
+ "8046477e2fac3c": {
+  "stem": "<p>Mark each angle statement true or false.</p>",
+  "explanation": "Vertically opposite angles are equal (true); supplementary angles add to 90° (false: 180°); a square's angle is 90° (true); an exterior angle equals the two opposite interior angles (true).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "Vertically opposite angles are equal",
+     "Supplementary angles add to 90°",
+     "Each angle of a square is 90°",
+     "A triangle's exterior angle = the two opposite interior angles"
+    ]
+   }
+  }
+ },
+ "638b4840f47f21": {
+  "stem": "<p>Is each number greater than, equal to or less than 1?</p>",
+  "explanation": "7/8 < 1, 9/9 = 1, 1.05 > 1, 10⁰ = 1.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "More than 1",
+     "Equal to 1",
+     "Less than 1"
+    ],
+    "rows": [
+     "7/8",
+     "9/9",
+     "1.05",
+     "10⁰"
+    ]
+   }
+  }
+ },
+ "f9f4462282928e": {
+  "stem": "<p>Data: 2, 3, 3, 5, 7. Mark each statement true or false.</p>",
+  "explanation": "Mean 4 (true), median 3 (true), mode 5 (false), range 5 (true).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "The mean is 4",
+     "The median is 3",
+     "The mode is 5",
+     "The range is 5"
+    ]
+   }
+  }
+ },
+ "9a4691370b7e57": {
+  "stem": "<p>Is each line's slope positive, negative or zero?</p>",
+  "explanation": "y = 3x + 1 positive; y = −2x + 5 negative; y = 4 zero; y = x/2 positive.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Positive",
+     "Negative",
+     "Zero"
+    ],
+    "rows": [
+     "y = 3x + 1",
+     "y = −2x + 5",
+     "y = 4",
+     "y = x/2"
+    ]
+   }
+  }
+ },
+ "abd096373b8629": {
+  "stem": "<p>Mark each statement about circles true or false.</p>",
+  "explanation": "Diameter is twice the radius (true); circumference = πr² (false: 2πr); area = πr² (true); all radii are equal (true).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "Diameter = 2 × radius",
+     "Circumference = πr²",
+     "Area = πr²",
+     "All radii of a circle are equal"
+    ]
+   }
+  }
+ },
+ "fb8df135d2fadc": {
+  "stem": "<p>Is each result positive, negative or zero?</p>",
+  "explanation": "(−2)³ = −8 negative; (−3)² = 9 positive; −4 + 4 = 0; (−6) ÷ (−2) = 3 positive.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Positive",
+     "Negative",
+     "Zero"
+    ],
+    "rows": [
+     "(−2)³",
+     "(−3)²",
+     "−4 + 4",
+     "(−6) ÷ (−2)"
+    ]
+   }
+  }
+ },
+ "fdb13934312590": {
+  "stem": "<p>Cards are numbered 1 to 10. How likely is each event?</p>",
+  "explanation": "Less than 11 certain; 12 impossible; an even number possible; a 7 possible.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Certain",
+     "Possible",
+     "Impossible"
+    ],
+    "rows": [
+     "A number less than 11",
+     "The number 12",
+     "An even number",
+     "The number 7"
+    ]
+   }
+  }
+ },
+ "57a54d958968b1": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "In y = 5x − 3 the slope is 5 and the y-intercept −3.",
+  "parts": {
+   "0": {
+    "text": "In y = 5x − 3 the slope is {{0}}, and the y-intercept is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "5",
+       "−3",
+       "3"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "901c7a1eac8ea7": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "2³ × 2² = 2⁵ = 32.",
+  "parts": {
+   "0": {
+    "text": "2³ × 2² = 2 to the power {{0}}, which equals {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "5",
+       "6",
+       "1"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "8b82582a0afb62": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "A hexagon's angles add to (6 − 2) × 180° = 720°; a regular one has 120° angles.",
+  "parts": {
+   "0": {
+    "text": "The interior angles of a hexagon add up to {{0}}°, and each angle of a regular hexagon is {{1}}°.",
+    "slots": [
+     {
+      "opts": [
+       "540",
+       "720",
+       "900"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "986532bf63d578": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "A bag has 3 red and 7 blue balls: P(red) = 3/10 = 0.3.",
+  "parts": {
+   "0": {
+    "text": "A bag has 3 red and 7 blue balls. The more likely colour is {{0}}, and P(red) = {{1}} (as a decimal).",
+    "slots": [
+     {
+      "opts": [
+       "red",
+       "blue"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "51e0fc0b1c1b4b": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "0.6 = 60% = 3/5.",
+  "parts": {
+   "0": {
+    "text": "0.6 equals {{0}}%, and the fraction {{1}}.",
+    "slots": [
+     {},
+     {
+      "opts": [
+       "3/5",
+       "6/100",
+       "1/6"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "78fcefe7517fc1": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "3(x − 4) = 3x − 12; when x = 5 its value is 3.",
+  "parts": {
+   "0": {
+    "text": "3(x − 4) = 3x − {{0}}, and its value when x = 5 is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "4",
+       "7",
+       "12"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "79acc6b5c181f7": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Reflection in the x-axis changes the sign of y: (3, 2) → (3, −2).",
+  "parts": {
+   "0": {
+    "text": "The image of (3, 2) after reflection in the {{0}} axis is (3, −2), so the image's y-coordinate is {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "x",
+       "y"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "b4f9aa32ca25fe": {
+  "stem": "<p>Choose the right answer.</p>",
+  "explanation": "√64 = 8 and ∛27 = 3.",
+  "parts": {
+   "0": {
+    "text": "√64 = {{0}}, and ∛27 = {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "6",
+       "8",
+       "32"
+      ]
+     },
+     {
+      "opts": [
+       "3",
+       "9",
+       "13.5"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "d31a081c078e1d": {
+  "stem": "<p>Choose the right answer.</p>",
+  "explanation": "Line graphs show change over time; pie charts show parts of a whole.",
+  "parts": {
+   "0": {
+    "text": "To show temperature over a month we use a {{0}}, and to show parts of a whole we use a {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "line graph",
+       "pie chart"
+      ]
+     },
+     {
+      "opts": [
+       "line graph",
+       "pie chart"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "89384e7e24ff22": {
+  "stem": "<p>Place the marker at <b>−7</b>.</p>",
+  "explanation": "−7 is between −8 and −6."
+ },
+ "a3aa1576be7350": {
+  "stem": "<p>Place the marker at <b>−1.75</b>.</p>",
+  "explanation": "−1.75 is between −2 and −1, nearer −2."
+ },
+ "43d71bc0deaa53": {
+  "stem": "<p>Place the marker at <span class=\"m\">−6 + 8</span>.</p>",
+  "explanation": "−6 + 8 = 2."
+ },
+ "3d91257e43539c": {
+  "stem": "<p>Place the marker at <span class=\"m\">(−2) × 3</span>.</p>",
+  "explanation": "(−2) × 3 = −6."
+ },
+ "f752f05e0592b9": {
+  "stem": "<p>Place the marker at <b>5/4</b>.</p>",
+  "explanation": "5/4 = 1¼."
+ },
+ "2c5e5c4407a4ae": {
+  "stem": "<p>Place the marker at <b>√13</b> (to the nearest tenth).</p>",
+  "explanation": "3.6² = 12.96 ≈ 13."
+ },
+ "458af6e6121bc3": {
+  "stem": "<p>Place the marker at <b>−0.3</b>.</p>",
+  "explanation": "−0.3 is between −0.5 and 0."
+ },
+ "998813d9315bce": {
+  "stem": "<p>Place the midpoint of <b>A(−4, 2)</b> and <b>B(2, −2)</b>.</p>",
+  "explanation": "((−4 + 2) ÷ 2, (2 − 2) ÷ 2) = (−1, 0)."
+ },
+ "8a8dce1c608e01": {
+  "stem": "<p>Rotate <b>P(3, 1)</b> by <b>180°</b> about the origin and place its image.</p>",
+  "explanation": "180° rotation: (x, y) → (−x, −y) = (−3, −1)."
+ },
+ "92c2aa05a2178e": {
+  "stem": "<p>Place two points on the line <span class=\"m\">y = −x + 3</span>.</p>",
+  "explanation": "For example (0, 3) and (3, 0)."
+ },
+ "2cb147ece31fc9": {
+  "stem": "<p>Point <b>A(0, 4)</b> is drawn. Place <b>B</b> so the slope of AB is <b>−½</b>.</p>",
+  "explanation": "For example B(2, 3) or B(4, 2)."
+ },
+ "3881e14119eb2f": {
+  "stem": "<p>Vertices <b>A(1, 1)</b>, <b>B(5, 1)</b> and <b>C(5, 4)</b>. Place the fourth vertex <b>D</b> to complete the rectangle.</p>",
+  "explanation": "D(1, 4)."
+ },
+ "5e900ec493ab63": {
+  "stem": "<p>Scores of 30 students out of 40, grouped: <b>0–9: 4, 10–19: 9, 20–29: 12, 30–39: 5</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "0–9",
+     "10–19",
+     "20–29",
+     "30–39"
+    ],
+    "ylabel": "Frequency"
+   }
+  }
+ },
+ "9e086e48ae8cbd": {
+  "stem": "<p>Visitors to Nizwa Fort: <b>2018: 20, 2020: 24, 2022: 30, 2024: 36</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "2018",
+     "2020",
+     "2022",
+     "2024"
+    ],
+    "ylabel": "Tourists (thousands)"
+   }
+  }
+ },
+ "b159332835ad68": {
+  "stem": "<p>Shares of answers to a multiple-choice question (total 100%): <b>A: 15, B: 25, C: 35, D: 25</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "ylabel": "Percentage"
+   }
+  }
+ },
+ "b97d871ebab3ae": {
+  "stem": "<p>School canteen meals; the mean is 10: <b>Sat: 8, Sun: 12, Mon: 10, Tue: 14, Wed: 6</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Sat",
+     "Sun",
+     "Mon",
+     "Tue",
+     "Wed"
+    ],
+    "ylabel": "Meals (tens)"
+   }
+  }
+ },
+ "8b9c78de3e2ad2": {
+  "stem": "<p>Results of rolling a die 60 times: <b>1: 9, 2: 11, 3: 10, 4: 8, 5: 12, 6: 10</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "ylabel": "Times"
+   }
+  }
+ },
+ "7e22b82bf8d2ac": {
+  "stem": "<p>A company's sales over a year: <b>Q1: 40, Q2: 55, Q3: 50, Q4: 65</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Q1",
+     "Q2",
+     "Q3",
+     "Q4"
+    ],
+    "ylabel": "Sales (thousand rials)"
+   }
+  }
+ },
+ "5db3a396fae4e2": {
+  "stem": "<p>How 200 students get to school, in per cent: <b>Bus: 45, Car: 30, Walking: 15, Bicycle: 10</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Bus",
+     "Car",
+     "Walking",
+     "Bicycle"
+    ],
+    "ylabel": "Percentage"
+   }
+  }
+ },
+ "ca11be4e8123bd": {
+  "stem": "<p>A substance's solubility rises 4 g every 10 °C: <b>10 °C: 6, 20 °C: 10, 30 °C: 14, 40 °C: 18</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "10 °C",
+     "20 °C",
+     "30 °C",
+     "40 °C"
+    ],
+    "ylabel": "Solubility (g per 100 g water)"
+   }
+  }
+ },
+ "1af9a4c32cf89f": {
+  "stem": "<p>The left pan holds <b>2</b> identical 🧱. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 300 g, so 2x = 300 and each has a mass of 150 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "eff1375eec0f12": {
+  "stem": "<p>The left pan holds <b>3</b> identical 📦. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 240 g, so 3x = 240 and each has a mass of 80 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "fd202a62476ef4": {
+  "stem": "<p>The left pan holds <b>4</b> identical 🥫. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 500 g, so 4x = 500 and each has a mass of 125 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "ec59089ae4c06e": {
+  "stem": "<p>The left pan holds <b>5</b> identical 🔩. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 150 g, so 5x = 150 and each has a mass of 30 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "17b22733f6951e": {
+  "stem": "<p>The left pan holds <b>2</b> identical 📗. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 520 g, so 2x = 520 and each has a mass of 260 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "145cb75d14c6fa": {
+  "stem": "<p>The left pan holds <b>3</b> identical 🧴. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 630 g, so 3x = 630 and each has a mass of 210 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "81c8cb0dd9f265": {
+  "stem": "<p>The left pan holds <b>2</b> identical 🥥. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 850 g, so 2x = 850 and each has a mass of 425 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "51b1ef41251d97": {
+  "stem": "<p>The left pan holds <b>6</b> identical 🍯. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 300 g, so 6x = 300 and each has a mass of 50 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "f8ac93e36085a0": {
+  "stem": "<p>The left pan holds <b>8</b> identical 🎲. Add weights until the scale balances.</p>",
+  "explanation": "It balances at 120 g, so 8x = 120 and each has a mass of 15 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "90164130a2bec6": {
+  "stem": "<p>A runner covers <b>400 m</b> in <b>80 seconds</b>.</p>",
+  "explanation": "Speed = 400 ÷ 80 = 5 m/s (an average speed).",
+  "parts": {
+   "0": {
+    "q": "a) Speed = distance ÷ time. True or false?"
+   },
+   "1": {
+    "q": "b) What is the speed?",
+    "unit": "m/s"
+   }
+  }
+ },
+ "4e330a5d3140dd": {
+  "stem": "<p>An object has a mass of <b>120 g</b> and a volume of <b>40 cm³</b>.</p>",
+  "explanation": "Density = 120 ÷ 40 = 3 g/cm³ > 1, so it sinks in water.",
+  "parts": {
+   "0": {
+    "q": "a) This object floats on water. True or false?"
+   },
+   "1": {
+    "q": "b) What is its density?",
+    "unit": "g/cm³"
+   }
+  }
+ },
+ "a7f8a90331413b": {
+  "stem": "<p>A <b>9V</b> battery is connected to a <b>3Ω</b> resistor.</p>",
+  "explanation": "I = V ÷ R = 9 ÷ 3 = 3 A. More resistance means less current.",
+  "parts": {
+   "0": {
+    "q": "a) More resistance increases the current. True or false?"
+   },
+   "1": {
+    "q": "b) What is the current?",
+    "unit": "A"
+   }
+  }
+ },
+ "6c7d5754b45b3b": {
+  "stem": "<p>A student's heart beats <b>18 times</b> in <b>15 seconds</b>.</p>",
+  "explanation": "Per minute: 18 × 4 = 72 beats. The heart pumps blood into arteries.",
+  "parts": {
+   "0": {
+    "q": "a) The heart pumps blood to the body through arteries. True or false?"
+   },
+   "1": {
+    "q": "b) How many beats per minute?",
+    "unit": "beats"
+   }
+  }
+ },
+ "26cc4337b8e681": {
+  "stem": "<p>Temperature falls about <b>6 °C</b> for every <b>1 km</b> of height. It is <b>32 °C</b> at the foot of a mountain.</p>",
+  "explanation": "At 2 km: 32 − 12 = 20 °C. That is why Jebel Akhdar is cooler than the coast.",
+  "parts": {
+   "0": {
+    "q": "a) Mountain tops are usually cooler than plains. True or false?"
+   },
+   "1": {
+    "q": "b) What is the temperature at a height of 2 km?",
+    "unit": "°C"
+   }
+  }
+ },
+ "d252abba9f0b95": {
+  "stem": "<p>Levels of organisation in a living thing.</p>",
+  "explanation": "The heart and stomach are organs. Order: cell → tissue → organ → system.",
+  "parts": {
+   "0": {
+    "q": "a) Choose all the organs.",
+    "opts": [
+     "Heart",
+     "Blood cell",
+     "Stomach",
+     "Digestive system"
+    ]
+   },
+   "1": {
+    "q": "b) Order from simplest to most complex.",
+    "items": [
+     "System",
+     "Organ",
+     "Tissue",
+     "Cell"
+    ],
+    "ends": [
+     "Simplest",
+     "Most complex"
+    ]
+   }
+  }
+ },
+ "0175611580f9e1": {
+  "stem": "<p>The electromagnetic spectrum.</p>",
+  "explanation": "UV, X-rays and gamma carry high energy and can harm cells. By wavelength: radio > microwave > visible > X-ray.",
+  "parts": {
+   "0": {
+    "q": "a) Choose the radiation that can harm cells with long exposure.",
+    "opts": [
+     "Ultraviolet",
+     "Radio waves",
+     "X-rays",
+     "Gamma rays"
+    ]
+   },
+   "1": {
+    "q": "b) Order from longest to shortest wavelength.",
+    "items": [
+     "Visible light",
+     "Radio",
+     "X-ray",
+     "Microwave"
+    ],
+    "ends": [
+     "Longest",
+     "Shortest"
+    ]
+   }
+  }
+ },
+ "3ba27beb6e4c72": {
+  "stem": "<p>The planets.</p>",
+  "explanation": "Jupiter, Saturn, Uranus and Neptune are gas giants. From the Sun: Mercury, Venus, Earth, Mars.",
+  "parts": {
+   "0": {
+    "q": "a) Choose the gas giants.",
+    "opts": [
+     "Jupiter",
+     "Mars",
+     "Saturn",
+     "Venus"
+    ]
+   },
+   "1": {
+    "q": "b) Order the rocky planets from nearest the Sun.",
+    "items": [
+     "Mars",
+     "Earth",
+     "Venus",
+     "Mercury"
+    ],
+    "ends": [
+     "Nearest",
+     "Farthest"
+    ]
+   }
+  }
+ },
+ "6a6140ea4c5ae1": {
+  "stem": "<p>Digesting food.</p>",
+  "explanation": "Enzymes are made in the mouth, stomach and small intestine. Order: mouth → oesophagus → stomach → small intestine → large intestine.",
+  "parts": {
+   "0": {
+    "q": "a) Choose where chemical digestion happens.",
+    "opts": [
+     "Mouth",
+     "Stomach",
+     "Small intestine",
+     "Oesophagus"
+    ]
+   },
+   "1": {
+    "q": "b) Order the path of food.",
+    "items": [
+     "Stomach",
+     "Small intestine",
+     "Large intestine",
+     "Oesophagus",
+     "Mouth"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "44934e9ef6e1ce": {
+  "stem": "<p>Is it true?<br><b>Light travels faster than sound.</b></p>",
+  "explanation": "That is why we see lightning before we hear thunder."
+ },
+ "0d067bdf724832": {
+  "stem": "<p>Is it true?<br><b>Antibiotics kill viruses.</b></p>",
+  "explanation": "Antibiotics treat bacteria, not viruses."
+ },
+ "6c912f05015239": {
+  "stem": "<p>Is it true?<br><b>Sedimentary rocks can contain fossils.</b></p>",
+  "explanation": "They form in layers that bury remains of living things."
+ },
+ "830646e720f07f": {
+  "stem": "<p>A worker lifts a box with a force of <b>250 N</b> through <b>2 m</b>. How much work is done?</p>",
+  "explanation": "Work = 250 × 2 = 500 J.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "J"
+   }
+  }
+ },
+ "c28c00e91433c8": {
+  "stem": "<p>What is the weight of an <b>8 kg</b> object on Earth? (g = 10 N/kg)</p>",
+  "explanation": "W = 8 × 10 = 80 N.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "N"
+   }
+  }
+ },
+ "1b1c5f02c89b45": {
+  "stem": "<p><b>25 g</b> of salt is dissolved in <b>500 mL</b> of water. What is the concentration in g/L?</p>",
+  "explanation": "500 mL = 0.5 L; 25 ÷ 0.5 = 50 g/L.",
+  "parts": {
+   "0": {
+    "q": "",
+    "unit": "g/L"
+   }
+  }
+ },
+ "9f7fa1078aa07f": {
+  "stem": "<p>Choose all the chemical changes.</p>",
+  "explanation": "Burning fuel, rusting and dough fermenting make new substances.",
+  "parts": {
+   "0": {
+    "q": "",
+    "opts": [
+     "Burning fuel",
+     "Dissolving sugar",
+     "Iron rusting",
+     "Dough fermenting",
+     "Breaking glass"
+    ]
+   }
+  }
+ },
+ "b0cc343a38ea14": {
+  "stem": "<p>Order the materials by density, least first.</p>",
+  "explanation": "Air < wood (~0.6) < water (1) < iron (~7.9).",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Iron",
+     "Air",
+     "Wood",
+     "Water"
+    ],
+    "ends": [
+     "Least",
+     "Most"
+    ]
+   }
+  }
+ },
+ "b1febd3056f3d5": {
+  "stem": "<p>Order from smallest to largest.</p>",
+  "explanation": "Moon < Earth < Sun < the Milky Way.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "The Milky Way",
+     "The Sun",
+     "The Moon",
+     "The Earth"
+    ],
+    "ends": [
+     "Smallest",
+     "Largest"
+    ]
+   }
+  }
+ },
+ "86e1a211180550": {
+  "stem": "<p>Order the steps of distilling pure water from salt water.</p>",
+  "explanation": "Heat → evaporation → condensation in the condenser → collect pure water.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Heat the salt water",
+     "Vapour condenses in the condenser",
+     "Water evaporates",
+     "Collect the pure water"
+    ],
+    "ends": [
+     "Start",
+     "End"
+    ]
+   }
+  }
+ },
+ "03b99b98a1eb23": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Photosynthesis happens in chloroplasts and gives off oxygen.",
+  "parts": {
+   "0": {
+    "text": "Photosynthesis takes place in the {{0}}, and gives off {{1}} gas.",
+    "slots": [
+     {
+      "opts": [
+       "nucleus",
+       "chloroplasts",
+       "vacuole"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "ff4d93ba1cd721": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Electrons are negative; protons are positive.",
+  "parts": {
+   "0": {
+    "text": "An electron's charge is {{0}}, and the positive particle in the nucleus is the {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "positive",
+       "negative",
+       "neutral"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "aac2336d0ec7df": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Acids have pH below 7; bases above 7.",
+  "parts": {
+   "0": {
+    "text": "Lemon juice is {{0}}, and its pH is less than {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "acidic",
+       "basic",
+       "neutral"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "dffe45329d4b01": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Kidneys clean the blood; lungs remove carbon dioxide.",
+  "parts": {
+   "0": {
+    "text": "The {{0}} clean waste from the blood, and the lungs remove {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "kidneys",
+       "stomach",
+       "intestines"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "653bb1be1c737f": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Igneous rocks form from cooled magma; marble is metamorphic.",
+  "parts": {
+   "0": {
+    "text": "Basalt is an {{0}} rock, while marble is a {{1}} rock.",
+    "slots": [
+     {
+      "opts": [
+       "igneous",
+       "sedimentary",
+       "metamorphic"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "ab00537bdda839": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "In parallel, if one bulb fails the other stays lit.",
+  "parts": {
+   "0": {
+    "text": "In {{0}}, if one bulb fails the others stay lit, and we measure current with an {{1}}.",
+    "slots": [
+     {
+      "opts": [
+       "series",
+       "parallel"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "513ec2b4e81482": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "The atmosphere is about 78% nitrogen and 21% oxygen.",
+  "parts": {
+   "0": {
+    "text": "The most common gas in air is {{0}}, and oxygen makes up about {{1}}%.",
+    "slots": [
+     {
+      "opts": [
+       "oxygen",
+       "nitrogen",
+       "carbon dioxide"
+      ]
+     },
+     {}
+    ]
+   }
+  }
+ },
+ "0966fd4269fe9d": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Traits pass on through genes in DNA inside the nucleus.",
+  "parts": {
+   "0": {
+    "text": "Inherited traits pass on through {{0}}, which are sections of a molecule called {{1}}.",
+    "slots": [
+     {},
+     {}
+    ]
+   }
+  }
+ },
+ "f27b80bb99e544": {
+  "stem": "<p>Complete.</p>",
+  "explanation": "Sound cannot travel through a vacuum because it needs a medium.",
+  "parts": {
+   "0": {
+    "text": "Sound cannot travel through a {{0}} because it needs a medium; it is a {{1}} wave.",
+    "slots": [
+     {},
+     {}
+    ]
+   }
+  }
+ },
+ "200918d1b5f4e2": {
+  "stem": "<p>Is each structure in plant cells only, animal cells only, or both?</p>",
+  "explanation": "Wall and chloroplasts are plant-only; nucleus and membrane are in both.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Plant only",
+     "Both"
+    ],
+    "rows": [
+     "Cell wall",
+     "Nucleus",
+     "Chloroplasts",
+     "Cell membrane"
+    ]
+   }
+  }
+ },
+ "48cb08560a3204": {
+  "stem": "<p>Element, compound or mixture?</p>",
+  "explanation": "Gold element, water compound, orange juice mixture, carbon dioxide compound.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Element",
+     "Compound",
+     "Mixture"
+    ],
+    "rows": [
+     "Gold",
+     "Water",
+     "Orange juice",
+     "Carbon dioxide"
+    ]
+   }
+  }
+ },
+ "b293d98e4d6d26": {
+  "stem": "<p>How is heat transferred in each case?</p>",
+  "explanation": "Spoon in tea conduction; water currents in a pot convection; the Sun's heat radiation; warming room air convection.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Conduction",
+     "Convection",
+     "Radiation"
+    ],
+    "rows": [
+     "A metal spoon heats up in tea",
+     "Water circulates in a pot on the stove",
+     "The Sun's heat reaches us",
+     "Room air warms from a heater"
+    ]
+   }
+  }
+ },
+ "3410cd8f5d580f": {
+  "stem": "<p>Mark each statement true or false.</p>",
+  "explanation": "The Moon orbits Earth (true); seasons come from distance to the Sun (false: axis tilt); the Sun is a star (true); a light-year is a time unit (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "The Moon orbits the Earth",
+     "Seasons are caused by changing distance from the Sun",
+     "The Sun is a star",
+     "A light-year is a unit of time"
+    ]
+   }
+  }
+ },
+ "10f63e29e4eaf3": {
+  "stem": "<p>Producer, consumer or decomposer?</p>",
+  "explanation": "Algae producer; fish and eagle consumers; soil bacteria decomposer.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Producer",
+     "Consumer",
+     "Decomposer"
+    ],
+    "rows": [
+     "Algae",
+     "Fish",
+     "Soil bacteria",
+     "Eagle"
+    ]
+   }
+  }
+ },
+ "f4e73994aec1c0": {
+  "stem": "<p>Is each wave longitudinal or transverse?</p>",
+  "explanation": "Sound is longitudinal; light, water-surface waves and radio waves are transverse.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Longitudinal",
+     "Transverse"
+    ],
+    "rows": [
+     "Sound",
+     "Light",
+     "Water-surface waves",
+     "Radio waves"
+    ]
+   }
+  }
+ },
+ "7417b359a4d458": {
+  "stem": "<p>Mark each statement about the nervous and immune systems true or false.</p>",
+  "explanation": "The brain controls the body (true); white blood cells make antibodies (true); nerves carry blood (false); vaccines hold very strong germs (false).",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "True",
+     "False"
+    ],
+    "rows": [
+     "The brain controls body activities",
+     "White blood cells make antibodies",
+     "Nerves carry blood",
+     "A vaccine contains very strong germs"
+    ]
+   }
+  }
+ },
+ "e5a3eea9eaac01": {
+  "stem": "<p>Does each quantity increase, decrease or stay the same?</p>",
+  "explanation": "Pressure rises with depth; current falls with more resistance (same voltage); mass stays the same on the Moon; weight decreases there.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Increases",
+     "Decreases",
+     "Stays the same"
+    ],
+    "rows": [
+     "Water pressure as you dive deeper",
+     "Current when resistance increases",
+     "An astronaut's mass on the Moon",
+     "An astronaut's weight on the Moon"
+    ]
+   }
+  }
+ },
+ "ac2ebb76215d3a": {
+  "stem": "<p>Does each event usually happen at plate boundaries?</p>",
+  "explanation": "Earthquakes, volcanoes and mountain building occur at plate boundaries; tides are caused by the Moon's gravity.",
+  "parts": {
+   "0": {
+    "q": "",
+    "cols": [
+     "Yes",
+     "No"
+    ],
+    "rows": [
+     "Earthquakes",
+     "Volcanoes",
+     "Tides",
+     "Mountain ranges forming"
+    ]
+   }
+  }
+ },
+ "ab664528e31216": {
+  "stem": "<p>Sort the microorganisms.</p>",
+  "explanation": "Salmonella and yoghurt bacteria are bacteria; yeast and mould are fungi; flu and cold viruses are viruses.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Salmonella",
+     "Yeast",
+     "Flu virus",
+     "Yoghurt bacteria",
+     "Bread mould",
+     "Common cold virus"
+    ],
+    "bins": [
+     "Bacteria",
+     "Fungi",
+     "Viruses"
+    ]
+   }
+  }
+ },
+ "5be34a1078513a": {
+  "stem": "<p>Sort the energy changes.</p>",
+  "explanation": "Lamps and fans use electricity; batteries and fuel store chemical energy.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Lamp",
+     "Battery",
+     "Fan",
+     "Car fuel",
+     "Speaker",
+     "Food"
+    ],
+    "bins": [
+     "Turns electricity into another form",
+     "Stores chemical energy"
+    ]
+   }
+  }
+ },
+ "cc8c31bdba7df2": {
+  "stem": "<p>Sort into metals and non-metals.</p>",
+  "explanation": "Iron, copper and aluminium are metals; sulfur, oxygen and carbon are non-metals.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Iron",
+     "Sulfur",
+     "Copper",
+     "Oxygen",
+     "Aluminium",
+     "Carbon"
+    ],
+    "bins": [
+     "Metal",
+     "Non-metal"
+    ]
+   }
+  }
+ },
+ "96d3425673b856": {
+  "stem": "<p>Sort into weather and climate.</p>",
+  "explanation": "Weather is short-term; climate is the pattern over years.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Heavy rain today in Salalah",
+     "Muscat's summers are usually hot every year",
+     "Strong winds expected tomorrow",
+     "Dhofar's khareef comes every summer"
+    ],
+    "bins": [
+     "Weather",
+     "Climate"
+    ]
+   }
+  }
+ },
+ "2a854c43a69c29": {
+  "stem": "<p>Sort into sexual and asexual reproduction.</p>",
+  "explanation": "Bacteria splitting, palm offshoots and potato tubers are asexual; seeds from flowers and fertilised eggs are sexual.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Bacteria splitting",
+     "Seeds from a pollinated flower",
+     "Date-palm offshoots",
+     "A fertilised egg",
+     "Potato tubers"
+    ],
+    "bins": [
+     "Sexual",
+     "Asexual"
+    ]
+   }
+  }
+ },
+ "b93604b50c21ea": {
+  "stem": "<p>Sort into acids and bases.</p>",
+  "explanation": "Vinegar, lemon and stomach acid are acidic; soap, toothpaste and ammonia are basic.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Vinegar",
+     "Soap",
+     "Lemon juice",
+     "Toothpaste",
+     "Stomach acid",
+     "Household ammonia"
+    ],
+    "bins": [
+     "Acid",
+     "Base"
+    ]
+   }
+  }
+ },
+ "67d114074185f8": {
+  "stem": "<p>Sort the energy sources by CO₂ released while running.</p>",
+  "explanation": "Coal, oil and gas release CO₂; solar, wind and hydro do not while running.",
+  "parts": {
+   "0": {
+    "q": "",
+    "items": [
+     "Coal",
+     "Solar power",
+     "Natural gas",
+     "Wind power",
+     "Oil",
+     "Hydroelectric power"
+    ],
+    "bins": [
+     "Release CO₂",
+     "Release no CO₂"
+    ]
+   }
+  }
+ },
+ "17bc09c9eab5f2": {
+  "stem": "<p>Set the thermometer to the <b>boiling point of water</b> at sea level.</p>",
+  "explanation": "Water boils at 100 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "c308fca073fb34": {
+  "stem": "<p>Set the thermometer to the <b>melting point of ice</b>.</p>",
+  "explanation": "Ice melts at 0 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "af06f3018a04d4": {
+  "stem": "<p>Set the medical thermometer to normal <b>human body temperature</b>.</p>",
+  "explanation": "Normal body temperature is about 37 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "44ee989da772d8": {
+  "stem": "<p>Water at <b>40 °C</b> is heated, rising <b>4 °C a minute</b> for <b>6 minutes</b>. Set the final temperature.</p>",
+  "explanation": "40 + 4 × 6 = 64 °C.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "b7f0383f8c2159": {
+  "stem": "<p>A cylinder holds <b>50 mL</b> of water. A stone of volume <b>18 cm³</b> is dropped in. Set the new level.</p>",
+  "explanation": "50 + 18 = 68 mL.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "bb2cd9a4253711": {
+  "stem": "<p>An object has a mass of <b>50 g</b> and a density of <b>2 g/cm³</b>. Work out its volume, then set the cylinder to that many millilitres.</p>",
+  "explanation": "Volume = 50 ÷ 2 = 25 cm³ = 25 mL.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "f8e2dfa72c3e11": {
+  "stem": "<p>A cylinder holds <b>250 mL</b> of water and <b>70 mL</b> evaporates. Set the remaining level.</p>",
+  "explanation": "250 − 70 = 180 mL.",
+  "parts": {
+   "0": {
+    "unit": "mL"
+   }
+  }
+ },
+ "a9e0a25f787721": {
+  "stem": "<p>The air high in the atmosphere is <b>−15 °C</b>. Set the thermometer.</p>",
+  "explanation": "−15 is between −20 and −10.",
+  "parts": {
+   "0": {
+    "unit": "°C"
+   }
+  }
+ },
+ "f7e25a76cedafa": {
+  "stem": "<p>A bike moves at a steady <b>1 m/s</b> from the start. Place two points on the distance–time graph.</p>",
+  "explanation": "Distance = 1 × time.",
+  "parts": {
+   "0": {
+    "xlabel": "Time (s)",
+    "ylabel": "Distance (m)"
+   }
+  }
+ },
+ "527a37a3fbc041": {
+  "stem": "<p>A toy car moves at a steady <b>3 m/s</b>. Place two points on the distance–time graph.</p>",
+  "explanation": "Distance = 3 × time, e.g. (2, 6) and (4, 12).",
+  "parts": {
+   "0": {
+    "xlabel": "Time (s)",
+    "ylabel": "Distance (m)"
+   }
+  }
+ },
+ "ddafac13ba4659": {
+  "stem": "<p>A spring stretches <b>2 cm</b> for every <b>100 g</b> hung on it. Place two points on the extension–mass graph.</p>",
+  "explanation": "Extension = 2 × hundreds of grams.",
+  "parts": {
+   "0": {
+    "xlabel": "Mass hung (100 g)",
+    "ylabel": "Extension (cm)"
+   }
+  }
+ },
+ "15ad034babd1aa": {
+  "stem": "<p>Water at <b>10 °C</b> warms by <b>4 °C each minute</b>. Place two points on the temperature–time graph.</p>",
+  "explanation": "Temperature = 10 + 4 × time.",
+  "parts": {
+   "0": {
+    "xlabel": "Time (min)",
+    "ylabel": "Temperature (°C)"
+   }
+  }
+ },
+ "65d63cc89ceb7e": {
+  "stem": "<p>A <b>2Ω</b> resistor. Place two points on the current–voltage graph.</p>",
+  "explanation": "I = V ÷ 2, e.g. (4, 2) and (8, 4).",
+  "parts": {
+   "0": {
+    "xlabel": "Voltage (V)",
+    "ylabel": "Current (A)"
+   }
+  }
+ },
+ "a1e9fd0777630d": {
+  "stem": "<p>A plant is <b>2 cm</b> tall and grows <b>1 cm a day</b>. Place two points on the graph.</p>",
+  "explanation": "Height = 2 + number of days.",
+  "parts": {
+   "0": {
+    "xlabel": "Days",
+    "ylabel": "Plant height (cm)"
+   }
+  }
+ },
+ "0555fbc8f7e6f3": {
+  "stem": "<p>Water pressure rises by <b>one unit</b> for every <b>metre</b> of depth (zero at the surface). Place two points.</p>",
+  "explanation": "Extra pressure = depth.",
+  "parts": {
+   "0": {
+    "xlabel": "Depth (m)",
+    "ylabel": "Extra pressure (units)"
+   }
+  }
+ },
+ "824e3dcf05d3ee": {
+  "stem": "<p>A walker moves at <b>4 km/h</b>. Place two points on the distance–time graph.</p>",
+  "explanation": "Distance = 4 × time.",
+  "parts": {
+   "0": {
+    "xlabel": "Time (h)",
+    "ylabel": "Distance (km)"
+   }
+  }
+ },
+ "e886c11aa2b79d": {
+  "stem": "<p>An air conditioner uses <b>2 kWh</b> every hour. Place two points on the energy graph.</p>",
+  "explanation": "Energy = 2 × hours.",
+  "parts": {
+   "0": {
+    "xlabel": "Hours",
+    "ylabel": "Energy (kWh)"
+   }
+  }
+ },
+ "988b84f5c09d24": {
+  "stem": "<p>Breathing rate with activity: <b>Rest: 14, Walk: 22, Jog: 34, Run: 48</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Rest",
+     "Walk",
+     "Jog",
+     "Run"
+    ],
+    "ylabel": "Breaths per minute"
+   }
+  }
+ },
+ "ae78989307cb06": {
+  "stem": "<p>Composition of dry air: <b>Nitrogen: 78, Oxygen: 21, Other gases: 1</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Nitrogen",
+     "Oxygen",
+     "Other gases"
+    ],
+    "ylabel": "Percentage"
+   }
+  }
+ },
+ "b3ed88a52b2e9b": {
+  "stem": "<p>Comparing how well materials conduct heat: <b>Copper: 9, Iron: 6, Aluminium: 8, Wood: 1</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Copper",
+     "Iron",
+     "Aluminium",
+     "Wood"
+    ],
+    "ylabel": "Heat conduction (relative)"
+   }
+  }
+ },
+ "9bcfc8c5805d0e": {
+  "stem": "<p>Approximate gravity on different bodies: <b>Mars: 4, Earth: 10, Moon: 2, Jupiter: 25</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Mars",
+     "Earth",
+     "Moon",
+     "Jupiter"
+    ],
+    "ylabel": "Gravity (N/kg)"
+   }
+  }
+ },
+ "e8b2406014487a": {
+  "stem": "<p>A model city's electricity sources (total 100%): <b>Solar: 20, Wind: 10, Gas: 65, Other: 5</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Solar",
+     "Wind",
+     "Gas",
+     "Other"
+    ],
+    "ylabel": "Percentage"
+   }
+  }
+ },
+ "6a88a224b8773e": {
+  "stem": "<p>Oxygen given off by a water plant in light: <b>0 min: 2, 5 min: 8, 10 min: 14, 15 min: 20</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "0 min",
+     "5 min",
+     "10 min",
+     "15 min"
+    ],
+    "ylabel": "Gas volume (mL)"
+   }
+  }
+ },
+ "e9da8fb80c7923": {
+  "stem": "<p>Average maximum temperature in Muscat: <b>Jan: 25, Apr: 33, Jul: 36, Oct: 32</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Jan",
+     "Apr",
+     "Jul",
+     "Oct"
+    ],
+    "ylabel": "Average maximum (°C)"
+   }
+  }
+ },
+ "c4c78662226a45": {
+  "stem": "<p>Force needed to turn a nut with a spanner at different distances: <b>10 cm: 12, 20 cm: 6, 30 cm: 4, 40 cm: 3</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "10 cm",
+     "20 cm",
+     "30 cm",
+     "40 cm"
+    ],
+    "ylabel": "Force needed (N)"
+   }
+  }
+ },
+ "ef668a9232fb99": {
+  "stem": "<p>Microorganisms in a soil sample (total 100%): <b>Bacteria: 40, Fungi: 25, Algae: 20, Protists: 15</b>. Complete the bar graph.</p>",
+  "explanation": "Raise each bar to its value.",
+  "parts": {
+   "0": {
+    "cats": [
+     "Bacteria",
+     "Fungi",
+     "Algae",
+     "Protists"
+    ],
+    "ylabel": "Percentage"
+   }
+  }
+ },
+ "a82243c3a0b774": {
+  "stem": "<p>Design a circuit where <b>the ammeter reads 1 A</b>.</p>",
+  "explanation": "R = 3 ÷ 1 = 3Ω: use R3, or R1 and R2 in series.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "R1",
+     "R2",
+     "R3"
+    ]
+   }
+  }
+ },
+ "ee121d0039fea7": {
+  "stem": "<p>Design a circuit where <b>the ammeter reads 3 A</b>.</p>",
+  "explanation": "R = 3 ÷ 3 = 1Ω: use R1 alone.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "R1",
+     "R2",
+     "R3"
+    ]
+   }
+  }
+ },
+ "9a62769e8b8174": {
+  "stem": "<p>Use both resistors so <b>the ammeter reads 0.5 A</b>.</p>",
+  "explanation": "R = 3 ÷ 0.5 = 6Ω = 2 + 4: connect them in series.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "R1 (2Ω)",
+     "R2 (4Ω)"
+    ]
+   }
+  }
+ },
+ "7828206729f9d1": {
+  "stem": "<p>Connect the bulbs <b>in parallel</b> with the ammeter measuring the <b>total current</b> (1 A).</p>",
+  "explanation": "The ammeter goes in the main line before the branches; each bulb takes 0.5 A.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "376b1803d9638a": {
+  "stem": "<p>Connect the bulbs <b>in series</b> with the ammeter (reading 0.25 A).</p>",
+  "explanation": "Total resistance 12Ω; current 3 ÷ 12 = 0.25 A.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Ammeter",
+     "Bulb 1",
+     "Bulb 2"
+    ]
+   }
+  }
+ },
+ "8e124501458388": {
+  "stem": "<p>Build a circuit where closing <b>either switch</b> lights the bulb (\"OR\" logic).</p>",
+  "explanation": "Switches in parallel, then in series with the bulb.",
+  "parts": {
+   "0": {
+    "comps": [
+     "3V battery",
+     "Bulb",
+     "Switch 1",
+     "Switch 2"
+    ]
+   }
+  }
+ },
+ "2b0a648d3ced2d": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🪨, then work out its mass.</p>",
+  "explanation": "Its mass is 375 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "b0d86a08641f5e": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🔋, then work out its mass.</p>",
+  "explanation": "Its mass is 45 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "e73defed359f64": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🧲, then work out its mass.</p>",
+  "explanation": "Its mass is 85 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "2bb8f7f829de62": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the ⚙️, then work out its mass.</p>",
+  "explanation": "Its mass is 260 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "6b62746dffb2bd": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🥛, then work out its mass.</p>",
+  "explanation": "Its mass is 1030 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "0ca73948230898": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🧪, then work out its mass.</p>",
+  "explanation": "Its mass is 155 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "e8d11ed77d741f": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🔬, then work out its mass.</p>",
+  "explanation": "Its mass is 1450 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "e81f87608217c5": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 💎, then work out its mass.</p>",
+  "explanation": "Its mass is 35 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ },
+ "0662ad6a7a4862": {
+  "stem": "<p>In the lab: add weights to the right pan until the scale balances with the 🪵, then work out its mass.</p>",
+  "explanation": "Its mass is 590 g.",
+  "parts": {
+   "0": {
+    "unit": "g"
+   }
+  }
+ }
+}

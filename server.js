@@ -1994,6 +1994,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:sim2'").get()) {
   if (n) console.log(`أُضيف ${n} سؤالًا من «صح أو خطأ» و«إكمال الفراغ».`);
 }
 
+// تحديث لمرة واحدة: بنك الأسئلة التفاعلية الإضافي (كل نوع 10 أسئلة على الأقل لكل رحلة) — منشور، ولا يتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim3'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim3.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال تفاعلي إضافي:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim3','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا تفاعليًا إضافيًا.`);
+}
+
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));
 
 module.exports = { server, db, getStage, setStage, getSettings };

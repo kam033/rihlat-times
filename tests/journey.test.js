@@ -61,7 +61,10 @@ function correctAnswer(p) {
   }
 }
 /** يجد توصيلًا يحقق هدف الدائرة: حلقة توالٍ، أو فروع توازٍ، أو مزيج مع المفتاح في فرع واحد */
+// حلول مرجعية لدوائر البنك الإضافي (من ملف المحتوى؛ لا تُخزَّن في قاعدة البيانات)
+const SIM3_SOLS = (() => { try { return require('../content/sim3.json').flatMap((q) => q.parts).filter((p) => p.type === 'circuit' && p.sol).map((p) => p.sol); } catch { return []; } })();
 function solveCircuit(p) {
+  for (const w of SIM3_SOLS) if (S.circuitGoalMet(p, { w, s: {} })) return { w, s: {} };
   const B = p.comps.find((c) => c.kind === 'battery').id, others = p.comps.filter((c) => c.kind !== 'battery').map((c) => c.id);
   const series = (ids) => { const w = []; let prev = B + ':0'; for (const id of ids) { w.push([prev, id + ':0']); prev = id + ':1'; } w.push([prev, B + ':1']); return w; };
   const subsets = (arr) => arr.reduce((acc, x) => acc.concat(acc.map((s) => [...s, x])), [[]]).filter((s) => s.length);
@@ -128,7 +131,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -187,7 +190,7 @@ function solveCircuit(p) {
     }
     const res = ok(await st.get(`/api/attempts/${castleId}`));
     assert.equal(res.result.percent, 100, JSON.stringify(res.result).slice(0, 300));
-    const keyShown = (p) => p.a !== undefined || (Array.isArray(p.rows) && p.rows.every((r) => r.a !== undefined)) || p.acc !== undefined || p.type === 'open' || p.type === 'draw';
+    const keyShown = (p) => p.a !== undefined || (Array.isArray(p.rows) && p.rows.every((r) => r.a !== undefined)) || p.acc !== undefined || (p.type === 'cloze' && p.slots.every((x) => x.a !== undefined || x.acc !== undefined)) || p.type === 'open' || p.type === 'draw';
     assert.ok(res.questions.every((q) => q.parts.every(keyShown)), 'المفاتيح تظهر بعد النشر');
   });
   await step('رخصة الانتقال باسم الطالب ومدرسته ومساره، وفتح السفينة', async () => {
@@ -766,6 +769,23 @@ function solveCircuit(p) {
     await check('t:hybrid', (q) => q.parts.length > 1 && new Set(q.parts.map((p) => p.type)).size > 1);
     const bad = ok(await a.post('/api/practice/start', { journey: 'sci8', mock: 5, qtype: 't:../../x' }));
     assert.equal(bad.questions.length, 5, 'نوع غير صالح يُتجاهَل');
+  });
+  await step('البنك الإضافي: كل سؤال يُصحَّح صحيحًا، ولكل دائرة حل، وكل نوع 10 أسئلة على الأقل في كل رحلة', async () => {
+    const BANK3 = 'أسئلة تفاعلية إضافية — رحلة تايمز';
+    const all = db.prepare('SELECT journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) }));
+    const bank = all.filter((r) => r.d.source && r.d.source.bank === BANK3);
+    assert.equal(bank.length, require('../content/sim3.json').length, 'كل أسئلة البنك أُدخلت');
+    assert.ok(bank.every((r) => r.published === 1), 'كلها منشورة');
+    assert.ok(bank.every((r) => r.d.parts.every((p) => p.sol === undefined)), 'الحلول المرجعية لا تُخزَّن');
+    for (const r of bank) r.d.parts.forEach((p, i) => { const g = S.gradePart(p, correctAnswer(p)); assert.equal(g.points, g.max, `${r.journey} #${r.d.source.n} الجزء ${i + 1} (${p.type})`); });
+    const AUTO = ['choice', 'multi', 'num', 'nums', 'match', 'grid', 'tf', 'cloze', ...Object.keys(S.SIM_TYPES)];
+    const pool = all.filter((r) => r.published === 1 && r.d.parts.length && r.d.parts.every((p) => AUTO.includes(p.type)));
+    const core = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid'];
+    const need = { math4: [...core, 'clock', 'numline', 'point', 'bars', 'balance'], sci4: [...core, 'numline', 'bars', 'circuit', 'balance'], math8: [...core, 'numline', 'point', 'bars', 'balance'], sci8: [...core, 'numline', 'point', 'bars', 'circuit', 'balance'] };
+    for (const [j, types] of Object.entries(need)) for (const t of types) {
+      const n = pool.filter((r) => r.journey === j && S.inCat(r.d, 't:' + t)).length;
+      assert.ok(n >= 10, `${j} / ${t}: ${n} سؤالًا (المطلوب 10 على الأقل)`);
+    }
   });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });

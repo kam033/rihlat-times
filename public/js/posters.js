@@ -1,6 +1,8 @@
 // المجلة الإثرائية: بوسترات أصلية مدمجة (عربي/إنجليزي، تفاعلية وقابلة للطباعة) + بوسترات يرفعها المدير والمعلمون.
 import { el, esc, api, toast, modal, confirmDialog, S } from './ui.js';
 import { BUILTIN2 } from './posters2.js';
+import { BUILTIN3 } from './posters3.js';
+import { BUILTIN4 } from './posters4.js';
 
 const EN = () => document.body.classList.contains('lang-en');
 const L = (ar, en) => (EN() ? en : ar);
@@ -112,7 +114,7 @@ export async function viewMagazine(root, app) {
   const u = app.user, student = u.role === 'student';
   const items = [
     ...d.items.map((x) => ({ key: x.key, kind: 'up', subj: x.subject, grades: x.grade ? [x.grade] : ['4', '8'], title: x.title, sub: x.caption, img: x.img, creator: x.creator, mine: x.mine, id: x.id, views: x.views, at: x.createdAt })),
-    ...[...BUILTIN, ...BUILTIN2].map((b) => ({ key: 'b' + b.id, kind: 'b', b, subj: b.subj, grades: b.grades, title: (EN() ? b.en : b.ar).t, sub: (EN() ? b.en : b.ar).s, views: d.views['b' + b.id] || 0 })),
+    ...[...BUILTIN, ...BUILTIN2, ...BUILTIN3, ...BUILTIN4].map((b) => ({ key: 'b' + b.id, kind: 'b', b, subj: b.subj, grades: b.grades, title: (EN() ? b.en : b.ar).t, sub: (EN() ? b.en : b.ar).s, views: d.views['b' + b.id] || 0 })),
   ].filter((x) => !student || x.grades.includes(String(u.grade)));
   let fSubj = '', fGrade = '', fText = '', list = items;
   root.innerHTML = `<div class="mag">
@@ -158,7 +160,7 @@ export async function viewMagazine(root, app) {
       const x = seq[k];
       api('/api/posters/view', { method: 'POST', body: { key: x.key } }).catch(() => {});
       const box = m.root.querySelector('[data-r=v]');
-      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${seq.length}</span><button type="button" class="btn sm" data-p="1" ${k === seq.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span>${student && x.kind === 'b' ? `<a class="btn sm primary" href="#/train/${x.subj}${u.grade}" data-train>🎯 تدرّب على هذا الموضوع</a>` : ''}<button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
+      box.innerHTML = `<div class="mag-nav no-print"><button type="button" class="btn sm" data-p="-1" ${k === 0 ? 'disabled' : ''} aria-label="السابق">→ السابق</button><span class="small muted">${k + 1} / ${seq.length}</span><button type="button" class="btn sm" data-p="1" ${k === seq.length - 1 ? 'disabled' : ''} aria-label="التالي">التالي ←</button><span class="spacer"></span>${student && x.kind === 'b' && x.subj !== 'all' ? `<a class="btn sm primary" href="#/train/${x.subj}${u.grade}" data-train>🎯 تدرّب على هذا الموضوع</a>` : ''}<button type="button" class="btn sm" data-r="print">🖨️ طباعة</button><button type="button" class="btn sm" data-close>✕</button></div>
         <div class="mag-poster">${x.kind === 'b' ? posterHtml(x.b) : `<figure class="poster up" style="--ph:#7a1712"><img src="${esc(x.img)}" alt="${esc(x.title)}"><figcaption><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}<small>${esc(x.creator || '')}</small></figcaption></figure>`}</div>`;
       bindPoster(box);
       box.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { k = Math.min(seq.length - 1, Math.max(0, k + +b.dataset.p)); show(); }));

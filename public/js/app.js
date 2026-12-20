@@ -143,6 +143,8 @@ async function route() {
   if (cleanup) { try { cleanup(); } catch { /* تجاهل */ } cleanup = null; }
   const hash = location.hash.replace(/^#\/?/, '');
   const [name, arg] = hash.split('/');
+  // صفحة الدخول تتحقق من الجلسة من جديد: بعد انتهائها (مثل تغيير كلمة المرور) لا يُعاد الطالب أو المدير إلى صفحة ترفضه بلا نهاية
+  if (name === 'login') app.user = null;
   if (name === 'login' || !app.user) {
     if (!app.user) {
       try { app.user = (await api('/api/me', { noAuthRedirect: true })).user; } catch { app.user = null; }

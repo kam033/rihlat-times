@@ -1390,3 +1390,109 @@ h4.mx-subj { font-size: .95rem; margin: 10px 0 6px; }
 .mock-pager { gap: 8px; align-items: center; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: var(--card, #fffdf8); border: 1px solid var(--line, #e3d6c3); }
 .mock-pager .mp-pos { font-size: .95rem; }
 .mocknav .qnav button.active { outline: 3px solid var(--maroon, #7a1712); outline-offset: 1px; }
+
+/* ===================== الأدوات الهندسية العائمة ===================== */
+.geo-layer { position: fixed; inset: 0; pointer-events: none; z-index: 8050; }
+.geo-inst { position: absolute; left: 0; top: 0; pointer-events: none; touch-action: none; filter: drop-shadow(0 6px 14px rgba(30, 20, 10, .22)); }
+.geo-inst svg { pointer-events: none; overflow: visible; }
+.geo-inst svg * { pointer-events: visiblePainted; }
+.geo-inst svg text { user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Tahoma, sans-serif; }
+.geo-inst .g-body { cursor: grab; stroke-width: 1.5; }
+.geo-inst.moving .g-body { cursor: grabbing; }
+.geo-inst.sel { filter: drop-shadow(0 0 0 2px #fff) drop-shadow(0 8px 18px rgba(14, 90, 122, .35)); }
+.geo-ruler .g-body { fill: rgba(255, 228, 150, .88); stroke: #b8862b; }
+.geo-protractor .g-body { fill: rgba(205, 232, 250, .80); stroke: #0e5a7a; }
+.geo-square .g-body { fill: rgba(206, 240, 218, .82); stroke: #0b6e3a; }
+.geo-inst .g-hole { fill: rgba(255, 255, 255, .45); stroke: rgba(0, 0, 0, .25); }
+.geo-inst .g-tick { stroke: #2b1d14; stroke-width: 1; }
+.geo-inst .g-num { font-size: 12px; font-weight: 700; fill: #2b1d14; }
+.geo-inst .g-num2 { font-size: 10px; font-weight: 700; fill: #b42318; }
+.geo-inst .g-unit { font-size: 11px; fill: #5b4636; font-weight: 700; }
+.geo-inst .g-base { stroke: #0e5a7a; stroke-width: 1.5; }
+.geo-inst .g-center { fill: #b42318; } .geo-inst .g-cross { stroke: #b42318; stroke-width: 1.5; }
+.geo-inst .g-right { fill: none; stroke: #0b6e3a; stroke-width: 1.5; }
+.geo-inst .g-arm line { stroke: #1d4ed8; stroke-width: 2.5; }
+.geo-inst .g-arm circle { fill: #1d4ed8; stroke: #fff; stroke-width: 3; cursor: pointer; }
+.geo-inst .g-read { font-size: 22px; font-weight: 900; fill: #1d4ed8; }
+.geo-inst .g-rot { cursor: alias; } .geo-inst .g-rot circle { fill: #7a1712; stroke: #fff; stroke-width: 2.5; }
+.geo-inst .g-rot text { fill: #fff; font-size: 15px; font-weight: 900; pointer-events: none; }
+.geo-dock { position: fixed; left: 14px; bottom: 84px; z-index: 8100; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.geo-btn { display: flex; align-items: center; gap: 0; height: 54px; min-width: 54px; padding: 0; border: 0; border-radius: 999px; color: #fff; cursor: pointer; font: inherit; font-weight: 800; box-shadow: 0 6px 16px rgba(30, 20, 10, .25), inset 0 -3px 0 rgba(0, 0, 0, .15); transition: transform .15s, box-shadow .15s, padding .2s; overflow: hidden; }
+.geo-btn .gi { width: 54px; height: 54px; display: grid; place-items: center; font-size: 1.45rem; flex: none; }
+.geo-btn .gl { max-width: 0; white-space: nowrap; overflow: hidden; transition: max-width .2s, padding .2s; }
+.geo-btn:hover, .geo-btn:focus-visible { transform: translateX(3px); }
+.geo-btn:hover .gl, .geo-btn:focus-visible .gl { max-width: 140px; padding-inline-end: 16px; }
+.geo-btn.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px currentColor, 0 8px 18px rgba(30, 20, 10, .3); }
+.geo-btn.c1 { background: linear-gradient(135deg, #e0a526, #b8862b); }
+.geo-btn.c2 { background: linear-gradient(135deg, #1b84ad, #0e5a7a); }
+.geo-btn.c3 { background: linear-gradient(135deg, #1f9d5b, #0b6e3a); }
+.geo-btn.c4 { background: linear-gradient(135deg, #c0392b, #7a1712); }
+.geo-btn.c5 { background: linear-gradient(135deg, #6d5bd0, #43358f); }
+.geo-btn.on.c1 { color: #b8862b; } .geo-btn.on.c2 { color: #0e5a7a; } .geo-btn.on.c3 { color: #0b6e3a; } .geo-btn.on.c4 { color: #7a1712; } .geo-btn.on.c5 { color: #43358f; }
+.geo-btn.on .gi, .geo-btn.on .gl { color: #fff; }
+.geo-fold { width: 34px; height: 34px; margin-inline-start: 10px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 900; color: var(--ink-2); box-shadow: var(--shadow); }
+.geo-dock.folded .geo-btn { display: none; } .geo-dock.folded .geo-fold { transform: scaleX(-1); margin-inline-start: 0; }
+.geo-hud { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 8100; width: min(560px, calc(100vw - 110px)); background: rgba(255, 253, 248, .97); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 34px rgba(30, 20, 10, .25); padding: 10px 14px; display: grid; gap: 6px; backdrop-filter: blur(6px); }
+.geo-hud[hidden] { display: none; }
+.geo-hud .gh-title { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); color: var(--maroon); }
+.geo-hud .gh-title .gi { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sand); font-size: 1.05rem; color: var(--sea); }
+.geo-hud .gh-read { font-size: .95rem; } .geo-hud .gh-read .big { font-size: 1.35rem; color: #1d4ed8; }
+.geo-hud .gh-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+.geo-hud .gh-ctl button, .geo-penbar button { font: inherit; font-weight: 800; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; direction: ltr; }
+.geo-hud .gh-ctl button:hover, .geo-penbar button:hover { border-color: var(--sea); color: var(--sea); }
+.geo-hud .gh-x, .geo-penbar .gh-x { background: var(--danger-soft) !important; color: var(--danger) !important; border-color: #f3c1bb !important; margin-inline-start: auto; }
+.geo-hud .gh-tip { font-size: .8rem; color: var(--muted); }
+.geo-pen { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 8040; cursor: crosshair; touch-action: none; }
+.geo-penbar { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 8100; display: flex; align-items: center; gap: 6px; background: rgba(255, 253, 248, .97); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; box-shadow: 0 10px 26px rgba(30, 20, 10, .22); }
+.geo-penbar .sw { width: 30px; height: 30px; padding: 0 !important; background: var(--c) !important; border: 3px solid #fff !important; box-shadow: 0 0 0 1px var(--line); }
+.geo-penbar .sw.on { box-shadow: 0 0 0 3px var(--c); }
+.geo-penbar button.on:not(.sw) { background: var(--sea-soft); border-color: var(--sea); }
+.geo-penbar .pb-note { font-size: .78rem; color: var(--muted); padding: 0 6px; }
+@media (max-width: 860px) { .geo-dock { bottom: 70px; left: 8px; gap: 8px; } .geo-btn, .geo-btn .gi { height: 46px; min-width: 46px; width: 46px; } .geo-btn .gi { font-size: 1.2rem; } .geo-penbar .pb-note { display: none; } }
+
+/* ===================== صفحة الاختبار: مظهر أجمل ===================== */
+.quiz .quizbar { background: linear-gradient(100deg, #5e0f0b 0%, #8f1d16 55%, #a3261c 100%); box-shadow: 0 4px 14px rgba(60, 15, 10, .3); padding: 10px 16px; position: relative; }
+.quiz .quizbar::after { content: ''; position: absolute; inset-inline: 0; bottom: -4px; height: 4px; background: linear-gradient(90deg, #b5121b 0 33.3%, #fff 33.3% 66.6%, #0b6e3a 66.6%); }
+.quiz .quizbar .title { font-size: 1.15rem; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.quiz .timer { font-family: 'Consolas', 'Courier New', monospace; letter-spacing: 3px; font-size: 1.35rem; color: #7dffb3; background: #140d0a; border: 1px solid rgba(255, 255, 255, .14); padding: 5px 16px; border-radius: 12px; text-shadow: 0 0 8px rgba(125, 255, 179, .65); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6); }
+.quiz .timer::before { content: '⏱ '; letter-spacing: 0; text-shadow: none; }
+.quiz .timer.warn { color: #ffd166; background: #1c1405; text-shadow: 0 0 8px rgba(255, 209, 102, .7); }
+.quiz .timer.danger { color: #ff6b6b; background: #1d0707; text-shadow: 0 0 10px rgba(255, 107, 107, .8); animation: tpulse 1s infinite; }
+.quiz .remain { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .28); font-weight: 800; font-size: .9rem; }
+.quiz .remain.done { background: #0b6e3a; border-color: #34c27a; }
+.quiz .quizbar .btn.gold { background: linear-gradient(135deg, #f0b93c, #c98a12); border: 0; color: #2b1d14; font-weight: 900; box-shadow: 0 3px 0 #8a5d06; }
+.quiz .qpanel { background: linear-gradient(180deg, #fffaf1, #fbf3e4); }
+.quiz .qnav { gap: 8px; }
+.quiz .qnav button { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 2px 0 var(--line); transition: transform .12s; }
+.quiz .qnav button:hover { transform: translateY(-2px); }
+.quiz .qnav button.answered { background: linear-gradient(135deg, #e7f6ec, #c9ecd6); border-color: #8fd1aa; box-shadow: 0 2px 0 #8fd1aa; }
+.quiz .qnav button.active { outline: none; background: linear-gradient(135deg, #a3261c, #7a1712); color: #fff; border-color: #7a1712; box-shadow: 0 3px 0 #4d0d09, 0 0 0 3px rgba(163, 38, 28, .25); }
+.quiz .qcard { background: #fff; border-radius: 18px; padding: 16px 16px 20px; box-shadow: 0 2px 0 var(--line), 0 10px 26px rgba(60, 35, 15, .08); border: 1px solid var(--line); border-top: 5px solid transparent; border-image: linear-gradient(90deg, #b5121b, #e9c46a, #0b6e3a) 1; border-image-slice: 1 0 0 0; }
+.quiz .qcard .qstem { font-size: 1.08rem; line-height: 1.9; }
+.qhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.qhead .qnum { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-head); font-size: 1.1rem; color: var(--maroon); }
+.qhead .qnum i { font-style: normal; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 12px; background: linear-gradient(135deg, #a3261c, #7a1712); color: #fff; font-family: var(--font); font-weight: 900; box-shadow: 0 3px 0 #4d0d09; }
+.badge.cog-k { background: #e0ecff; color: #1d4ed8; } .badge.cog-a { background: #e3f6ea; color: #0b6e3a; } .badge.cog-r { background: #f1e6ff; color: #6b21a8; }
+.quiz .options .opt, .mockx-q .options .opt { transition: transform .12s, box-shadow .12s, border-color .12s; border-width: 2px; border-radius: 14px; padding: 12px 14px; }
+.quiz .options .opt:hover, .mockx-q .options .opt:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(60, 35, 15, .1); border-color: var(--sand-3); }
+.quiz .options .opt:has(input:checked), .mockx-q .options .opt:has(input:checked) { background: linear-gradient(135deg, #fff4ef, #ffe9df); border-color: #a3261c; box-shadow: 0 4px 12px rgba(163, 38, 28, .15); }
+.quiz .options .opt:has(input:checked) .ol, .mockx-q .options .opt:has(input:checked) .ol { background: #7a1712; color: #fff; }
+.quiz .qactions { margin-top: 14px; gap: 8px; }
+.quiz .qactions .btn, .mock-pager .btn { border-radius: 999px; padding: 10px 20px; font-weight: 900; border: 0; transition: transform .12s, box-shadow .12s; }
+.quiz .qactions .btn:hover:not(:disabled), .mock-pager .btn:hover:not(:disabled) { transform: translateY(-2px); }
+.quiz .qactions .btn.primary, .mock-pager .btn.primary { background: linear-gradient(135deg, #a3261c, #6e140f); color: #fff; box-shadow: 0 4px 0 #4d0d09; }
+.quiz .qactions .btn.gold { background: linear-gradient(135deg, #20a862, #0b6e3a); color: #fff; box-shadow: 0 4px 0 #064a26; }
+.quiz .qactions .btn.sea { background: linear-gradient(135deg, #1b84ad, #0e5a7a); color: #fff; box-shadow: 0 4px 0 #083d54; }
+.quiz .qactions .btn[data-a=prev], .mock-pager .btn:not(.primary) { background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--line); border: 1px solid var(--line); }
+.quiz .qactions .flagbtn { background: #fff; border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.quiz .qtype, .mockx-q .qtype { background: linear-gradient(90deg, #fff7e6, #fdf0d5); border: 1px solid #f0dcae; border-inline-start: 4px solid #e0a526; border-radius: 12px; }
+/* بطاقات الاختبار المحاكي */
+.mockx-q[data-tq] { border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line), 0 10px 24px rgba(60, 35, 15, .07); }
+.mock-one .mockx-q[data-tq].mq-cur { border-top: 5px solid #a3261c; }
+.mocknav .qnav button { border-radius: 12px; width: 40px; height: 40px; }
+.mocknav .qnav button.answered { background: linear-gradient(135deg, #e7f6ec, #c9ecd6); border-color: #8fd1aa; }
+.mocknav .qnav button.active { outline: none; background: linear-gradient(135deg, #a3261c, #7a1712); color: #fff; }
+.mock-pager .mp-pos b { color: var(--maroon); font-size: 1.1rem; }
+.tools-panel.docked { left: 84px; bottom: 84px; width: min(380px, calc(100vw - 100px)); }
+.tools-panel.docked .tp-keys button { min-height: 40px; }
+@media (max-width: 860px) { .tools-panel.docked { left: 64px; bottom: 70px; } }

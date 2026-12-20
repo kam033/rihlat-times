@@ -219,6 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "✓ أجبت عن كل الأسئلة": "✓ All questions answered",
   "👩‍🏫 استيراد المعلمين من Excel حسب المدرسة": "👩‍🏫 Import teachers from Excel by school",
   "اسم المعلم": "teacher name",
   "، الثاني:": ", second:",
@@ -776,6 +777,7 @@ const P = [
   [/^حُفظت إجابتك ✓ (.+)$/, (m) => `Answer saved ✓ ${m[1]}`],
   [/^إنشاء (\d+) حساب معلم$/, (m) => `Create ${m[1]} teacher accounts`],
   [/^لا يوجد طلبة بعد في: (.+)\. تأكد أن اسم المدرسة مكتوب كما في ملف الطلبة, وإلا فلن يرى المعلم طلبته\.$/, (m) => `No students yet in: ${m[1]}. Make sure the school name is written as in the students file, otherwise the teacher won't see their students.`],
+  [/^📝 متبقٍ (\d+) من (\d+)$/, (m) => `📝 ${m[1]} of ${m[2]} left`],
   // ----- لوحة الإدارة: نصوص مركّبة
   [/^الفراغ (\d+)$/, (m) => `Blank ${m[1]}`],
   [/^قوة (.+)$/, (m) => `${T(m[1])} power`],

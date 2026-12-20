@@ -10,6 +10,7 @@ import { showInk, scratchPens } from './ink.js';
 import { officialCard } from './resources.js';
 import { levelForStage } from './rope.js';
 import { toolsButton, closeTools } from './tools.js';
+import { geoDock } from './geotools.js';
 
 const STATE_LABEL = {
   completed: ['مكتملة', 'green'], current: ['متاحة الآن', 'gold'], locked: ['مقفلة', ''], failed: ['لم تُجتز', 'red'],
@@ -726,6 +727,7 @@ export async function viewTrain(root, app, jkey) {
   root.appendChild(page);
   const body = page.querySelector('[data-r=body]');
   page.querySelector('[data-r=tools]').appendChild(toolsButton({ calculator: isMath }));
+  const geo = geoDock({ calculator: S.JOURNEYS[jkey].grade === '8' });
   page.querySelector('[data-r=dom]').onchange = (e) => { domain = e.target.value; };
   page.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { unsolved = b.dataset.u === '1'; page.querySelectorAll('[data-u]').forEach((x) => x.classList.toggle('on', x === b)); }));
   // قائمة أنواع الأسئلة: مجموعات + كل نوع وحده + كل محاكاة وحدها، مع عدد الأسئلة المتاحة لكل خيار
@@ -795,7 +797,7 @@ export async function viewTrain(root, app, jkey) {
     const subjOf = (q) => (S.JOURNEYS[q.journey || jkey] || {}).subject;
     const mixHead = (q, i) => (mixed && (i === 0 || s.questions[i - 1].journey !== q.journey) ? `<h3 class="mx-subj mx-${subjOf(q)}">${SUBJ_H[subjOf(q)] || ''}</h3>` : '');
     body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span>${s.minutes ? '<b class="mock-timer" data-r="timer" dir="ltr"></b>' : '<span class="badge">⏳ بلا مؤقت</span>'}</div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span><span class="spacer"></span><span class="seg" role="group" aria-label="طريقة العرض" data-noi18n><button type="button" class="on" data-view="one">${EN() ? "📄 One at a time" : "📄 سؤال واحد"}</button><button type="button" data-view="all">${EN() ? "📜 All questions" : "📜 كل الأسئلة"}</button></span></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
-      <div class="stack">${s.questions.map((q, i) => `${mixHead(q, i)}<div class="card tight" data-tq="${q.id}"><div class="row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(TR[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge">${COGN[q.cog]}</span>` : ''}${DIFFN[q.diff] ? `<span class="badge ${DIFFN[q.diff][0]}">${DIFFN[q.diff][1]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
+      <div class="stack">${s.questions.map((q, i) => `${mixHead(q, i)}<div class="card tight mockx-q" data-tq="${q.id}"><div class="qhead"><span class="qnum"><i>${i + 1}</i>${EN() ? 'Question' : 'السؤال'} ${i + 1}</span><span class="badge sea">${esc(TR[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge cog-${q.cog}">${COGN[q.cog]}</span>` : ''}${DIFFN[q.diff] ? `<span class="badge ${DIFFN[q.diff][0]}">${DIFFN[q.diff][1]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
       ${s.mock ? `<div class="row mock-pager" data-r="pager" data-noi18n><button type="button" class="btn" data-mp="-1">${EN() ? "← Previous" : "→ السابق"}</button><span class="spacer"></span><span class="mp-pos" data-r="mpos"></span><span class="spacer"></span><button type="button" class="btn primary" data-mp="1">${EN() ? "Next →" : "التالي ←"}</button></div>` : ''}<div class="row" style="margin-top:12px;gap:8px"><button class="btn primary lg" data-r="check">${s.mock ? 'تسليم الاختبار' : '✓ تحقق'}</button></div><div data-r="sum" style="margin-top:12px"></div>`;
     // شريط تنقّل الاختبار المحاكي (على نمط eTIMSS): أُجيب / زاره / لم يُزر + علامة المراجعة
     const flagged = new Set(), visited = new Set();
@@ -911,7 +913,7 @@ export async function viewTrain(root, app, jkey) {
       tick(); timer = setInterval(tick, 1000);
     }
   }
-  return () => { if (timer) clearInterval(timer); closeTools(); };
+  return () => { if (timer) clearInterval(timer); closeTools(); geo.destroy(); };
 }
 
 // ======================= اختبارات معلمي =======================

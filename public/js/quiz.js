@@ -6,6 +6,7 @@ import { renderQuestion, questionAnswered, questionStarted, figureToImage } from
 import { attachInk, inkToolbar, figureHosts } from './ink.js';
 import { arena, getChoice, hpFor, sfx } from './battle.js';
 import { puzzleBar, levelForStage } from './rope.js';
+import { geoDock } from './geotools.js';
 
 export function renderQuiz(root, att, { practice = false, onDone } = {}) {
   const store = safeStorage();
@@ -36,6 +37,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
       <div class="title">${esc(att.stageName)} <span class="small" style="opacity:.85">— ${esc(att.journeyName)}${att.trackName ? ' · ' + esc(att.trackName) : ''}${practice ? ' (تمرين)' : ''}</span></div>
       <span class="spacer"></span>
       <span class="savestate" data-r="save" role="status"><span class="dot"></span><span data-r="savetxt">${practice ? 'وضع التمرين' : 'محفوظ'}</span></span>
+      <span class="remain" data-r="remain" role="status"></span>
       <span class="timer" data-r="timer" aria-label="الوقت المتبقي">--:--</span>
       <button class="btn sm gold" data-a="submit">تسليم</button>
       <button class="btn sm" data-a="exit" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">${practice ? 'إنهاء التمرين' : 'الخريطة'}</button>
@@ -59,6 +61,8 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
   </div>`);
   root.appendChild(ui);
   const R = (n) => ui.querySelector(`[data-r="${n}"]`);
+  // الأدوات الهندسية العائمة؛ الحاسبة للصف الثامن فقط كما في TIMSS
+  const geo = geoDock({ calculator: att.grade === '8' });
 
   const setM = (m) => { ui.dataset.mtab = m; ui.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.m === m))); };
   ui.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => setM(b.dataset.m)));
@@ -242,20 +246,23 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     if (fb) { const on = flagged.has(qs[cur].id); fb.classList.toggle('on', on); fb.textContent = on ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; }
     const done = qs.filter((q) => questionAnswered(q, answers[q.id])).length;
     const pr = R('qpanel').querySelector('[data-r=progress]');
+    const rm = R('remain'), left = qs.length - done;
+    if (rm) { rm.classList.toggle('done', !left); rm.textContent = left ? `📝 متبقٍ ${left} من ${qs.length}` : '✓ أجبت عن كل الأسئلة'; }
     if (pr) pr.innerHTML = `<div class="meter"><span style="width:${(done / qs.length) * 100}%"></span></div><span class="small muted">أجبت عن ${done} من ${qs.length}</span>`;
   }
   function showQ(i) {
     cur = Math.max(0, Math.min(qs.length - 1, i));
     visited.add(cur);
+    geo.clearPen();
     const q = qs[cur];
     const p = R('qpanel');
     p.innerHTML = `
       <div class="qnav" role="navigation" aria-label="الأسئلة">${qs.map((_, k) => `<button data-q="${k}" aria-label="السؤال ${k + 1}">${k + 1}</button>`).join('')}</div>
       <div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg par"></i>جزئي</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div>
       <div data-r="progress" style="margin-bottom:10px"></div>
-      <div class="row" style="margin-bottom:8px"><b>السؤال ${cur + 1} من ${qs.length}</b><span class="badge sea">${esc(S.JOURNEYS[att.journey].tracks[q.domain] || '')}</span>${q.cog && S.COG[q.cog] ? `<span class="badge">مجال ${S.COG[q.cog]}</span>` : ''}<span class="badge gold">${S.fmt(q.points)} ${q.points === 1 ? 'درجة' : 'درجات'}</span></div>
+      <div class="qhead"><span class="qnum"><i>${cur + 1}</i>السؤال ${cur + 1} من ${qs.length}</span><span class="badge sea">${esc(S.JOURNEYS[att.journey].tracks[q.domain] || '')}</span>${q.cog && S.COG[q.cog] ? `<span class="badge cog-${q.cog}">مجال ${S.COG[q.cog]}</span>` : ''}<span class="badge gold">${S.fmt(q.points)} ${q.points === 1 ? 'درجة' : 'درجات'}</span></div>
       <div class="qcard" data-r="q"></div>
-      <div class="row" style="margin-top:12px">
+      <div class="row qactions">
         <button class="btn sea" data-a="board">✎ السبورة</button>
         <button class="btn flagbtn" type="button" data-a="flag">🏳️ علّم للمراجعة</button>
         <span class="spacer"></span>
@@ -394,6 +401,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     clearInterval(timerInt); clearTimeout(saveTimer);
     window.removeEventListener('beforeunload', onUnload);
     if (viewer) viewer.destroy();
+    geo.destroy();
     board.destroy();
   }
 

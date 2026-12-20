@@ -38,11 +38,31 @@ function stageInfo(st) {
   return parts.join(' · ');
 }
 
+const ENTRY = safeStorage();
+/** يسأل الطالب: الدخول عبر اللعبة (الحصول على المفتاح) أو مباشرة. يتذكّر آخر اختيار ويبرزه. يعيد 'game' أو 'direct' أو null. */
+function entryDialog() {
+  let last = 'game'; try { last = ENTRY.getItem('entry-way') || 'game'; } catch { /* تجاهل */ }
+  return new Promise((resolve) => {
+    let pick = null;
+    const m = modal(`<h3>🚪 كيف تريد الدخول إلى الأسئلة؟</h3>
+      <p class="muted small">اختر ما يناسبك. طريقة الدخول لا تغيّر الأسئلة ولا الدرجة ولا عدد المحاولات.</p>
+      <div class="entry-ways">
+        <button class="entry-way ${last === 'game' ? 'last' : ''}" data-w="game"><span class="ew-ico">🪢🔑</span><b>الدخول عبر اللعبة</b><span class="small muted">حلّ ٤ مسائل في شدّ الحبل لتحصل على مفتاح باب الأسئلة.</span></button>
+        <button class="entry-way ${last === 'direct' ? 'last' : ''}" data-w="direct"><span class="ew-ico">➜🚪</span><b>دخول مباشر</b><span class="small muted">ادخل إلى الأسئلة فورًا بلا لعبة.</span></button>
+      </div><div class="actions"><button class="btn" data-close>إلغاء</button></div>`, { onClose: () => resolve(pick) });
+    m.root.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { pick = b.dataset.w; try { ENTRY.setItem('entry-way', pick); } catch { /* تجاهل */ } m.close(); }; });
+    m.root.querySelector(`[data-w="${last}"]`)?.focus();
+  });
+}
+
 export async function startStage(journey, stage, st) {
   if (!st.inProgressId) {
-    // بوابة الأسئلة: يفوز الطالب في شدّ الحبل أولًا، ثم يبدأ الاختبار (المؤقت لا يبدأ قبل الفوز)
-    var won = await gateGame({ stage, track: st.track || '' });
-    if (!won) return;
+    // طريقة الدخول اختيارية: عبر بوابة شدّ الحبل (المفتاح) أو دخول مباشر. البوابة لا تؤثر في الدرجة ولا في المحاولات.
+    const way = await entryDialog();
+    if (!way) return;
+    var won;
+    if (way === 'game') { won = await gateGame({ stage, track: st.track || '' }); if (!won) return; } // المؤقت لا يبدأ قبل الفوز
+    else { let hero = 'boy'; try { hero = ENTRY.getItem('battle-hero') || 'boy'; } catch { /* تجاهل */ } won = { hero, monster: suggested({ stage, track: st.track || '' }) }; }
     const ok = await confirmDialog(`ستبدأ محاولة رسمية في ${S.STAGES[stage].name}: ${st.count} أسئلة${st.durationMin ? ` خلال ${st.durationMin} دقيقة. يبدأ المؤقت فورًا ويستمر حتى لو أغلقت الصفحة` : ''}. المحاولات المتبقية: ${st.maxAttempts - st.used}. هل أنت مستعد؟`, { ok: 'ابدأ' });
     if (!ok) return;
   }

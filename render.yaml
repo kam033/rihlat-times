@@ -1,10 +1,10 @@
-# Render Blueprint: خادم Node واحد مع قرص دائم لقاعدة البيانات والملفات المرفوعة
+# Render Blueprint: one Node web service with a persistent disk for the database and uploads
 services:
   - type: web
     name: rihlat-times
     runtime: node
-    plan: starter            # القرص الدائم يتطلب خطة مدفوعة
-    buildCommand: "true"     # لا توجد حزم خارجية
+    plan: starter
+    buildCommand: "true"
     startCommand: node server.js
     healthCheckPath: /
     envVars:
@@ -13,7 +13,7 @@ services:
       - key: DATA_DIR
         value: /var/data
       - key: ADMIN_PASSWORD
-        generateValue: true  # كلمة مرور عشوائية تظهر في لوحة Render (Environment)
+        generateValue: true
       - key: GRADER_PASSWORD
         generateValue: true
     disk:

@@ -930,6 +930,7 @@ route('POST', '/api/attempts/:id/submit', ['student'], (req, res, ctx) => {
 // حتى لا تتسرب إجابات البنك الذي تُسحب منه الاختبارات الرسمية. لا يؤثر في الدرجات أو المراحل.
 const PRACTICE = new Map(), PRACTICE_SEEN = new Map();
 const AUTO_TYPES = ['choice', 'multi', 'num', 'nums', 'match', 'grid', 'tf', 'cloze', ...Object.keys(S.SIM_TYPES)];
+const levelName = (d) => ['', 'easy', 'medium', 'hard'][levelOf(d)];
 const levelOf = (d) => (d.diff === 'easy' ? 1 : d.diff === 'medium' ? 2 : d.diff === 'hard' ? 3 : d.cog === 'k' ? 1 : d.cog === 'r' ? 3 : 2);
 setInterval(() => { const t = now(); for (const [k, v] of PRACTICE) if (t - v.at > 3 * 3600e3) PRACTICE.delete(k); }, 600e3).unref();
 // سجل التدريب: يحفظ ما حلّه الطالب ونقاطه (التدريب فقط؛ لا يمس الدرجات الرسمية)
@@ -1049,7 +1050,7 @@ route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
   pick.forEach((d) => seen.add(d.id)); PRACTICE_SEEN.set(u.id, seen);
   const id = crypto.randomBytes(12).toString('hex');
   PRACTICE.set(id, { uid: u.id, journey, journeys: js, level: lv, mock: !!mock, qs: pick, hints: new Set(), at: now() });
-  return { id, level: lv, mock: !!mock, minutes, journeys: js, questions: pick.map(trQ).map((d) => ({ id: d.id, journey: d.journey, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, points: S.questionPoints(d), parts: d.parts.map(stripPart) })) };
+  return { id, level: lv, mock: !!mock, minutes, journeys: js, questions: pick.map(trQ).map((d) => ({ id: d.id, journey: d.journey, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, diff: d.diff || levelName(d), points: S.questionPoints(d), parts: d.parts.map(stripPart) })) };
 });
 route('POST', '/api/practice/:id/hint', ['student'], async (req, res, ctx) => {
   const ses = PRACTICE.get(ctx.params.id);

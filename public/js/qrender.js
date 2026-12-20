@@ -1,11 +1,42 @@
 // عرض الأسئلة التفاعلية بأنواعها: اختيار، متعدد، عددي، عدة أعداد، قصيرة، مفتوحة، رسم، توصيل، جدول
 // يُستخدم في الاختبار (تفاعلي)، والنتائج والتصحيح (عرض مع المفتاح)، ومعاينة المدير.
-import { esc, S, openVideo } from './ui.js';
+import { esc, S, openVideo, modal } from './ui.js';
 import { inkHas } from './ink.js';
 import { SIM_RENDER, simAnswered, simKeyNote } from './sim.js';
 
 const LETTERS_AR = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'], LETTERS_EN = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let LETTERS = LETTERS_AR;
+// اسم كل نوع وطريقة الإجابة عنه (يظهر فوق مكان الإجابة أثناء الحل). المحاكاة لها إرشاد خاص بها، فيكفي اسمها
+const TYPE_INFO = {
+  choice: ['اختيار من متعدد', 'اختر إجابة واحدة صحيحة.', 'Multiple choice', 'Choose one correct answer.'],
+  multi: ['اختيارات متعددة', 'اختر كل الإجابات الصحيحة (قد تكون أكثر من إجابة).', 'Multiple answers', 'Choose all the correct answers (there may be more than one).'],
+  tf: ['صح أو خطأ', 'قرّر: هل العبارة صحيحة أم خاطئة؟', 'True or false', 'Decide whether the statement is true or false.'],
+  num: ['إجابة عددية', 'اكتب العدد في الخانة.', 'Numeric answer', 'Type the number in the box.'],
+  nums: ['عدة إجابات عددية', 'اكتب عددًا في كل خانة.', 'Several numeric answers', 'Type a number in each box.'],
+  short: ['إجابة قصيرة', 'اكتب كلمة أو عبارة قصيرة.', 'Short answer', 'Write a word or a short phrase.'],
+  open: ['إجابة مكتوبة', 'اكتب إجابتك بجمل واضحة، واذكر السبب أو خطوات الحل.', 'Written answer', 'Write clear sentences and give the reason or the steps.'],
+  draw: ['رسم', '', 'Drawing', ''],
+  match: ['مزاوجة (توصيل)', 'لكل سطر اختر البطاقة المناسبة.', 'Matching', 'For each row, choose the matching card.'],
+  grid: ['جدول اختيارات', 'ضع علامة في الخانة المناسبة في كل صف.', 'Choice grid', 'Tick the right box in each row.'],
+  'cloze-sel': ['إكمال من قائمة', 'اختر من القائمة ما يكمل كل فراغ.', 'Dropdown completion', 'Pick from the list to complete each blank.'],
+  'cloze-write': ['إكمال فراغ', 'اكتب في كل فراغ الكلمة أو العدد المناسب.', 'Fill in the blank', 'Type the right word or number in each blank.'],
+  'cloze-mix': ['إكمال فراغ', 'أكمل كل فراغ بالاختيار من القائمة أو بالكتابة.', 'Fill in the blanks', 'Complete each blank by choosing or typing.'],
+  clock: ['ساعة تفاعلية', '', 'Interactive clock', ''], numline: ['خط أعداد وتدريج', '', 'Number line and scale', ''],
+  point: ['المستوى الإحداثي', '', 'Coordinate plane', ''], order: ['ترتيب', '', 'Ordering', ''],
+  classify: ['سحب وإفلات (تصنيف)', '', 'Drag and drop (sorting)', ''], bars: ['تمثيل بالأعمدة', '', 'Bar graph', ''],
+  circuit: ['دائرة كهربائية', '', 'Electric circuit', ''], balance: ['ميزان', '', 'Balance', ''],
+};
+function typeKey(p) {
+  if (p.type !== 'cloze') return p.type;
+  const ts = new Set((p.slots || []).map((x) => (x.t === 'sel' ? 'sel' : 'write')));
+  return ts.size > 1 ? 'cloze-mix' : ts.has('sel') ? 'cloze-sel' : 'cloze-write';
+}
+function typeTip(p, en) {
+  const t = TYPE_INFO[typeKey(p)]; if (!t) return '';
+  const [name, how] = en ? [t[2], t[3]] : [t[0], t[1]];
+  return `<div class="qtype" data-noi18n><span class="qt-name">🧩 ${name}</span>${how ? `<span class="qt-how">${how}</span>` : ''}</div>`;
+}
+const countWords = (s) => (String(s || '').trim().match(/[^\s]+/g) || []).length;
 const hasVal = (v) => v !== undefined && v !== null && !(typeof v === 'string' && !v.trim()) && !(Array.isArray(v) && !v.length);
 
 // الرسم يُحتسب سواء كان على السبورة أو بالقلم فوق الشكل نفسه
@@ -46,18 +77,26 @@ export function renderQuestion(root, q, opts = {}) {
   LETTERS = q.lang === 'en' ? LETTERS_EN : LETTERS_AR;
   root.setAttribute('dir', q.lang === 'en' ? 'ltr' : 'rtl');
   root.classList.toggle('ar-keep', q.lang !== 'en'); root.classList.toggle('q-en', q.lang === 'en');
+  const en = q.lang === 'en';
   root.innerHTML = `
+    ${!ro && multi ? `<div class="qtype hybrid" data-noi18n><span class="qt-name">🧩 ${en ? `Hybrid question: ${q.parts.length} parts` : `سؤال هجين: ${q.parts.length} أجزاء`}</span><span class="qt-how">${en ? 'Answer every part.' : 'أجب عن كل جزء.'}</span></div>` : ''}
     <div class="qstem">${q.stem || ''}</div>
-    ${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
+    ${q.fig ? `<div class="qfig">${q.fig}</div>${opts.noZoom ? '' : `<div class="figzoom-row"><button type="button" class="btn sm figzoom" data-zoom data-noi18n>🔍 ${en ? 'Enlarge' : 'تكبير الشكل'}</button></div>`}` : ''}
     ${q.parts.map((p, i) => `<div class="part" data-part="${i}">
       <div class="part-head">${multi ? `<b class="plabel">${LETTERS[i] || i + 1})</b>` : ''}<div class="pq">${p.q || ''}</div>
         ${partScoreBadge(p, opts.scores && opts.scores.parts && opts.scores.parts[i], opts.reveal)}</div>
       ${markedImage(p)}
+      ${ro ? '' : typeTip(p, en)}
       <div class="pbody"></div>
       ${opts.reveal ? revealNote(p, opts.scores && opts.scores.parts && opts.scores.parts[i]) : ''}
     </div>`).join('')}
     ${opts.reveal && q.explanation ? `<div class="explain"><b>الشرح:</b> ${q.explanation}</div>` : ''}
-    ${opts.reveal && q.video && S.videoEmbed(q.video) ? '<button type="button" class="btn sea vidbtn" data-video>▶ شاهد شرح السؤال بالفيديو</button>' : ''}`;
+    ${opts.reveal && q.video && S.videoEmbed(q.video) ? '<button type="button" class="btn sea vidbtn" data-video>▶ شاهد شرح السؤال بالفيديو</button>' : ''}
+    ${!ro && opts.onClear ? `<div class="qclear-row"><button type="button" class="btn sm ghost qclear" data-clear data-noi18n>↺ ${en ? 'Clear my answer' : 'مسح إجابتي'}</button></div>` : ''}`;
+  const zb = root.querySelector('[data-zoom]');
+  if (zb) zb.onclick = () => modal(`<div class="figzoom-big" dir="${en ? 'ltr' : 'rtl'}">${q.fig}</div><div class="actions"><button class="btn" data-close>${en ? 'Close' : 'إغلاق'}</button></div>`, { wide: true });
+  const cb = root.querySelector('[data-clear]');
+  if (cb) cb.onclick = () => opts.onClear();
   const vb = root.querySelector('[data-video]');
   if (vb) vb.onclick = () => openVideo(q.video, 'شرح السؤال');
   q.parts.forEach((p, i) => {
@@ -97,7 +136,7 @@ const RENDER = {
   },
   multi(box, p, v, set, ro, o) {
     const cur = new Set((v || []).map(Number));
-    box.innerHTML = `<p class="small muted">اختر كل الإجابات الصحيحة.</p><div class="options">${p.opts.map((op, k) => {
+    box.innerHTML = `<div class="options">${p.opts.map((op, k) => {
       const st = o.reveal ? (p.a.includes(k) ? 'ok' : cur.has(k) ? 'bad' : '') : '';
       return `<label class="opt ${st}"><input type="checkbox" value="${k}" ${cur.has(k) ? 'checked' : ''} ${ro ? 'disabled' : ''}><span class="ot">${op}</span></label>`;
     }).join('')}</div>`;
@@ -123,8 +162,10 @@ const RENDER = {
     box.querySelector('input').oninput = (e) => set(e.target.value);
   },
   open(box, p, v, set, ro) {
-    box.innerHTML = `<textarea rows="4" ${ro ? 'disabled' : ''} placeholder="اكتب إجابتك وخطوات تفكيرك" aria-label="إجابتك">${esc(v ?? '')}</textarea>`;
-    box.querySelector('textarea').oninput = (e) => set(e.target.value);
+    const en = LETTERS === LETTERS_EN, wl = (n) => (en ? `Words: ${n}` : `عدد الكلمات: ${n}`);
+    box.innerHTML = `<textarea rows="4" ${ro ? 'disabled' : ''} placeholder="اكتب إجابتك وخطوات تفكيرك" aria-label="إجابتك">${esc(v ?? '')}</textarea>${ro ? '' : `<div class="wcount small muted" data-noi18n>${wl(countWords(v))}</div>`}`;
+    const wc = box.querySelector('.wcount');
+    box.querySelector('textarea').oninput = (e) => { set(e.target.value); if (wc) wc.textContent = wl(countWords(e.target.value)); };
   },
   draw(box, p, v, set, ro, o, ans) {
     const has = ans.board && ((ans.board.objects || []).length || ans.board.bg), inked = inkHas(ans.ink);

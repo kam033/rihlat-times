@@ -265,6 +265,13 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     renderQuestion(p.querySelector('[data-r=q]'), q, {
       answer: answers[q.id],
       onBoard: showBoard,
+      onClear: async () => {
+        if (!questionStarted(q, answers[q.id])) return;
+        if (!(await confirmDialog('مسح إجابتك عن هذا السؤال؟ (الرسم على السبورة يبقى كما هو)', { ok: 'مسح', danger: true }))) return;
+        const a = answers[q.id] = { ...(answers[q.id] || {}), localAt: Date.now() };
+        a.parts = Object.fromEntries(q.parts.map((_, k) => [k, null]));
+        judged.delete(q.id); markDirty(q.id); showQ(cur);
+      },
       onAnswer: (k, v) => {
         const a = answers[q.id] = { ...(answers[q.id] || {}), localAt: Date.now() };
         a.parts = { ...(a.parts || {}), [k]: v };

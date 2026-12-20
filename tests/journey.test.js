@@ -445,6 +445,7 @@ function solveCircuit(p) {
   });
   await step('التدريب المتدرّج: خمسة أسئلة بلا مفاتيح، والتصحيح على الخادم، و70٪ تنقل إلى المستوى التالي', async () => {
     const s = ok(await st4.post('/api/practice/start', { journey: 'math4', level: 1 }));
+    assert.ok(s.questions.every((x) => ['easy', 'medium', 'hard'].includes(x.diff)), 'مستوى الصعوبة يظهر في التدريب');
     assert.equal(s.questions.length, 5);
     assert.ok(s.questions.every((q) => q.parts.every((p) => p.a === undefined && !(p.rows || []).some((x) => x.a !== undefined))), 'لا مفاتيح في المتصفح');
     // إجابات صحيحة من البنك نفسه (يقرأها الاختبار من قاعدة البيانات)

@@ -680,6 +680,8 @@ export async function viewVideos(root, app, jkey) {
 // ومعه: تلميح لكل سؤال، فلتر «غير المحلولة»، اختبار محاكٍ بطول يختاره الطالب، ونقاط ومستويات.
 const LEVELS = [null, ['🟢', 'المستوى 1: سهل'], ['🟡', 'المستوى 2: متوسط'], ['🔴', 'المستوى 3: صعب']];
 const COGN = { k: 'معرفة', a: 'تطبيق', r: 'استدلال' };
+const EN = () => document.body.classList.contains('lang-en');
+const DIFFN = { easy: ['green', '🟢 سهل'], medium: ['gold', '🟡 متوسط'], hard: ['red', '🔴 صعب'] };
 export function pointsChip(p) {
   if (!p) return '';
   const pct = p.next ? Math.round(((p.points - p.from) / (p.next.at - p.from)) * 100) : 100;
@@ -792,23 +794,54 @@ export async function viewTrain(root, app, jkey) {
     const mixed = (s.journeys || []).length > 1, SUBJ_H = { math: '📐 الرياضيات', sci: '🔬 العلوم' };
     const subjOf = (q) => (S.JOURNEYS[q.journey || jkey] || {}).subject;
     const mixHead = (q, i) => (mixed && (i === 0 || s.questions[i - 1].journey !== q.journey) ? `<h3 class="mx-subj mx-${subjOf(q)}">${SUBJ_H[subjOf(q)] || ''}</h3>` : '');
-    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span>${s.minutes ? '<b class="mock-timer" data-r="timer" dir="ltr"></b>' : '<span class="badge">⏳ بلا مؤقت</span>'}</div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
-      <div class="stack">${s.questions.map((q, i) => `${mixHead(q, i)}<div class="card tight" data-tq="${q.id}"><div class="row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(TR[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge">${COGN[q.cog]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
-      <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary lg" data-r="check">${s.mock ? 'تسليم الاختبار' : '✓ تحقق'}</button></div><div data-r="sum" style="margin-top:12px"></div>`;
+    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span>${s.minutes ? '<b class="mock-timer" data-r="timer" dir="ltr"></b>' : '<span class="badge">⏳ بلا مؤقت</span>'}</div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span><span class="spacer"></span><span class="seg" role="group" aria-label="طريقة العرض" data-noi18n><button type="button" class="on" data-view="one">${EN() ? "📄 One at a time" : "📄 سؤال واحد"}</button><button type="button" data-view="all">${EN() ? "📜 All questions" : "📜 كل الأسئلة"}</button></span></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
+      <div class="stack">${s.questions.map((q, i) => `${mixHead(q, i)}<div class="card tight" data-tq="${q.id}"><div class="row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(TR[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge">${COGN[q.cog]}</span>` : ''}${DIFFN[q.diff] ? `<span class="badge ${DIFFN[q.diff][0]}">${DIFFN[q.diff][1]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
+      ${s.mock ? `<div class="row mock-pager" data-r="pager" data-noi18n><button type="button" class="btn" data-mp="-1">${EN() ? "← Previous" : "→ السابق"}</button><span class="spacer"></span><span class="mp-pos" data-r="mpos"></span><span class="spacer"></span><button type="button" class="btn primary" data-mp="1">${EN() ? "Next →" : "التالي ←"}</button></div>` : ''}<div class="row" style="margin-top:12px;gap:8px"><button class="btn primary lg" data-r="check">${s.mock ? 'تسليم الاختبار' : '✓ تحقق'}</button></div><div data-r="sum" style="margin-top:12px"></div>`;
     // شريط تنقّل الاختبار المحاكي (على نمط eTIMSS): أُجيب / زاره / لم يُزر + علامة المراجعة
     const flagged = new Set(), visited = new Set();
-    const updNav = () => body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => {
-      const id = +b.dataset.go, q = s.questions.find((y) => y.id === id);
-      b.classList.toggle('answered', questionAnswered(q, answers[id])); b.classList.toggle('flagged', flagged.has(id)); b.classList.toggle('visited', visited.has(id));
-    });
-    const goCard = (id) => { const c = body.querySelector(`[data-tq="${id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('pulse-q'); setTimeout(() => c.classList.remove('pulse-q'), 1200); } };
+    // عرض «سؤال واحد» (الافتراضي في الاختبار المحاكي) أو كل الأسئلة متتابعة
+    let one = !!s.mock, curI = 0;
+    const updNav = () => {
+      body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => {
+        const id = +b.dataset.go, q = s.questions.find((y) => y.id === id);
+        b.classList.toggle('answered', questionAnswered(q, answers[id])); b.classList.toggle('flagged', flagged.has(id)); b.classList.toggle('visited', visited.has(id));
+        b.classList.toggle('active', one && s.questions[curI].id === id);
+      });
+      const pos = body.querySelector('[data-r=mpos]');
+      if (pos) { const left = s.questions.filter((q) => !questionAnswered(q, answers[q.id])).length; pos.innerHTML = EN() ? `Question <b>${curI + 1}</b> of ${n} · ${left ? `<b>${left}</b> left unanswered` : '✓ All answered'}` : `السؤال <b>${curI + 1}</b> من ${n} · ${left ? `متبقٍ <b>${left}</b> بلا إجابة` : '✓ أجبت عن الكل'}`; }
+    };
+    const showOne = (i) => {
+      curI = Math.max(0, Math.min(n - 1, i));
+      const id = s.questions[curI].id;
+      body.classList.toggle('mock-one', one);
+      body.querySelectorAll('[data-tq]').forEach((c) => c.classList.toggle('mq-cur', +c.dataset.tq === id));
+      body.querySelectorAll('.mx-subj').forEach((h) => h.classList.toggle('mq-cur', h.nextElementSibling && +h.nextElementSibling.dataset.tq === id));
+      const pg = body.querySelector('[data-r=pager]');
+      if (pg) { pg.hidden = !one; pg.querySelector('[data-mp="-1"]').disabled = curI === 0; pg.querySelector('[data-mp="1"]').disabled = curI === n - 1; }
+      if (one) visited.add(id);
+      updNav();
+    };
+    const goCard = (id) => {
+      if (one) { showOne(s.questions.findIndex((q) => q.id === id)); body.querySelector('[data-r=pager]').scrollIntoView({ block: 'nearest' }); const c = body.querySelector(`[data-tq="${id}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const c = body.querySelector(`[data-tq="${id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('pulse-q'); setTimeout(() => c.classList.remove('pulse-q'), 1200); }
+    };
+    body.querySelectorAll('[data-mp]').forEach((b) => (b.onclick = () => goCard(s.questions[Math.max(0, Math.min(n - 1, curI + +b.dataset.mp))].id)));
+    const setView = (v) => { one = v === 'one'; body.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('on', x.dataset.view === v)); showOne(curI); };
+    body.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
     body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => (b.onclick = () => goCard(+b.dataset.go)));
     body.querySelectorAll('[data-flag]').forEach((b) => (b.onclick = () => { const id = +b.closest('[data-tq]').dataset.tq; flagged.has(id) ? flagged.delete(id) : flagged.add(id); b.classList.toggle('on', flagged.has(id)); b.textContent = flagged.has(id) ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; updNav(); }));
     if (s.mock && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { visited.add(+e.target.dataset.tq); updNav(); } }), { threshold: 0.4 }); body.querySelectorAll('[data-tq]').forEach((c) => io.observe(c)); }
-    s.questions.forEach((q) => {
-      renderQuestion(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`), q, { answer: {}, onAnswer: (k, v) => { const a = answers[q.id] = answers[q.id] || { parts: {} }; a.parts[k] = v; updNav(); } });
-      scratchPens(body.querySelector(`[data-tq="${q.id}"] [data-r=q]`));
-    });
+    const drawQ = (q) => {
+      const host = body.querySelector(`[data-tq="${q.id}"] [data-r=q]`);
+      renderQuestion(host, q, {
+        answer: answers[q.id] || {},
+        onAnswer: (k, v) => { const a = answers[q.id] = answers[q.id] || { parts: {} }; a.parts[k] = v; updNav(); },
+        onClear: () => { if (sent) return; delete answers[q.id]; drawQ(q); updNav(); },
+      });
+      scratchPens(host);
+    };
+    s.questions.forEach(drawQ);
+    showOne(0);
     body.querySelectorAll('[data-hint]').forEach((b) => (b.onclick = async () => {
       const card = b.closest('[data-tq]');
       b.disabled = true;
@@ -828,6 +861,7 @@ export async function viewTrain(root, app, jkey) {
         if (choice !== 'submit') return;
       }
       sent = true; checkBtn.disabled = true;
+      if (s.mock) setView('all'); // بعد التسليم تظهر كل الأسئلة بنتائجها
       if (timer) { clearInterval(timer); timer = null; }
       let r; try { r = await api(`/api/practice/${s.id}/check`, { method: 'POST', body: { answers } }); } catch (e) { toast(e.message, 'err'); checkBtn.disabled = false; sent = false; return; }
       for (const x of r.results) {

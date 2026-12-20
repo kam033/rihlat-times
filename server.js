@@ -432,31 +432,51 @@ const releaseTime = (cfg) => (cfg.feedbackMode === 'immediate' ? null : cfg.feed
 
 // ======================= سحب الأسئلة =======================
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-/** يسحب أسئلة المرحلة: القلعة من مجال المسار، والسفينة والخنجر موزّعة بالتساوي على المجالات، مع تفضيل ما لم يره الطالب */
+/** يسحب أسئلة المرحلة مع تفضيل ما لم يره الطالب:
+ *  - القلعة (من مجال المسار) والسفينة (كل المجالات): أسئلة موضوعية فقط يصححها البرنامج.
+ *  - الخنجر: اختبار شامل — نحو ربع الأسئلة مقالية (يصححها المعلم) والباقي موضوعي بأنواع متنوعة، موزّعة على المجالات.
+ *  إن لم يكفِ نوع في بنك صغير يُكمَل العدد من النوع الآخر حتى لا ينقص الاختبار. */
+const ESSAY_SHARE = 0.25;
+const isObjective = (d) => (d.parts || []).length > 0 && d.parts.every((p) => AUTO_TYPES.includes(p.type));
+const KIND = { choice: 'pick', tf: 'pick', multi: 'multi', num: 'write', nums: 'write', cloze: 'write', match: 'match', grid: 'match', order: 'drag', classify: 'drag' };
+const kindOf = (d) => (d.parts.length > 1 ? 'hybrid' : KIND[d.parts[0].type] || 'sim');
+/** يرتّب القائمة بالتناوب بين مجموعاتها (يحفظ الترتيب داخل كل مجموعة) */
+function interleave(list, keyFn) {
+  const g = {};
+  for (const x of list) (g[keyFn(x)] = g[keyFn(x)] || []).push(x);
+  const ks = shuffle(Object.keys(g)), out = [];
+  while (out.length < list.length) for (const k of ks) if (g[k].length) out.push(g[k].shift());
+  return out;
+}
+/** يختار n سؤالًا موزّعة على المجالات بالتناوب؛ الجديد على الطالب أولًا، وتنويع أنواع الأسئلة داخل كل مجال */
+function spread(list, n) {
+  const byDom = {};
+  for (const x of list) (byDom[x.d.domain] = byDom[x.d.domain] || []).push(x);
+  for (const k of Object.keys(byDom)) {
+    const kf = (x) => (isObjective(x.d) ? kindOf(x.d) : 'essay');
+    byDom[k] = interleave(shuffle(byDom[k].filter((x) => !x.seen)), kf).concat(interleave(shuffle(byDom[k].filter((x) => x.seen)), kf));
+  }
+  const doms = shuffle(Object.keys(byDom)), out = [];
+  while (out.length < n && doms.some((d) => byDom[d].length)) for (const d of doms) if (byDom[d].length && out.length < n) out.push(byDom[d].shift());
+  return out;
+}
 function drawQuestions(u, j, stage, track, count) {
-  let rows = stage === 'castle'
+  const rows = stage === 'castle'
     ? q('SELECT * FROM questions WHERE journey=? AND domain=? AND published=1').all(j, track)
     : q('SELECT * FROM questions WHERE journey=? AND published=1').all(j);
-  // المرحلتان الأولى والثانية: أسئلة موضوعية فقط يصححها البرنامج فورًا. المرحلة الثالثة مختلطة (المقالي للمعلم).
-  // إن لم يكفِ الموضوعي في بنك صغير يُكمَل العدد من بقية الأسئلة حتى لا ينقص الاختبار.
-  if (stage === 'castle' || stage === 'ship') {
-    const objective = (r) => { const d = rowToQuestion(r); return (d.parts || []).length && d.parts.every((p) => AUTO_TYPES.includes(p.type)); };
-    const obj = rows.filter(objective);
-    rows = obj.length >= count ? obj : obj.concat(shuffle(rows.filter((r) => !objective(r))).slice(0, count - obj.length));
-  }
   const seen = new Set();
   for (const r of q('SELECT snapshot FROM attempts WHERE user_id=? AND journey=?').all(u.id, j)) for (const x of JSON.parse(r.snapshot)) seen.add(x.id);
-  const fresh = shuffle(rows.filter((r) => !seen.has(r.id))), old = shuffle(rows.filter((r) => seen.has(r.id)));
+  const all = rows.map((r) => ({ d: rowToQuestion(r), seen: seen.has(r.id) }));
+  const obj = all.filter((x) => isObjective(x.d)), essay = all.filter((x) => !isObjective(x.d));
   let picked;
-  if (stage === 'castle') picked = fresh.concat(old).slice(0, count);
-  else {
-    const byDom = {};
-    for (const r of fresh.concat(old)) (byDom[r.domain] = byDom[r.domain] || []).push(r);
-    const doms = shuffle(Object.keys(byDom));
-    picked = [];
-    while (picked.length < count && doms.some((d) => byDom[d].length)) for (const d of doms) if (byDom[d].length && picked.length < count) picked.push(byDom[d].shift());
+  if (stage === 'khanjar') {
+    const nE = Math.min(essay.length, Math.max(count - obj.length, Math.round(count * ESSAY_SHARE)));
+    picked = spread(essay, nE).concat(spread(obj, count - nE));
+  } else {
+    picked = spread(obj, count);
+    if (picked.length < count) picked = picked.concat(spread(essay, count - picked.length));
   }
-  return shuffle(picked).map((r) => ({ ...rowToQuestion(r), issues: undefined, published: undefined }));
+  return shuffle(picked).map((x) => ({ ...x.d, issues: undefined, published: undefined }));
 }
 
 // ======================= حالة الرحلة =======================
@@ -2018,6 +2038,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:sim3'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:sim3','true')").run();
   if (n) console.log(`أُضيف ${n} سؤالًا تفاعليًا إضافيًا.`);
+}
+
+// تحديث لمرة واحدة: أسئلة مقالية أصلية للصف الثامن (المرحلة الثالثة اختبار شامل) — منشورة، ولا تتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:essay1'").get()) {
+  const f = path.join(CONTENT_DIR, 'essay.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال مقالي:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:essay1','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا مقاليًا للمرحلة الثالثة.`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

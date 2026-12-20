@@ -1,0 +1,231 @@
+{
+ "beb14f3a9c1f5c": {
+  "stem": "<p>In triangle ABC, angle A = <span class=\"m\">50°</span> and angle B = <span class=\"m\">70°</span>.</p>",
+  "explanation": "The angles of a triangle add up to <span class=\"m\">180°</span>, so C = <span class=\"m\">180° − 120° = 60°</span>.",
+  "parts": {
+   "0": {
+    "q": "Find angle C and explain your method.",
+    "model": "The angles of a triangle add up to <span class=\"m\">180°</span>. <span class=\"m\">50° + 70° = 120°</span>, so C = <span class=\"m\">180° − 120° = 60°</span>."
+   }
+  }
+ },
+ "67315c537eadde": {
+  "stem": "<p>A right triangle has legs <span class=\"m\">6 cm</span> and <span class=\"m\">8 cm</span>.</p>",
+  "explanation": "Pythagoras: <span class=\"m\">6² + 8² = 36 + 64 = 100</span>, so the hypotenuse is <span class=\"m\">√100 = 10 cm</span>.",
+  "parts": {
+   "0": {
+    "q": "Find the length of the hypotenuse and show your steps.",
+    "model": "<span class=\"m\">6² + 8² = 36 + 64 = 100</span>, so the hypotenuse = <span class=\"m\">√100 = 10 cm</span>."
+   }
+  }
+ },
+ "47bb959fc2505b": {
+  "stem": "<p>A rectangular garden is <span class=\"m\">8 m</span> long and <span class=\"m\">5 m</span> wide. A square garden has side <span class=\"m\">6 m</span>.</p>",
+  "explanation": "Rectangle: <span class=\"m\">8 × 5 = 40 m²</span>; square: <span class=\"m\">6 × 6 = 36 m²</span>. The rectangular one is larger by <span class=\"m\">4 m²</span>.",
+  "parts": {
+   "0": {
+    "q": "Which garden has the larger area?",
+    "opts": [
+     "The rectangular one",
+     "The square one",
+     "They are equal"
+    ]
+   },
+   "1": {
+    "q": "Justify your answer with calculations.",
+    "model": "Rectangle <span class=\"m\">8 × 5 = 40 m²</span>, square <span class=\"m\">6 × 6 = 36 m²</span>, and <span class=\"m\">40 > 36</span>."
+   }
+  }
+ },
+ "a8130c0436291e": {
+  "stem": "<p>Two adjacent angles lie on a straight line. One is three times the other.</p>",
+  "explanation": "They add up to <span class=\"m\">180°</span>: <span class=\"m\">x + 3x = 180°</span>, <span class=\"m\">4x = 180°</span>, <span class=\"m\">x = 45°</span>, and the other is <span class=\"m\">135°</span>.",
+  "parts": {
+   "0": {
+    "q": "Find each angle and explain how you got your answer.",
+    "model": "Angles on a straight line add up to <span class=\"m\">180°</span>. <span class=\"m\">x + 3x = 180°</span> ⇒ <span class=\"m\">x = 45°</span>, and the other is <span class=\"m\">3 × 45° = 135°</span>."
+   }
+  }
+ },
+ "a92a4785826aa3": {
+  "stem": "<p>A circle has radius <span class=\"m\">7 cm</span>. Use <span class=\"m\">π ≈ 22/7</span>.</p>",
+  "explanation": "Circumference = <span class=\"m\">2 × π × r = 2 × 22/7 × 7 = 44 cm</span>.",
+  "parts": {
+   "0": {
+    "q": "Find the circumference and write the formula you used.",
+    "model": "Circumference = <span class=\"m\">2πr</span> = <span class=\"m\">2 × 22/7 × 7 = 44 cm</span> (or diameter <span class=\"m\">14</span> × <span class=\"m\">22/7</span>)."
+   }
+  }
+ },
+ "f4c9eaf86d90ed": {
+  "stem": "<p>The equation: <span class=\"m\">3x + 5 = 20</span>.</p>",
+  "explanation": "Subtract 5: <span class=\"m\">3x = 15</span>, divide by 3: <span class=\"m\">x = 5</span>. Check: <span class=\"m\">3 × 5 + 5 = 20</span>.",
+  "parts": {
+   "0": {
+    "q": "Solve the equation, show every step, then check your answer.",
+    "model": "<span class=\"m\">3x = 20 − 5 = 15</span>, <span class=\"m\">x = 15 ÷ 3 = 5</span>. Check: <span class=\"m\">3 × 5 + 5 = 20</span> ✓"
+   }
+  }
+ },
+ "c25ec27dd0073c": {
+  "stem": "<p>A number pattern: <span class=\"m\">4, 7, 10, 13, …</span></p>",
+  "explanation": "Each term adds 3, so the nth term is <span class=\"m\">3n + 1</span>, and the 10th term is <span class=\"m\">3 × 10 + 1 = 31</span>.",
+  "parts": {
+   "0": {
+    "q": "Describe the rule of the pattern, then find the 10th term and explain your method.",
+    "model": "Add 3 each time. The nth term is <span class=\"m\">3n + 1</span>, so the 10th term is <span class=\"m\">3 × 10 + 1 = 31</span>."
+   }
+  }
+ },
+ "1b68d0cf6b517c": {
+  "stem": "<p>A taxi charges <span class=\"m\">2</span> rials to start, plus <span class=\"m\">0.5</span> rial per kilometre.</p>",
+  "explanation": "Fare = <span class=\"m\">2 + 0.5k</span>; for 12 km: <span class=\"m\">2 + 0.5 × 12 = 8</span> rials.",
+  "parts": {
+   "0": {
+    "q": "Write an expression for the fare in terms of the number of kilometres k, then find the fare for a 12 km trip.",
+    "model": "Fare = <span class=\"m\">2 + 0.5k</span>. When <span class=\"m\">k = 12</span>: <span class=\"m\">2 + 6 = 8</span> rials."
+   }
+  }
+ },
+ "2357cea4fdbfc1": {
+  "stem": "<p>Maryam says: \"<span class=\"m\">2(x + 3)</span> equals <span class=\"m\">2x + 3</span>.\"</p>",
+  "explanation": "Distributing gives <span class=\"m\">2(x + 3) = 2x + 6</span>, not <span class=\"m\">2x + 3</span>. Example: at <span class=\"m\">x = 1</span> the first is 8 and the second is 5.",
+  "parts": {
+   "0": {
+    "q": "Is Maryam correct?",
+    "opts": [
+     "Yes",
+     "No"
+    ]
+   },
+   "1": {
+    "q": "Explain your answer.",
+    "model": "No, because <span class=\"m\">2(x + 3) = 2x + 6</span> (2 multiplies both x and 3)."
+   }
+  }
+ },
+ "c5b64e852b6777": {
+  "stem": "<p>A shirt costs <span class=\"m\">40</span> rials with a <span class=\"m\">25%</span> discount.</p>",
+  "explanation": "Discount <span class=\"m\">25% × 40 = 10</span>, so the new price is <span class=\"m\">40 − 10 = 30</span> rials.",
+  "parts": {
+   "0": {
+    "q": "Find the price after the discount and explain your method.",
+    "model": "Discount = <span class=\"m\">40 × 25 ÷ 100 = 10</span> rials; price = <span class=\"m\">40 − 10 = 30</span> rials."
+   }
+  }
+ },
+ "114604e70850fe": {
+  "stem": "<p>Salim says: \"<span class=\"m\">0.25</span> is greater than <span class=\"m\">0.3</span> because 25 is greater than 3.\"</p>",
+  "explanation": "<span class=\"m\">0.3 = 0.30</span> and <span class=\"m\">0.30 > 0.25</span>; compare tenths first: 3 tenths is more than 2 tenths.",
+  "parts": {
+   "0": {
+    "q": "Is Salim correct?",
+    "opts": [
+     "Yes",
+     "No"
+    ]
+   },
+   "1": {
+    "q": "Explain why he is right or wrong.",
+    "model": "No. <span class=\"m\">0.3 = 0.30</span> and <span class=\"m\">0.30 > 0.25</span>; the tenths digit is 3 in 0.3 and 2 in 0.25."
+   }
+  }
+ },
+ "30f870486337cb": {
+  "stem": "<p>Five students scored: <span class=\"m\">4, 6, 8, 10, 12</span>.</p>",
+  "explanation": "The sum is <span class=\"m\">40</span> and the mean is <span class=\"m\">40 ÷ 5 = 8</span>.",
+  "parts": {
+   "0": {
+    "q": "Find the mean and explain your steps.",
+    "model": "Sum <span class=\"m\">4 + 6 + 8 + 10 + 12 = 40</span>; mean <span class=\"m\">40 ÷ 5 = 8</span>."
+   }
+  }
+ },
+ "bf3849873e550e": {
+  "stem": "<p>A bag has 3 red and 5 blue identical balls. One ball is drawn at random.</p>",
+  "explanation": "There are 8 balls, 3 of them red, so the probability is <span class=\"m\">3/8</span>.",
+  "parts": {
+   "0": {
+    "q": "What is the probability the ball is red? Explain how you found it.",
+    "model": "Total <span class=\"m\">3 + 5 = 8</span> balls, 3 red, so the probability is <span class=\"m\">3/8</span>."
+   }
+  }
+ },
+ "6c6e30bac44b87": {
+  "stem": "<p>The salaries of five employees in rials: <span class=\"m\">300, 310, 320, 330, 2000</span>.</p>",
+  "explanation": "The mean <span class=\"m\">3260 ÷ 5 = 652</span> is pulled up by the outlier 2000; the median <span class=\"m\">320</span> represents most salaries.",
+  "parts": {
+   "0": {
+    "q": "Which measure represents the salaries better?",
+    "opts": [
+     "The mean",
+     "The median"
+    ]
+   },
+   "1": {
+    "q": "Explain your choice with calculations.",
+    "model": "The median is <span class=\"m\">320</span>. The mean <span class=\"m\">652</span> is higher than four of the salaries because 2000 is an outlier."
+   }
+  }
+ },
+ "3323747423322b": {
+  "stem": "<p>A metal spoon and a wooden spoon are placed in hot tea. After a minute the metal handle is hot, but the wooden one barely warms.</p>",
+  "explanation": "Metals are good conductors of heat; wood is an insulator.",
+  "parts": {
+   "0": {
+    "q": "Explain the difference.",
+    "model": "Metal is a good conductor, so heat travels quickly to the handle; wood is an insulator that slows heat transfer."
+   }
+  }
+ },
+ "5410f0fece8eba": {
+  "stem": "<p>A car travels <span class=\"m\">120 km</span> in <span class=\"m\">2</span> hours.</p>",
+  "explanation": "Average speed = distance ÷ time = <span class=\"m\">120 ÷ 2 = 60 km/h</span>.",
+  "parts": {
+   "0": {
+    "q": "Find the average speed and write the formula you used.",
+    "model": "Speed = distance ÷ time = <span class=\"m\">120 ÷ 2 = 60 km/h</span>."
+   }
+  }
+ },
+ "0a24a11455f89d": {
+  "stem": "<p>In a storm we see lightning first and hear thunder a few seconds later, although both happen at the same moment.</p>",
+  "explanation": "Light travels much faster than sound in air.",
+  "parts": {
+   "0": {
+    "q": "Explain why.",
+    "model": "Because light travels much faster than sound (about 300,000 km/s versus about 340 m/s), so the light reaches us first."
+   }
+  }
+ },
+ "f8c2effbb45ed4": {
+  "stem": "<p>Two identical plants: one near a sunny window, the other in a dark cupboard for two weeks, both watered equally.</p>",
+  "explanation": "The sunlit plant photosynthesises, makes its food and stays green; the other weakens and turns yellow.",
+  "parts": {
+   "0": {
+    "q": "Predict how each plant will look after two weeks, and explain your prediction.",
+    "model": "The plant in light grows well because it photosynthesises and makes its food (glucose). The plant in the dark weakens and turns yellow because it cannot make food without light."
+   }
+  }
+ },
+ "7b87b452378ffd": {
+  "stem": "<p>Children receive vaccines to protect them from diseases such as measles.</p>",
+  "explanation": "A vaccine trains the immune system to make antibodies and memory cells.",
+  "parts": {
+   "0": {
+    "q": "Explain how a vaccine protects the body from disease.",
+    "model": "A vaccine contains a weakened or dead germ (or part of it). The immune system makes antibodies and remembers it, so it fights the real germ quickly later."
+   }
+  }
+ },
+ "7bcb90aa0edbc8": {
+  "stem": "<p>Some nights the Moon looks like a crescent; on other nights it is full.</p>",
+  "explanation": "The half of the Moon facing the Sun is always lit; as it orbits Earth we see different amounts of that half.",
+  "parts": {
+   "0": {
+    "q": "Explain why the Moon’s shape appears to change.",
+    "model": "The Moon does not make light; it reflects sunlight. As it orbits Earth, the part of its lit half we can see changes, giving the phases from crescent to full."
+   }
+  }
+ }
+}

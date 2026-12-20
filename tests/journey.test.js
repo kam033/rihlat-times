@@ -131,7 +131,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -819,6 +819,32 @@ function solveCircuit(p) {
       assert.ok(ok(await gr.get('/api/grading/queue')).find((x) => x.id === kid), 'في قائمة المعلم');
       const g = ok(await gr.post('/api/grading/' + kid, { items: [{ qid: 910002, part: 0, points: 1, comment: 'أحسنت' }] }));
       assert.equal(g.status, 'graded');
+    }
+  });
+  await step('المرحلة الثالثة اختبار شامل: نحو ربعها مقالي، والباقي موضوعي متنوع من كل المجالات', async () => {
+    const AUTO = ['choice', 'multi', 'num', 'nums', 'match', 'grid', 'tf', 'cloze', ...Object.keys(S.SIM_TYPES)];
+    const objective = (qq) => qq.parts.length && qq.parts.every((p) => AUTO.includes(p.type));
+    // البنك المقالي الجديد: كله منشور، وكل جزء مقالي له إجابة نموذجية وكلمات مفتاحية
+    const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content', 'essay.json'), 'utf8'));
+    const inDb = db.prepare("SELECT data FROM questions WHERE published=1").all().map((r) => JSON.parse(r.data)).filter((d) => d.source && d.source.bank === bank[0].source.bank);
+    assert.equal(inDb.length, bank.length, 'كل الأسئلة المقالية أُدخلت ونُشرت');
+    assert.ok(inDb.every((d) => d.parts.some((p) => p.type === 'open' && p.model && p.keys.length)), 'إجابة نموذجية وكلمات مفتاحية');
+    for (const [grade, j] of [['8', 'math8'], ['8', 'sci8'], ['4', 'sci4']]) {
+      ok(await ad.put('/api/admin/stages/' + j + '/khanjar', { openAt: null, closeAt: null, count: 30, maxAttempts: 1 }));
+      const r = ok(await ad.post('/api/admin/users/import', { grade, students: [{ name: 'طالب الشامل ' + j, school: 'مدرسة الشامل' }] }));
+      const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+      const uid = db.prepare('SELECT id FROM users WHERE username=?').get(r.created[0].username).id;
+      const t = Date.now();
+      for (const st of ['castle', 'ship']) db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,submitted_at,status,snapshot,total,max,percent,passed,graded_at) VALUES(?,?,?,?,?,?,'graded','[]',1,1,100,1,?)").run(uid, j, st, null, t, t, t);
+      const k = ok(await c.post('/api/attempts/start', { journey: j, stage: 'khanjar' }));
+      const qs = ok(await c.get('/api/attempts/' + k.id)).questions;
+      assert.equal(qs.length, 30, j + ': 30 سؤالًا');
+      const nE = qs.filter((x) => !objective(x)).length;
+      assert.ok(nE >= 7 && nE <= 8, j + ': المقالي ' + nE + ' (نحو الربع)');
+      const doms = new Set(qs.map((x) => x.domain)), all = new Set(db.prepare('SELECT DISTINCT domain FROM questions WHERE journey=? AND published=1').all(j).map((x) => x.domain));
+      assert.equal(doms.size, all.size, j + ': كل المجالات');
+      const kinds = new Set(qs.filter(objective).map((x) => (x.parts.length > 1 ? 'hybrid' : x.parts[0].type)));
+      assert.ok(kinds.size >= 5, j + ': أنواع موضوعية متنوعة ' + [...kinds].join(','));
     }
   });
   server.close(); db.close();

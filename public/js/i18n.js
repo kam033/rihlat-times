@@ -219,7 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
-  "✍️ الأسئلة الموضوعية يصححها البرنامج، والمقالية يصححها المعلم": "✍️ Objective questions are marked by the program; essay questions by the teacher",
+  "📝 اختبار شامل: أسئلة موضوعية يصححها البرنامج، وأسئلة مقالية يصححها المعلم": "📝 Complete test: objective questions marked by the program, essay questions by the teacher",
   "✅ أسئلة موضوعية يصححها البرنامج آليًا": "✅ Objective questions, marked automatically by the program",
   "🚪 كيف تريد الدخول إلى الأسئلة؟": "🚪 How do you want to enter the questions?",
   "اختر ما يناسبك. طريقة الدخول لا تغيّر الأسئلة ولا الدرجة ولا عدد المحاولات.": "Choose what suits you. The way you enter does not change the questions, the score or the number of attempts.",

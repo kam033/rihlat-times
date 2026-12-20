@@ -749,6 +749,24 @@ function solveCircuit(p) {
     ok(await ad.del('/api/posters/' + p8.id)); ok(await gr.del('/api/posters/' + p4.id));
     assert.equal(ok(await a.get('/api/posters')).items.length, 0);
   });
+  await step('تصفية الاختبار المحاكي بكل نوع وحده، مع عدد الأسئلة لكل نوع', async () => {
+    const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'طالب الأنواع', school: 'مدرسة الأنواع', section: '1' }] }));
+    const a = client(); ok(await a.login(r.created[0].username, r.created[0].password));
+    const av = ok(await a.post('/api/practice/available', { journey: 'sci8' }));
+    for (const k of ['sim', 't:tf', 't:cloze-sel', 't:circuit', 't:classify', 't:hybrid']) assert.ok(av.types[k] > 0, 'نوع متاح: ' + k);
+    assert.equal(av.all, av.total);
+    const check = async (qtype, pred) => {
+      const s = ok(await a.post('/api/practice/start', { journey: 'sci8', mock: 'all', qtype, minutes: 0 }));
+      assert.equal(s.questions.length, Math.min(40, av.types[qtype]), 'العدد يطابق المعروض: ' + qtype);
+      assert.ok(s.questions.every(pred), 'كل الأسئلة من النوع ' + qtype);
+    };
+    await check('t:tf', (q) => q.parts.some((p) => p.type === 'tf'));
+    await check('t:circuit', (q) => q.parts.some((p) => p.type === 'circuit'));
+    await check('t:cloze-sel', (q) => q.parts.some((p) => p.type === 'cloze' && p.slots.some((x) => x.t === 'sel')));
+    await check('t:hybrid', (q) => q.parts.length > 1 && new Set(q.parts.map((p) => p.type)).size > 1);
+    const bad = ok(await a.post('/api/practice/start', { journey: 'sci8', mock: 5, qtype: 't:../../x' }));
+    assert.equal(bad.questions.length, 5, 'نوع غير صالح يُتجاهَل');
+  });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const failed = results.filter((x) => !x).length;

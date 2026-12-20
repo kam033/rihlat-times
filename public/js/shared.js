@@ -178,7 +178,21 @@
     written: ['num', 'nums', 'cloze'],
     drag: ['match', 'order', 'classify', 'grid'],
   };
-  const inCat = (q, cat) => !cat || !QCATS[cat] || (q.parts || []).some((p) => QCATS[cat].includes(p.type));
+  // أنواع محددة بالشكل t:<نوع> (مثل t:tf)، ومنها أنواع مركّبة: سؤال هجين، وقائمة منسدلة، وإكمال بالكتابة
+  const QTYPE_KEYS = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid', 'clock', 'numline', 'point', 'bars', 'circuit', 'balance'];
+  const partHas = (q, f) => (q.parts || []).some(f);
+  function inCat(q, cat) {
+    if (!cat) return true;
+    if (QCATS[cat]) return partHas(q, (p) => QCATS[cat].includes(p.type));
+    if (typeof cat !== 'string' || !cat.startsWith('t:')) return true;
+    const t = cat.slice(2);
+    if (t === 'hybrid') return (q.parts || []).length > 1 && new Set(q.parts.map((p) => p.type)).size > 1;
+    if (t === 'cloze-sel') return partHas(q, (p) => p.type === 'cloze' && (p.slots || []).some((x) => x.t === 'sel'));
+    if (t === 'cloze-write') return partHas(q, (p) => p.type === 'cloze' && (p.slots || []).some((x) => x.t !== 'sel'));
+    if (t === 'num') return partHas(q, (p) => p.type === 'num' || p.type === 'nums');
+    return partHas(q, (p) => p.type === t);
+  }
+  const validCat = (c) => !c || !!QCATS[c] || (typeof c === 'string' && c.startsWith('t:') && QTYPE_KEYS.includes(c.slice(2)));
   const MANUAL_TYPES = { open: 1, draw: 1 };
 
   /** تطبيع النص العربي لمقارنة الإجابات القصيرة: حذف التشكيل وتوحيد الهمزات والتاء المربوطة والياء */
@@ -479,6 +493,6 @@
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
     JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
-    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat,
+    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat, validCat, QTYPE_KEYS,
   };
 });

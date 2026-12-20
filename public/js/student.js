@@ -689,7 +689,7 @@ export async function viewTrain(root, app, jkey) {
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">⏱️ اختبار محاكٍ — صمّم اختبارك</h3><span class="small muted">بمؤقت وتقرير تشخيصي في النهاية.</span></div>
       <div class="mx-grid">
         <div class="mx-f"><span class="mx-l">📚 المادة</span><span class="seg" role="group" aria-label="المادة">${Object.keys(data.journeys).map((k) => `<button type="button" data-mj="${k}" class="${k === jkey ? 'on' : ''}">${{ math: '📐', sci: '🔬' }[S.JOURNEYS[k].subject] || '📘'} ${esc(S.JOURNEYS[k].subjectName || S.JOURNEYS[k].name)}</button>`).join('')}${Object.keys(data.journeys).length > 1 ? '<button type="button" data-mj="mix">🎲 مختلط</button>' : ''}</span></div>
-        <div class="mx-f"><span class="mx-l">🧩 نوع الأسئلة</span><select data-r="mtype" aria-label="نوع الأسئلة"><option value="">كل الأنواع</option><option value="sim">🧪 محاكاة تفاعلية</option><option value="choice">✅ اختيار من متعدد وصح/خطأ</option><option value="written">✍️ إجابات عددية وإكمال فراغ</option><option value="drag">🔗 سحب وتوصيل وترتيب</option></select></div>
+        <div class="mx-f"><span class="mx-l">🧩 نوع الأسئلة</span><select data-r="mtype" aria-label="نوع الأسئلة" data-noi18n></select></div>
         <div class="mx-f"><span class="mx-l">🔢 عدد الأسئلة</span><span class="seg" role="group" aria-label="عدد الأسئلة">${[5, 10, 15, 20, 30].map((n) => `<button type="button" data-n="${n}" class="${n === 10 ? 'on' : ''}">${n}</button>`).join('')}<button type="button" data-n="all">الكل</button></span></div>
         <div class="mx-f"><span class="mx-l">⏰ الوقت</span><select data-r="mmin" aria-label="الوقت"><option value="auto">تلقائي (دقيقة ونصف لكل سؤال)</option>${[10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}">${m} دقيقة</option>`).join('')}<option value="0">بلا مؤقت</option></select></div>
       </div>
@@ -702,12 +702,38 @@ export async function viewTrain(root, app, jkey) {
   page.querySelector('[data-r=tools]').appendChild(toolsButton({ calculator: isMath }));
   page.querySelector('[data-r=dom]').onchange = (e) => { domain = e.target.value; };
   page.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { unsolved = b.dataset.u === '1'; page.querySelectorAll('[data-u]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  // قائمة أنواع الأسئلة: مجموعات + كل نوع وحده + كل محاكاة وحدها، مع عدد الأسئلة المتاحة لكل خيار
+  const QT = [
+    ['', '🧩 كل الأنواع', '🧩 All types'],
+    ['g', 'مجموعات', 'Groups'],
+    ['sim', '🧪 كل المحاكاة التفاعلية', '🧪 All interactive simulations'], ['choice', '✅ اختيار وصح/خطأ', '✅ Choice and true/false'],
+    ['written', '✍️ عددية وإكمال فراغ', '✍️ Numeric and fill-in'], ['drag', '🔗 سحب وتوصيل وترتيب', '🔗 Drag, match and order'],
+    ['g', 'نوع محدد', 'Specific type'],
+    ['t:choice', '📝 اختيار من متعدد', '📝 Multiple choice'], ['t:multi', '☑️ اختيارات متعددة', '☑️ Multiple answers'], ['t:tf', '✔️ صح/خطأ', '✔️ True/false'],
+    ['t:num', '🔢 إجابة عددية', '🔢 Numeric answer'], ['t:cloze-sel', '📜 قائمة منسدلة', '📜 Dropdown'], ['t:cloze-write', '✏️ إكمال فراغ بالكتابة', '✏️ Fill in the blank'],
+    ['t:match', '🔗 مزاوجة (توصيل)', '🔗 Matching'], ['t:grid', '▦ جدول اختيارات', '▦ Choice grid'], ['t:order', '🔃 فرز ترتيبي', '🔃 Ordering'],
+    ['t:classify', '🖱️ سحب وإفلات (تصنيف)', '🖱️ Drag and drop (sorting)'], ['t:hybrid', '🧩 سؤال هجين (متعدد الأجزاء)', '🧩 Hybrid (multi-part)'],
+    ['g', 'محاكاة تفاعلية', 'Interactive simulations'],
+    ['t:clock', '⏰ ساعة', '⏰ Clock'], ['t:numline', '📏 خط أعداد وتدريج', '📏 Number line and scales'], ['t:point', '📈 المستوى الإحداثي', '📈 Coordinate plane'],
+    ['t:bars', '📊 تمثيل بالأعمدة', '📊 Bar graph'], ['t:circuit', '⚡ دائرة كهربائية', '⚡ Electric circuit'], ['t:balance', '⚖️ ميزان', '⚖️ Balance'],
+  ];
+  const fillTypes = (r) => {
+    const en = document.body.classList.contains('lang-en'), sel = page.querySelector('[data-r=mtype]');
+    let html = '', open = false;
+    for (const [v, ar, enL] of QT) {
+      if (v === 'g') { html += `${open ? '</optgroup>' : ''}<optgroup label="${en ? enL : ar}">`; open = true; continue; }
+      const n = v === '' ? r.all : (r.types || {})[v] || 0;
+      html += `<option value="${v}" ${v === mType ? 'selected' : ''} ${n || v === mType ? '' : 'disabled'}>${en ? enL : ar} (${n})</option>`;
+    }
+    sel.innerHTML = html + (open ? '</optgroup>' : '');
+  };
   let availSeq = 0;
   const avail = async () => {
     const my = ++availSeq, box = page.querySelector('[data-r=avail]');
     try {
       const r = await api('/api/practice/available', { method: 'POST', body: { journey: mJourney, subject: mMix ? 'mix' : '', qtype: mType, domain: mMix || mJourney !== jkey ? '' : domain, unsolved } });
       if (my !== availSeq) return;
+      fillTypes(r);
       box.className = 'mx-avail' + (r.total ? '' : ' none');
       box.innerHTML = r.total ? `📚 متاح: <b>${r.total}</b> سؤالًا (منها <b>${r.unsolved}</b> لم تحلّها بعد)` : '⚠️ لا توجد أسئلة بهذه الإعدادات. غيّر النوع أو المادة.';
     } catch { box.textContent = ''; }

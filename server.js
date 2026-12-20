@@ -963,7 +963,7 @@ function hintForAr(d) {
 function practicePool(u, { journey, subject, domain, qtype, unsolved, mock }) {
   if (!S.journeysForGrade(u.grade).includes(journey)) fail(403, 'هذه الرحلة ليست لصفك');
   const js = mock && subject === 'mix' ? S.journeysForGrade(u.grade) : [journey];
-  const cat = S.QCATS[qtype] ? qtype : '';
+  const cat = S.validCat(qtype) ? (qtype || '') : '';
   const dom = js.length > 1 ? '' : domain;
   const busy = new Set();
   for (const r of q("SELECT snapshot FROM attempts WHERE user_id=? AND status='in_progress'").all(u.id)) for (const x of JSON.parse(r.snapshot)) busy.add(x.id);
@@ -973,8 +973,12 @@ function practicePool(u, { journey, subject, domain, qtype, unsolved, mock }) {
 }
 route('POST', '/api/practice/available', ['student'], async (req, res, ctx) => {
   const b = await readJson(req);
-  const { all, solved } = practicePool(getUser(ctx.user.id), { ...b, mock: true });
-  return { total: all.length, unsolved: all.filter((d) => !solved.has(d.id)).length };
+  const u = getUser(ctx.user.id);
+  const { all, solved } = practicePool(u, { ...b, mock: true });
+  // عدد الأسئلة لكل نوع (بالمادة والمجال الحاليين) لعرضه بجانب كل خيار
+  const base = practicePool(u, { ...b, qtype: '', mock: true }).all, types = {};
+  for (const k of [...Object.keys(S.QCATS), ...S.QTYPE_KEYS.map((x) => 't:' + x)]) types[k] = base.filter((d) => S.inCat(d, k)).length;
+  return { total: all.length, unsolved: all.filter((d) => !solved.has(d.id)).length, all: base.length, types };
 });
 route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
   const { journey, level, domain, unsolved, mock, subject, qtype, minutes: wantMin } = await readJson(req);

@@ -787,6 +787,40 @@ function solveCircuit(p) {
       assert.ok(n >= 10, `${j} / ${t}: ${n} سؤالًا (المطلوب 10 على الأقل)`);
     }
   });
+  await step('المرحلتان الأولى والثانية أسئلة موضوعية يصححها البرنامج، والثالثة: الموضوعي للبرنامج والمقالي للمعلم', async () => {
+    const AUTO = ['choice', 'multi', 'num', 'nums', 'match', 'grid', 'tf', 'cloze', ...Object.keys(S.SIM_TYPES)];
+    const objective = (qq) => qq.parts.length && qq.parts.every((p) => AUTO.includes(p.type));
+    for (const [grade, j, track] of [['4', 'sci4', 'earth'], ['8', 'math8', 'data']]) {
+      const r = ok(await ad.post('/api/admin/users/import', { grade, students: [{ name: 'طالب الموضوعي ' + j, school: 'مدرسة التصحيح' }] }));
+      const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+      const uid = db.prepare('SELECT id FROM users WHERE username=?').get(r.created[0].username).id;
+      ok(await c.post('/api/me/track', { journey: j, track }));
+      const cas = ok(await c.post('/api/attempts/start', { journey: j, stage: 'castle' }));
+      const ca = ok(await c.get('/api/attempts/' + cas.id));
+      assert.ok(ca.questions.length > 0 && ca.questions.every(objective), j + ': القلعة موضوعية فقط');
+      // نجاح القلعة يفتح السفينة
+      db.prepare("UPDATE attempts SET status='graded', submitted_at=?, graded_at=?, total=1, max=1, percent=100, passed=1 WHERE id=?").run(Date.now(), Date.now(), cas.id);
+      const sh = ok(await c.post('/api/attempts/start', { journey: j, stage: 'ship' }));
+      const sa = ok(await c.get('/api/attempts/' + sh.id));
+      assert.ok(sa.questions.length > 0 && sa.questions.every(objective), j + ': السفينة موضوعية فقط');
+      if (j !== 'math8') continue;
+      // الخنجر: «فسّر» يطابق الكلمات المفتاحية يبقى للمعلم، والاختيار يصححه البرنامج
+      const snap = [{ id: 910001, domain: 'data', parts: [{ type: 'choice', pts: 1, a: 0, opts: ['أ', 'ب'] }] },
+        { id: 910002, domain: 'data', parts: [{ type: 'open', pts: 1, model: 'x', keys: ['20', '26'] }] }];
+      const mkAtt = (stage) => { const t = Date.now(); return Number(db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,deadline,status,snapshot) VALUES(?,?,?,?,?,?,'in_progress',?)").run(uid, j, stage, stage === 'castle' ? track : null, t, t + 6e5, JSON.stringify(snap)).lastInsertRowid); };
+      const items = [{ qid: 910001, parts: { 0: 0 } }, { qid: 910002, parts: { 0: 'كانت 20 درجة ثم 26 درجة' } }];
+      const kid = mkAtt('khanjar');
+      ok(await c.put('/api/attempts/' + kid + '/answers', { items }));
+      const kv = ok(await c.post('/api/attempts/' + kid + '/submit'));
+      assert.equal(kv.status, 'pending_grading', 'المقالي في الخنجر ينتظر المعلم');
+      const sc = JSON.parse(db.prepare('SELECT scores FROM attempts WHERE id=?').get(kid).scores);
+      assert.equal(sc[910001].parts[0].points, 1, 'الاختيار صححه البرنامج');
+      assert.ok(sc[910002].parts[0].pending, 'المقالي للمعلم');
+      assert.ok(ok(await gr.get('/api/grading/queue')).find((x) => x.id === kid), 'في قائمة المعلم');
+      const g = ok(await gr.post('/api/grading/' + kid, { items: [{ qid: 910002, part: 0, points: 1, comment: 'أحسنت' }] }));
+      assert.equal(g.status, 'graded');
+    }
+  });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const failed = results.filter((x) => !x).length;

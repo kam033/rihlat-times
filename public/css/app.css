@@ -1372,3 +1372,5 @@ h4.mx-subj { font-size: .95rem; margin: 10px 0 6px; }
 .entry-way.last { border-color: #9cc3e6; }
 .entry-way .ew-ico { font-size: 30px; line-height: 1; direction: ltr; }
 .entry-way b { font-size: 1.05rem; }
+
+.grade-note { font-size: .85rem; color: #2e6b3a; font-weight: 700; margin-top: 4px; }

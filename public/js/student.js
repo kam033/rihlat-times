@@ -30,6 +30,8 @@ function reasonText(st, offset) {
     default: return '';
   }
 }
+/** من يصحح المرحلة: الأولى والثانية أسئلة موضوعية يصححها البرنامج، والثالثة مقاليها للمعلم */
+const gradeNote = (k) => (k === 'khanjar' ? '✍️ الأسئلة الموضوعية يصححها البرنامج، والمقالية يصححها المعلم' : '✅ أسئلة موضوعية يصححها البرنامج آليًا');
 function stageInfo(st) {
   const parts = [`${st.count} أسئلة`];
   if (st.durationMin) parts.push(`${st.durationMin} دقيقة`);
@@ -182,6 +184,7 @@ export async function viewHome(root, app, jkey) {
       return `<div class="card tight st-card ${st.state}"><div class="ico">${STAGE_ART[k](60)}</div><div>
         <div class="row"><h3>${S.STAGES[k].order}. ${esc(st.name)}</h3><span class="badge ${cls}">${st.state === 'locked' ? lockSVG : ''} ${lab}</span>${score}</div>
         <div class="meta">${esc(reasonText(st, offset) || stageInfo(st))}</div>
+        <div class="meta grade-note">${esc(gradeNote(k))}</div>
         ${k === 'castle' && j.track ? `<div class="meta">المسار: <b>${esc(j.trackName)}</b></div>` : ''}
         <div class="row" style="margin-top:8px">${actionFor(st)}</div></div></div>`;
     }).join('');
@@ -330,6 +333,7 @@ export async function viewCastle(root, app, jkey) {
       <div class="card">
         <div class="row"><div style="width:90px">${castleSVG(90)}</div><div><h1 style="margin:0">القلعة العُمانية</h1><div>${esc(j.name)} · مسار <b>${esc(j.trackName)}</b> <span class="badge ${cls}">${lab}</span></div></div></div>
         <p class="muted" style="margin-top:10px">${esc(stageInfo(st))}</p>
+        <p class="meta grade-note">${esc(gradeNote('castle'))}</p>
         ${reasonText(st, offset) ? `<div class="notice ${st.state === 'failed' ? 'err' : st.state === 'completed' ? 'ok' : 'warn'}">${esc(reasonText(st, offset))}</div>` : ''}
         <div class="row" style="margin-top:12px" data-r="act"></div>
       </div>

@@ -346,12 +346,16 @@ const hasDrawing = (ans) => boardHasContent(ans.board) || inkHas(ans.ink);
 
 /** تصحيح آلي لكل الأجزاء؛ الأجزاء اليدوية (أو الإجابات القصيرة غير المطابقة) تبقى بانتظار المصحح */
 function autoGrade(a) {
+  const teacherEssay = a.stage === 'khanjar';
   for (const qq of a.snapshot) {
     const ans = a.answers[qq.id] || {};
     const sc = a.scores[qq.id] || { parts: {} };
     qq.parts.forEach((p, i) => {
       if (sc.parts[i] && sc.parts[i].auto === false) return; // درجة يدوية معتمدة
-      const r = S.gradePart(p, (ans.parts || {})[i], { boardHasContent: hasDrawing(ans) });
+      if (teacherEssay && sc.parts[i] && sc.parts[i].kw) return; // درجة سابقة لا تُمس
+      let r = S.gradePart(p, (ans.parts || {})[i], { boardHasContent: hasDrawing(ans) });
+      // المرحلة الثالثة: الأسئلة الموضوعية يصححها البرنامج، والمقالية (فسّر/اشرح) يصححها المعلم دائمًا (يرى الدرجة المقترحة فقط)
+      if (teacherEssay && r.kw) r = { pending: true, max: r.max };
       if (r.pending) sc.parts[i] = { pending: true, review: !!r.review, max: r.max };
       else sc.parts[i] = { points: r.points, max: r.max, auto: true, ...(r.kw ? { kw: true } : {}) };
     });
@@ -430,9 +434,16 @@ const releaseTime = (cfg) => (cfg.feedbackMode === 'immediate' ? null : cfg.feed
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 /** يسحب أسئلة المرحلة: القلعة من مجال المسار، والسفينة والخنجر موزّعة بالتساوي على المجالات، مع تفضيل ما لم يره الطالب */
 function drawQuestions(u, j, stage, track, count) {
-  const rows = stage === 'castle'
+  let rows = stage === 'castle'
     ? q('SELECT * FROM questions WHERE journey=? AND domain=? AND published=1').all(j, track)
     : q('SELECT * FROM questions WHERE journey=? AND published=1').all(j);
+  // المرحلتان الأولى والثانية: أسئلة موضوعية فقط يصححها البرنامج فورًا. المرحلة الثالثة مختلطة (المقالي للمعلم).
+  // إن لم يكفِ الموضوعي في بنك صغير يُكمَل العدد من بقية الأسئلة حتى لا ينقص الاختبار.
+  if (stage === 'castle' || stage === 'ship') {
+    const objective = (r) => { const d = rowToQuestion(r); return (d.parts || []).length && d.parts.every((p) => AUTO_TYPES.includes(p.type)); };
+    const obj = rows.filter(objective);
+    rows = obj.length >= count ? obj : obj.concat(shuffle(rows.filter((r) => !objective(r))).slice(0, count - obj.length));
+  }
   const seen = new Set();
   for (const r of q('SELECT snapshot FROM attempts WHERE user_id=? AND journey=?').all(u.id, j)) for (const x of JSON.parse(r.snapshot)) seen.add(x.id);
   const fresh = shuffle(rows.filter((r) => !seen.has(r.id))), old = shuffle(rows.filter((r) => seen.has(r.id)));

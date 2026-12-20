@@ -796,25 +796,30 @@ export async function viewTrain(root, app, jkey) {
     const mixed = (s.journeys || []).length > 1, SUBJ_H = { math: '📐 الرياضيات', sci: '🔬 العلوم' };
     const subjOf = (q) => (S.JOURNEYS[q.journey || jkey] || {}).subject;
     const mixHead = (q, i) => (mixed && (i === 0 || s.questions[i - 1].journey !== q.journey) ? `<h3 class="mx-subj mx-${subjOf(q)}">${SUBJ_H[subjOf(q)] || ''}</h3>` : '');
-    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span>${s.minutes ? '<b class="mock-timer" data-r="timer" dir="ltr"></b>' : '<span class="badge">⏳ بلا مؤقت</span>'}</div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span><span class="spacer"></span><span class="seg" role="group" aria-label="طريقة العرض" data-noi18n><button type="button" class="on" data-view="one">${EN() ? "📄 One at a time" : "📄 سؤال واحد"}</button><button type="button" data-view="all">${EN() ? "📜 All questions" : "📜 كل الأسئلة"}</button></span></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
+    body.innerHTML = `<div class="notice row" style="gap:10px;align-items:center">${s.mock ? `⏱️ <b>اختبار محاكٍ: ${n} أسئلة</b><span class="spacer"></span><span class="seg" role="group" aria-label="طريقة العرض" data-noi18n><button type="button" class="on" data-view="one">${EN() ? "📄 One at a time" : "📄 سؤال واحد"}</button><button type="button" data-view="all">${EN() ? "📜 All questions" : "📜 كل الأسئلة"}</button></span>${s.minutes ? '<b class="mock-timer" data-r="timer" dir="ltr"></b>' : '<span class="badge">⏳ بلا مؤقت</span>'}</div><div class="mocknav"><div class="qnav" data-r="mnav">${s.questions.map((q, k) => `<button type="button" data-go="${q.id}">${k + 1}</button>`).join('')}</div><div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div><button type="button" class="skipbtn" data-skip hidden></button></div>` : `${LEVELS[s.level][0]} <b>${LEVELS[s.level][1]}</b> — أجب عن الأسئلة الخمسة ثم اضغط «تحقق». يمكنك طلب 💡 تلميح لأي سؤال.`}</div>
       <div class="stack">${s.questions.map((q, i) => `${mixHead(q, i)}<div class="card tight mockx-q" data-tq="${q.id}"><div class="qhead"><span class="qnum"><i>${i + 1}</i>${EN() ? 'Question' : 'السؤال'} ${i + 1}</span><span class="badge sea">${esc(TR[q.domain] || '')}</span>${q.cog && COGN[q.cog] ? `<span class="badge cog-${q.cog}">${COGN[q.cog]}</span>` : ''}${DIFFN[q.diff] ? `<span class="badge ${DIFFN[q.diff][0]}">${DIFFN[q.diff][1]}</span>` : ''}<span class="spacer"></span>${s.mock ? '<button type="button" class="btn sm flagbtn" data-flag>🏳️ علّم للمراجعة</button>' : '<button type="button" class="btn sm gold" data-hint>💡 تلميح</button>'}<span data-r="mark"></span></div><div data-r="hintbox"></div><div data-r="q"></div><div data-r="hint"></div></div>`).join('')}</div>
       ${s.mock ? `<div class="row mock-pager" data-r="pager" data-noi18n><button type="button" class="btn" data-mp="-1">${EN() ? "← Previous" : "→ السابق"}</button><span class="spacer"></span><span class="mp-pos" data-r="mpos"></span><span class="spacer"></span><button type="button" class="btn primary" data-mp="1">${EN() ? "Next →" : "التالي ←"}</button></div>` : ''}<div class="row" style="margin-top:12px;gap:8px"><button class="btn primary lg" data-r="check">${s.mock ? 'تسليم الاختبار' : '✓ تحقق'}</button></div><div data-r="sum" style="margin-top:12px"></div>`;
     // شريط تنقّل الاختبار المحاكي (على نمط eTIMSS): أُجيب / زاره / لم يُزر + علامة المراجعة
     const flagged = new Set(), visited = new Set();
     // عرض «سؤال واحد» (الافتراضي في الاختبار المحاكي) أو كل الأسئلة متتابعة
-    let one = !!s.mock, curI = 0;
+    let one = !!s.mock, curI = 0, lastI = 0;
+    const skippedM = () => s.questions.map((q, k) => (k !== curI && visited.has(q.id) && !questionAnswered(q, answers[q.id]) ? k : -1)).filter((k) => k >= 0);
     const updNav = () => {
       body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => {
         const id = +b.dataset.go, q = s.questions.find((y) => y.id === id);
         b.classList.toggle('answered', questionAnswered(q, answers[id])); b.classList.toggle('flagged', flagged.has(id)); b.classList.toggle('visited', visited.has(id));
         b.classList.toggle('active', one && s.questions[curI].id === id);
       });
+      const sk = skippedM(), sb = body.querySelector('[data-skip]');
+      if (sb) { sb.hidden = !one || !sk.length; sb.textContent = EN() ? `⏳ Skipped ${sk.length}` : `⏳ فاتك ${sk.length}`; }
       const pos = body.querySelector('[data-r=mpos]');
       if (pos) { const left = s.questions.filter((q) => !questionAnswered(q, answers[q.id])).length; pos.innerHTML = EN() ? `Question <b>${curI + 1}</b> of ${n} · ${left ? `<b>${left}</b> left unanswered` : '✓ All answered'}` : `السؤال <b>${curI + 1}</b> من ${n} · ${left ? `متبقٍ <b>${left}</b> بلا إجابة` : '✓ أجبت عن الكل'}`; }
     };
     const showOne = (i) => {
-      curI = Math.max(0, Math.min(n - 1, i));
+      lastI = curI; curI = Math.max(0, Math.min(n - 1, i));
       const id = s.questions[curI].id;
+      const cc = body.querySelector(`[data-tq="${id}"]`);
+      if (one && cc && lastI !== curI) { cc.classList.remove('q-in', 'q-fwd', 'q-back'); void cc.offsetWidth; cc.classList.add('q-in', curI > lastI ? 'q-fwd' : 'q-back'); }
       body.classList.toggle('mock-one', one);
       body.querySelectorAll('[data-tq]').forEach((c) => c.classList.toggle('mq-cur', +c.dataset.tq === id));
       body.querySelectorAll('.mx-subj').forEach((h) => h.classList.toggle('mq-cur', h.nextElementSibling && +h.nextElementSibling.dataset.tq === id));
@@ -830,6 +835,17 @@ export async function viewTrain(root, app, jkey) {
     body.querySelectorAll('[data-mp]').forEach((b) => (b.onclick = () => goCard(s.questions[Math.max(0, Math.min(n - 1, curI + +b.dataset.mp))].id)));
     const setView = (v) => { one = v === 'one'; body.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('on', x.dataset.view === v)); showOne(curI); };
     body.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+    const skb = body.querySelector('[data-skip]');
+    if (skb) skb.onclick = () => { const sk = skippedM(); if (sk.length) goCard(s.questions[sk.find((k) => k > curI) ?? sk[0]].id); };
+    const onKeyM = (e) => {
+      if (!one || sent || !body.isConnected || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.modal-back, .geo-inst.sel')) return;
+      const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable], .geo-pen, canvas')) return;
+      const en = EN();
+      if (e.key === (en ? 'ArrowRight' : 'ArrowLeft')) { e.preventDefault(); goCard(s.questions[Math.min(n - 1, curI + 1)].id); } else if (e.key === (en ? 'ArrowLeft' : 'ArrowRight')) { e.preventDefault(); goCard(s.questions[Math.max(0, curI - 1)].id); }
+    };
+    document.addEventListener('keydown', onKeyM);
+    const offKey = () => { if (!body.isConnected) document.removeEventListener('keydown', onKeyM); };
+    setTimeout(function chk() { offKey(); if (body.isConnected) setTimeout(chk, 3000); }, 3000);
     body.querySelectorAll('[data-r=mnav] [data-go]').forEach((b) => (b.onclick = () => goCard(+b.dataset.go)));
     body.querySelectorAll('[data-flag]').forEach((b) => (b.onclick = () => { const id = +b.closest('[data-tq]').dataset.tq; flagged.has(id) ? flagged.delete(id) : flagged.add(id); b.classList.toggle('on', flagged.has(id)); b.textContent = flagged.has(id) ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; updNav(); }));
     if (s.mock && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { visited.add(+e.target.dataset.tq); updNav(); } }), { threshold: 0.4 }); body.querySelectorAll('[data-tq]').forEach((c) => io.observe(c)); }

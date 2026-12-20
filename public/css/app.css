@@ -1496,3 +1496,26 @@ h4.mx-subj { font-size: .95rem; margin: 10px 0 6px; }
 .tools-panel.docked { left: 84px; bottom: 84px; width: min(380px, calc(100vw - 100px)); }
 .tools-panel.docked .tp-keys button { min-height: 40px; }
 @media (max-width: 860px) { .tools-panel.docked { left: 64px; bottom: 70px; } }
+
+/* ===================== التنقل بين الأسئلة ===================== */
+.skipbtn { font: inherit; font-weight: 900; font-size: .85rem; border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #e5484d, #b42318); box-shadow: 0 3px 0 #7d1a12; animation: skipglow 2s infinite; }
+.skipbtn:hover { transform: translateY(-1px); }
+@keyframes skipglow { 50% { box-shadow: 0 3px 0 #7d1a12, 0 0 0 5px rgba(229, 72, 77, .18); } }
+.quiz .qnav button.visited:not(.answered):not(.partial):not(.active), .mocknav .qnav button.visited:not(.answered):not(.active) { background: linear-gradient(135deg, #ffe3e0, #ffc9c3); border-color: #ef8e84; color: #b42318; box-shadow: 0 2px 0 #ef8e84; }
+.quiz .qpanel .qnav { position: sticky; top: -14px; z-index: 3; background: linear-gradient(180deg, #fffaf1 80%, rgba(255, 250, 241, 0)); padding: 8px 0 10px; margin-top: -8px; }
+.q-in { animation: qslide .28s ease-out; }
+.q-in.q-fwd { --qx: -26px; } .q-in.q-back { --qx: 26px; }
+body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px; }
+@keyframes qslide { from { opacity: 0; transform: translateX(var(--qx, 0)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .q-in { animation: none; } .skipbtn { animation: none; } }
+/* الاختبار المحاكي: شريط أرقام عمودي ثابت على جانب الشاشة (الشاشات الواسعة) */
+@media (min-width: 1360px) {
+  .mock-one .mocknav { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 60; width: 92px; max-height: 84vh; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px; background: #fffdf8; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 30px rgba(60, 35, 15, .18); }
+  .mock-one .mocknav .qnav { flex-direction: column; flex-wrap: nowrap; align-items: center; overflow-y: auto; margin: 0; padding: 4px; max-height: 52vh; scrollbar-width: thin; }
+  .mock-one .mocknav .qnav button { flex: none; width: 48px; height: 44px; }
+  .mock-one .mocknav .qlegend { flex-direction: column; align-items: flex-start; margin: 0; gap: 3px; font-size: .72rem; }
+  .mock-one .mocknav .skipbtn { font-size: .75rem; padding: 5px 8px; }
+}
+/* السؤال الحالي يغلب أي حالة أخرى في شريط الأرقام */
+.quiz .qnav button.active:not(#\_):not(#\_), .mocknav .qnav button.active:not(#\_):not(#\_) { background: linear-gradient(135deg, #a3261c, #7a1712); color: #fff; border-color: #7a1712; box-shadow: 0 3px 0 #4d0d09, 0 0 0 3px rgba(163, 38, 28, .25); outline: none; }
+@media (min-width: 1360px) { .mock-one .mocknav { width: 124px; } .mock-one .mocknav .qlegend span { white-space: nowrap; } }

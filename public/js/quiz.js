@@ -246,11 +246,16 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     if (fb) { const on = flagged.has(qs[cur].id); fb.classList.toggle('on', on); fb.textContent = on ? '🚩 معلَّم للمراجعة' : '🏳️ علّم للمراجعة'; }
     const done = qs.filter((q) => questionAnswered(q, answers[q.id])).length;
     const pr = R('qpanel').querySelector('[data-r=progress]');
+    // «فاتك»: أسئلة زارها الطالب وتركها بلا إجابة
+    const sk = skippedList(), sb = R('qpanel').querySelector('[data-a=skipped]');
+    if (sb) { sb.hidden = !sk.length; sb.textContent = `⏳ فاتك ${sk.length}`; sb.title = 'انتقل إلى أول سؤال تركته بلا إجابة'; }
     const rm = R('remain'), left = qs.length - done;
     if (rm) { rm.classList.toggle('done', !left); rm.textContent = left ? `📝 متبقٍ ${left} من ${qs.length}` : '✓ أجبت عن كل الأسئلة'; }
     if (pr) pr.innerHTML = `<div class="meter"><span style="width:${(done / qs.length) * 100}%"></span></div><span class="small muted">أجبت عن ${done} من ${qs.length}</span>`;
   }
+  const skippedList = () => qs.map((q, k) => (k !== cur && visited.has(k) && !questionAnswered(q, answers[q.id]) ? k : -1)).filter((k) => k >= 0);
   function showQ(i) {
+    const dir = i >= cur ? 'fwd' : 'back';
     cur = Math.max(0, Math.min(qs.length - 1, i));
     visited.add(cur);
     geo.clearPen();
@@ -258,7 +263,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     const p = R('qpanel');
     p.innerHTML = `
       <div class="qnav" role="navigation" aria-label="الأسئلة">${qs.map((_, k) => `<button data-q="${k}" aria-label="السؤال ${k + 1}">${k + 1}</button>`).join('')}</div>
-      <div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg par"></i>جزئي</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span></div>
+      <div class="qlegend small"><span><i class="lg cur"></i>الحالي</span><span><i class="lg ans"></i>أُجيب</span><span><i class="lg par"></i>جزئي</span><span><i class="lg vis"></i>زاره ولم يُجب</span><span><i class="lg non"></i>لم يُزر</span><span>🚩 للمراجعة</span><button type="button" class="skipbtn" data-a="skipped" hidden></button></div>
       <div data-r="progress" style="margin-bottom:10px"></div>
       <div class="qhead"><span class="qnum"><i>${cur + 1}</i>السؤال ${cur + 1} من ${qs.length}</span><span class="badge sea">${esc(S.JOURNEYS[att.journey].tracks[q.domain] || '')}</span>${q.cog && S.COG[q.cog] ? `<span class="badge cog-${q.cog}">مجال ${S.COG[q.cog]}</span>` : ''}<span class="badge gold">${S.fmt(q.points)} ${q.points === 1 ? 'درجة' : 'درجات'}</span></div>
       <div class="qcard" data-r="q"></div>
@@ -338,6 +343,9 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     board.setState((answers[q.id] && answers[q.id].board) || null);
     R('wsinfo').textContent = `سبورة السؤال ${cur + 1}`;
     p.scrollTop = 0;
+    const qc = p.querySelector('.qcard'); if (qc) qc.classList.add('q-in', 'q-' + dir);
+    const skb = p.querySelector('[data-a=skipped]');
+    if (skb) skb.onclick = () => { const sk = skippedList(); if (sk.length) showQ(sk.find((k) => k > cur) ?? sk[0]); };
     renderNav();
   }
 
@@ -360,6 +368,14 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     modal('<h3>انتهى الوقت</h3><p>سُلِّمت إجاباتك المحفوظة تلقائيًا.</p><div class="actions"><button class="btn primary" data-close>عرض النتيجة</button></div>', { onClose: goResult });
   }
   timerInt = setInterval(tick, 250); tick();
+  // التنقل بالأسهم: في العربية السهم الأيسر للتالي، وفي الإنجليزية الأيمن
+  const onNavKey = (e) => {
+    if (finished || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.modal-back, .geo-inst.sel')) return;
+    const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable], .ws-board, .geo-pen')) return;
+    const en = document.body.classList.contains('lang-en');
+    if (e.key === (en ? 'ArrowRight' : 'ArrowLeft')) { e.preventDefault(); showQ(cur + 1); } else if (e.key === (en ? 'ArrowLeft' : 'ArrowRight')) { e.preventDefault(); showQ(cur - 1); }
+  };
+  document.addEventListener('keydown', onNavKey);
 
   // ---------- التسليم والخروج ----------
   ui.querySelector('[data-a=submit]').onclick = async () => {
@@ -400,6 +416,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     finished = true;
     clearInterval(timerInt); clearTimeout(saveTimer);
     window.removeEventListener('beforeunload', onUnload);
+    document.removeEventListener('keydown', onNavKey);
     if (viewer) viewer.destroy();
     geo.destroy();
     board.destroy();

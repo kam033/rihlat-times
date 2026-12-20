@@ -778,6 +778,7 @@ const P = [
   [/^إنشاء (\d+) حساب معلم$/, (m) => `Create ${m[1]} teacher accounts`],
   [/^لا يوجد طلبة بعد في: (.+)\. تأكد أن اسم المدرسة مكتوب كما في ملف الطلبة, وإلا فلن يرى المعلم طلبته\.$/, (m) => `No students yet in: ${m[1]}. Make sure the school name is written as in the students file, otherwise the teacher won't see their students.`],
   [/^📝 متبقٍ (\d+) من (\d+)$/, (m) => `📝 ${m[1]} of ${m[2]} left`],
+  [/^⏳ فاتك (\d+)$/, (m) => `⏳ Skipped ${m[1]}`],
   // ----- لوحة الإدارة: نصوص مركّبة
   [/^الفراغ (\d+)$/, (m) => `Blank ${m[1]}`],
   [/^قوة (.+)$/, (m) => `${T(m[1])} power`],

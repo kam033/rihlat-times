@@ -36,6 +36,16 @@ function typeTip(p, en) {
   const [name, how] = en ? [t[2], t[3]] : [t[0], t[1]];
   return `<div class="qtype" data-noi18n><span class="qt-name">🧩 ${name}</span>${how ? `<span class="qt-how">${how}</span>` : ''}</div>`;
 }
+/** ترتيب ثابت (مبني على نص السؤال) لعرض بطاقات المزاوجة، حتى لا يطابق ترتيبها ترتيب الأسطر فيُخمَّن الحل.
+ *  العرض فقط: قيمة الإجابة تبقى رقم البطاقة الأصلي، فلا يتغير التصحيح. */
+function matchOrder(p) {
+  const n = (p.opts || []).length, idx = [...Array(n).keys()];
+  if (n < 2) return idx;
+  let h = 2166136261; for (const ch of JSON.stringify([p.q || '', p.opts, (p.rows || []).map((r) => r.l)])) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  if (idx.every((v, i) => v === i)) idx.push(idx.shift()); // لا يبقى الترتيب الأصلي
+  return idx;
+}
 const countWords = (s) => (String(s || '').trim().match(/[^\s]+/g) || []).length;
 const hasVal = (v) => v !== undefined && v !== null && !(typeof v === 'string' && !v.trim()) && !(Array.isArray(v) && !v.length);
 
@@ -175,15 +185,19 @@ const RENDER = {
   },
   match(box, p, v, set, ro, o) {
     const cur = Array.isArray(v) ? v.slice() : [];
-    box.innerHTML = `<div class="matchrows">${p.rows.map((r, k) => `<div class="mrow" data-k="${k}"><div class="ml">${r.l}</div>
-      <div class="chips" role="radiogroup" aria-label="اختيار">${p.opts.map((op, j) => {
+    const ord = matchOrder(p), en = LETTERS === LETTERS_EN;
+    const status = () => { const n = p.rows.filter((_, k) => hasVal(cur[k])).length, all = n === p.rows.length; return `<div class="mstatus ${all ? 'done' : ''}" data-noi18n>${all ? (en ? '✓ Matching complete' : '✓ اكتملت المزاوجة') : (en ? `Matched ${n} of ${p.rows.length}` : `وصّلت ${n} من ${p.rows.length}`)}</div>`; };
+    box.innerHTML = `<div class="matchrows">${p.rows.map((r, k) => `<div class="mrow ${hasVal(cur[k]) ? 'filled' : ''}" data-k="${k}"><div class="ml">${r.l}</div>
+      <div class="chips" role="radiogroup" aria-label="اختيار">${ord.map((j) => { const op = p.opts[j];
         const st = o.reveal && r.a !== undefined ? (j === +r.a ? 'ok' : String(cur[k]) === String(j) ? 'bad' : '') : '';
         return `<button type="button" class="chip ${String(cur[k]) === String(j) ? 'on' : ''} ${st}" data-j="${j}" ${ro ? 'disabled' : ''} aria-pressed="${String(cur[k]) === String(j)}">${op}</button>`;
-      }).join('')}</div></div>`).join('')}</div>`;
+      }).join('')}</div></div>`).join('')}</div>${ro ? '' : status()}`;
     box.querySelectorAll('.mrow').forEach((row) => row.querySelectorAll('.chip').forEach((c) => (c.onclick = () => {
       const k = +row.dataset.k, j = +c.dataset.j;
       cur[k] = j;
       row.querySelectorAll('.chip').forEach((x) => { const on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      row.classList.add('filled');
+      const st = box.querySelector('.mstatus'); if (st) st.outerHTML = status();
       set(cur.slice());
     })));
   },

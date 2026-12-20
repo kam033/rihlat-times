@@ -1519,3 +1519,8 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 /* السؤال الحالي يغلب أي حالة أخرى في شريط الأرقام */
 .quiz .qnav button.active:not(#\_):not(#\_), .mocknav .qnav button.active:not(#\_):not(#\_) { background: linear-gradient(135deg, #a3261c, #7a1712); color: #fff; border-color: #7a1712; box-shadow: 0 3px 0 #4d0d09, 0 0 0 3px rgba(163, 38, 28, .25); outline: none; }
 @media (min-width: 1360px) { .mock-one .mocknav { width: 124px; } .mock-one .mocknav .qlegend span { white-space: nowrap; } }
+
+/* المزاوجة: حالة الإكمال */
+.matchrows .mrow.filled .ml::before { content: '✓ '; color: var(--green); font-weight: 900; }
+.mstatus { margin-top: 10px; text-align: center; font-weight: 800; font-size: .9rem; padding: 6px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--warn); width: fit-content; margin-inline: auto; }
+.mstatus.done { background: var(--green-soft); color: var(--green); }

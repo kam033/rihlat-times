@@ -325,6 +325,15 @@ async function readStudentsFile(file) {
     return { name: r[0], grade: gi >= 0 ? parseGrade(rest[gi]) : '', school: others[0] || '', section: others[1] || '' };
   }).filter((s) => s.name);
 }
+/** ملف المعلمين: العمود الأول اسم المعلم، الثاني المدرسة، الثالث المادة (اختياري) */
+async function readTeachersFile(file) {
+  await loadScript(LIBS.xlsx);
+  const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+  const clean = rows.map((r) => r.map((c) => String(c ?? '').trim())).filter((r) => r.some(Boolean));
+  if (clean.length && /اسم|الاسم|name|معلم|مدرس/i.test(clean[0][0])) clean.shift();
+  return clean.map((r) => ({ name: r[0], school: r[1] || '', subject: r[2] || '' })).filter((t) => t.name);
+}
 function parseGrade(v) {
   const s = S.normalizeDigits(String(v || '')).trim();
   if (/^(الصف\s*)?(4|الرابع|رابع)$/.test(s) || /^4\s*$/.test(s)) return '4';
@@ -332,10 +341,12 @@ function parseGrade(v) {
   return '';
 }
 
-async function downloadAccounts(list, title) {
+async function downloadAccounts(list, title, teachers = false) {
   await loadScript(LIBS.xlsx);
-  const ws = window.XLSX.utils.json_to_sheet(list.map((u) => ({ 'الاسم': u.name, 'المدرسة': u.school, 'الصف': u.grade, 'الشعبة': u.section, 'اسم المستخدم': u.username, 'كلمة المرور': u.password })));
-  ws['!cols'] = [{ wch: 34 }, { wch: 34 }, { wch: 6 }, { wch: 8 }, { wch: 14 }, { wch: 12 }];
+  const ws = teachers
+    ? window.XLSX.utils.json_to_sheet(list.map((u) => ({ 'الاسم': u.name, 'المدرسة': u.school, 'المادة': u.subject || '', 'الدور': 'معلم / مصحح', 'اسم المستخدم': u.username, 'كلمة المرور': u.password })))
+    : window.XLSX.utils.json_to_sheet(list.map((u) => ({ 'الاسم': u.name, 'المدرسة': u.school, 'الصف': u.grade, 'الشعبة': u.section, 'اسم المستخدم': u.username, 'كلمة المرور': u.password })));
+  ws['!cols'] = teachers ? [{ wch: 30 }, { wch: 34 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }] : [{ wch: 34 }, { wch: 34 }, { wch: 6 }, { wch: 8 }, { wch: 14 }, { wch: 12 }];
   const wb = window.XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
   window.XLSX.utils.book_append_sheet(wb, ws, 'الحسابات');
@@ -365,23 +376,23 @@ function printCards(list, competitionName) {
     </style></head><body>
     <div class="bar"><button onclick="print()">طباعة البطاقات (${list.length})</button></div>
     <div class="grid">${list.map((u) => `<div class="card"><h3>${esc(competitionName)}</h3>
-      <div class="name">${esc(u.name)}</div><div class="meta">${esc(u.school || '')}${u.grade ? ' · ' + esc(S.GRADES[u.grade] || 'الصف ' + u.grade) : ''}${u.section ? ' · الشعبة ' + esc(u.section) : ''}</div>
+      <div class="name">${esc(u.name)}</div><div class="meta">${esc(u.school || '')}${u.teacher ? ' · معلم / مصحح' + (u.subject ? ' · ' + esc(u.subject) : '') : ''}${u.grade ? ' · ' + esc(S.GRADES[u.grade] || 'الصف ' + u.grade) : ''}${u.section ? ' · الشعبة ' + esc(u.section) : ''}</div>
       <div class="cred"><span>اسم المستخدم:</span><b>${esc(u.username)}</b><span>كلمة المرور:</span><b>${esc(u.password)}</b></div>
       <div class="site">${esc(site)}</div></div>`).join('')}</div></body></html>`);
   w.document.close();
 }
 
-function showAccounts(res, app, title) {
-  const list = res.created || res.users || [];
+function showAccounts(res, app, title, teachers = false) {
+  const list = (res.created || res.users || []).map((u) => (teachers ? { ...u, teacher: true } : u));
   const m = modal(`<h3>الحسابات الجديدة (${list.length})</h3>
     <div class="notice warn">احفظ هذه الحسابات الآن: كلمات المرور لا تُعرض مرة أخرى لأنها تُخزَّن مشفّرة. يمكنك لاحقًا توليد كلمات مرور جديدة إن فُقدت.</div>
-    ${res.skipped && res.skipped.length ? `<p class="small">تُخطّي ${res.skipped.length} طالبًا موجودًا مسبقًا: ${res.skipped.slice(0, 8).map((s) => esc(s.name)).join('، ')}${res.skipped.length > 8 ? '…' : ''}</p>` : ''}
+    ${res.skipped && res.skipped.length ? `<p class="small">تُخطّي ${res.skipped.length} ${teachers ? 'معلمًا' : 'طالبًا'} موجودًا مسبقًا: ${res.skipped.slice(0, 8).map((s) => esc(s.name)).join('، ')}${res.skipped.length > 8 ? '…' : ''}</p>` : ''}
     ${res.errors && res.errors.length ? `<div class="notice err"><ul>${res.errors.map((e) => `<li>السطر ${e.line} (${esc(e.name)}): ${esc(e.error)}</li>`).join('')}</ul></div>` : ''}
     <div class="row" style="margin:10px 0"><button class="btn green" data-x="xlsx">⬇ تنزيل الحسابات (Excel)</button><button class="btn primary" data-x="print">🖨 طباعة بطاقات الدخول</button></div>
-    <div class="table-wrap" style="max-height:50vh"><table><thead><tr><th>الاسم</th><th>المدرسة</th><th>الصف</th><th>اسم المستخدم</th><th>كلمة المرور</th></tr></thead><tbody>
-      ${list.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.school)}</td><td>${esc(u.grade)}</td><td dir="ltr"><b>${esc(u.username)}</b></td><td dir="ltr"><b>${esc(u.password)}</b></td></tr>`).join('')}
+    <div class="table-wrap" style="max-height:50vh"><table><thead><tr><th>الاسم</th><th>المدرسة</th><th>${teachers ? 'المادة' : 'الصف'}</th><th>اسم المستخدم</th><th>كلمة المرور</th></tr></thead><tbody>
+      ${list.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.school)}</td><td>${esc(teachers ? u.subject || '' : u.grade)}</td><td dir="ltr"><b>${esc(u.username)}</b></td><td dir="ltr"><b>${esc(u.password)}</b></td></tr>`).join('')}
     </tbody></table></div><div class="actions"><button class="btn" data-close>إغلاق</button></div>`, { wide: true });
-  m.root.querySelector('[data-x=xlsx]').onclick = () => downloadAccounts(list, title).catch((e) => toast(e.message, 'err'));
+  m.root.querySelector('[data-x=xlsx]').onclick = () => downloadAccounts(list, title, teachers).catch((e) => toast(e.message, 'err'));
   m.root.querySelector('[data-x=print]').onclick = () => printCards(list, app.info.competitionName);
 }
 
@@ -399,6 +410,16 @@ async function vUsers(body, app) {
         <span class="small muted" data-r="fname"></span>
       </div>
       <div data-r="preview"></div>
+    </div>
+    <div class="card stack" style="margin-bottom:14px;border-color:var(--gold)" data-r="tcard">
+      <h2 style="margin:0">👩‍🏫 استيراد المعلمين من Excel حسب المدرسة</h2>
+      <p class="small muted" style="margin:0">العمود الأول: <b>اسم المعلم</b>، الثاني: <b>اسم المدرسة</b>، الثالث: <b>المادة</b> (اختياري). يولّد النظام لكل معلم اسم مستخدم بسيطًا (مثل t12345) وكلمة مرور من 6 أرقام. المعلم يرى طلبة مدرسته فقط: يصحّح أسئلتهم المقالية، ويبني لهم اختبارات، ويتابع نتائجهم. اكتب اسم المدرسة كما هو في ملف الطلبة تمامًا.</p>
+      <div class="row">
+        <label class="btn primary">اختر ملف المعلمين<input type="file" accept=".xlsx,.xls,.csv" hidden data-x="tfile"></label>
+        <label class="row small">المدرسة (إن لم تكن في الملف) <input type="text" data-x="tschool" list="tschools" style="width:220px"><datalist id="tschools">${schools.map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
+        <span class="small muted" data-r="tfname"></span>
+      </div>
+      <div data-r="tpreview"></div>
     </div>
     <div class="card stack" style="margin-bottom:14px" data-r="codes"><h2 style="margin:0">🔑 رموز الدخول السريع للمدارس</h2><p class="small muted" style="margin:0">إذا كان للمدرسة رمز، يستطيع طلبتها الدخول من «🔑 دخول سريع»: المدرسة ورمزها، ثم الشعبة والاسم، ثم كلمة مرور الطالب. أعطِ الرمز للمعلمين فقط، واتركه فارغًا لإيقاف الدخول السريع للمدرسة.</p><div data-r="codelist" class="small muted">جارٍ التحميل…</div></div>
     <div class="grid2">
@@ -459,6 +480,34 @@ async function vUsers(body, app) {
         pending = null;
         await vUsers(body, app);
         showAccounts(r, app, 'الطلبة');
+      } catch (err) { ev.target.disabled = false; toast(err.message, 'err'); }
+    };
+  };
+  // ---------- استيراد المعلمين ----------
+  body.querySelector('[data-x=tfile]').onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    body.querySelector('[data-r=tfname]').textContent = file.name;
+    let list;
+    try { list = await readTeachersFile(file); } catch (err) { return toast('تعذّرت قراءة الملف: ' + err.message, 'err'); }
+    e.target.value = '';
+    const pv = body.querySelector('[data-r=tpreview]');
+    const defSchool = () => body.querySelector('[data-x=tschool]').value.trim();
+    if (!list.length) { pv.innerHTML = '<div class="notice err">لم نجد أسماء في الملف. تأكد أن أسماء المعلمين في العمود الأول.</div>'; return; }
+    const known = new Set(schools);
+    const unknown = [...new Set(list.map((t) => t.school || defSchool()).filter((x) => x && !known.has(x)))];
+    pv.innerHTML = `<div class="notice ok">عدد المعلمين في الملف: <b>${list.length}</b></div>
+      ${unknown.length ? `<div class="notice warn">لا يوجد طلبة بعد في: ${unknown.map(esc).join('، ')}. تأكد أن اسم المدرسة مكتوب كما في ملف الطلبة، وإلا فلن يرى المعلم طلبته.</div>` : ''}
+      <div class="table-wrap" style="max-height:220px"><table><thead><tr><th>#</th><th>الاسم</th><th>المدرسة</th><th>المادة</th></tr></thead><tbody>
+      ${list.slice(0, 50).map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td>${esc(t.school || defSchool() || '—')}</td><td>${esc(t.subject)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="row"><button class="btn green lg" data-x="tcreate">إنشاء ${list.length} حساب معلم</button><button class="btn" data-x="tcancel">إلغاء</button></div>`;
+    pv.querySelector('[data-x=tcancel]').onclick = () => { pv.innerHTML = ''; body.querySelector('[data-r=tfname]').textContent = ''; };
+    pv.querySelector('[data-x=tcreate]').onclick = async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const r = await api('/api/admin/teachers/import', { method: 'POST', body: { teachers: list, school: defSchool() } });
+        await vUsers(body, app);
+        showAccounts(r, app, 'المعلمين', true);
       } catch (err) { ev.target.disabled = false; toast(err.message, 'err'); }
     };
   };

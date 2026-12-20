@@ -866,13 +866,18 @@ route('POST', '/api/attempts/start', ['student'], async (req, res, ctx) => {
   return { id: Number(info.lastInsertRowid), resumed: false };
 });
 
+/** المعلم المرتبط بمدرسة يرى طلبة مدرسته فقط؛ المعلم بلا مدرسة (مثل المصحح العام) يرى الجميع */
+const teacherSchool = (u) => (u && u.role === 'grader' && String(u.school || '').trim()) || null;
+/** المدرسة التي تُحصر فيها بيانات المستخدم: حساب المدرسة أو معلم مدرسة */
+const scopeSchool = (u) => (u && u.role === 'school' ? u.school : teacherSchool(u)) || null;
 function ownAttempt(ctx, id) {
   sweepExpired();
   const a = getAttempt(+id);
   if (!a) fail(404, 'المحاولة غير موجودة');
   if (ctx.user.role === 'student' && a.user_id !== ctx.user.id) fail(403, 'غير مسموح');
   // حساب المدرسة يرى محاولات طلبة مدرسته فقط
-  if (ctx.user.role === 'school' && (getUser(a.user_id) || {}).school !== ctx.user.school) fail(403, 'غير مسموح');
+  const sc = scopeSchool(ctx.user);
+  if (sc && (getUser(a.user_id) || {}).school !== sc) fail(403, 'غير مسموح');
   return a;
 }
 route('GET', '/api/attempts/:id', ALL, (req, res, ctx) => attemptView(ownAttempt(ctx, ctx.params.id), ctx.user));
@@ -1349,6 +1354,40 @@ route('POST', '/api/admin/users/import', ['admin'], async (req) => {
   return { created, skipped, errors };
 });
 
+/**
+ * استيراد معلمين من Excel: لكل معلم اسم ومدرسة. يُولَّد اسم مستخدم بسيط (t + خمسة أرقام) وكلمة مرور من 6 أرقام،
+ * ويُنشأ بدور «معلم/مصحح» مربوطًا بمدرسته فلا يرى ولا يصحّح إلا طلبتها. يُتخطّى المكرر (نفس الاسم والمدرسة).
+ */
+route('POST', '/api/admin/teachers/import', ['admin'], async (req) => {
+  const b = await readJson(req);
+  const list = Array.isArray(b.teachers) ? b.teachers : [];
+  if (!list.length) fail(400, 'الملف لا يحتوي على معلمين');
+  if (list.length > 500) fail(400, 'الحد الأقصى 500 معلم في الملف الواحد');
+  const created = [], skipped = [], errors = [];
+  const taken = new Set(q('SELECT username FROM users').all().map((r) => r.username));
+  const exists = q("SELECT 1 FROM users WHERE role='grader' AND name=? AND IFNULL(school,'')=?");
+  db.exec('BEGIN');
+  try {
+    list.forEach((t, i) => {
+      const name = String(t.name || '').replace(/\s+/g, ' ').trim();
+      const school = String(t.school || b.school || '').replace(/\s+/g, ' ').trim().slice(0, 150);
+      const subject = String(t.subject || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!name) return;
+      if (name.length > 120) { errors.push({ line: i + 1, name, error: 'الاسم طويل جدًا' }); return; }
+      if (!school) { errors.push({ line: i + 1, name, error: 'اسم المدرسة مطلوب' }); return; }
+      if (exists.get(name, school)) { skipped.push({ line: i + 1, name, school }); return; }
+      let username = '';
+      for (let k = 0; k < 1000 && !username; k++) { const u = 't' + crypto.randomInt(10000, 100000); if (!taken.has(u)) { taken.add(u); username = u; } }
+      if (!username) fail(500, 'تعذّر توليد اسم مستخدم فريد');
+      const password = String(crypto.randomInt(100000, 1000000));
+      createUser({ username, password, role: 'grader', name, school });
+      created.push({ name, school, subject, username, password });
+    });
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return { created, skipped, errors };
+});
+
 /** إعادة توليد كلمات مرور لمجموعة طلبة (مثلًا لطباعة بطاقات جديدة لمدرسة) */
 route('POST', '/api/admin/users/reset-passwords', ['admin'], async (req) => {
   const { ids } = await readJson(req);
@@ -1479,7 +1518,7 @@ const TEACHERS = ['admin', 'grader'];
 const loadTest = (id) => { const t = q('SELECT * FROM tests WHERE id=?').get(+id); return t && { ...t, cfg: JSON.parse(t.cfg) }; };
 const ownTest = (ctx, id) => { const t = loadTest(id); if (!t) fail(404, 'الاختبار غير موجود'); if (ctx.user.role !== 'admin' && t.owner_id !== ctx.user.id) fail(403, 'هذا الاختبار ليس لك'); return t; };
 const plainStem = (h) => String(h || '').replace(/<div class="passage">[\s\S]*?<\/div>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-function validTest(b) {
+function validTest(b, u) {
   if (!S.JOURNEYS[b.journey]) fail(400, 'اختر الرحلة');
   const title = String(b.title || '').trim().slice(0, 120); if (!title) fail(400, 'اكتب عنوان الاختبار');
   const qids = [...new Set((b.qids || []).map(Number).filter((x) => x > 0))].slice(0, 60);
@@ -1492,6 +1531,7 @@ function validTest(b) {
     openAt: b.openAt ? +b.openAt : null, closeAt: b.closeAt ? +b.closeAt : null,
     school: String(b.school || '').trim().slice(0, 200), section: String(b.section || '').trim().slice(0, 40), shuffle: !!b.shuffle,
   };
+  if (teacherSchool(u)) cfg.school = teacherSchool(u); // معلم المدرسة يختبر طلبة مدرسته فقط
   if (cfg.openAt && cfg.closeAt && cfg.closeAt <= cfg.openAt) fail(400, 'موعد الإغلاق يجب أن يكون بعد موعد الفتح');
   return { journey: b.journey, title, cfg };
 }
@@ -1507,19 +1547,19 @@ route('GET', '/api/teacher/questions', TEACHERS, (req, res, ctx) => {
     types: [...new Set(d.parts.map((p) => p.type))], stem: plainStem(t.stem).slice(0, 160), fig: /<img|<svg/.test(String(d.fig || '') + String(d.stem || '')),
   }));
 });
-route('GET', '/api/teacher/classes', TEACHERS, () => {
-  const out = {};
-  for (const r of q(`SELECT school, section, grade, COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} GROUP BY school, section, grade ORDER BY school, section`).all()) (out[r.school || ''] = out[r.school || ''] || []).push({ section: r.section || '', grade: r.grade, n: r.n });
+route('GET', '/api/teacher/classes', TEACHERS, (req, res, ctx) => {
+  const out = {}, mine = teacherSchool(ctx.user);
+  for (const r of q(`SELECT school, section, grade, COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} AND (? IS NULL OR school = ?) GROUP BY school, section, grade ORDER BY school, section`).all(mine, mine)) (out[r.school || ''] = out[r.school || ''] || []).push({ section: r.section || '', grade: r.grade, n: r.n });
   return out;
 });
 route('GET', '/api/teacher/tests', TEACHERS, (req, res, ctx) => q('SELECT * FROM tests WHERE ? OR owner_id=? ORDER BY id DESC').all(ctx.user.role === 'admin' ? 1 : 0, ctx.user.id).map((t) => testSummary({ ...t, cfg: JSON.parse(t.cfg) })));
 route('POST', '/api/teacher/tests', TEACHERS, async (req, res, ctx) => {
-  const d = validTest(await readJson(req));
+  const d = validTest(await readJson(req), ctx.user);
   const info = q('INSERT INTO tests(owner_id, journey, title, cfg, created_at) VALUES(?,?,?,?,?)').run(ctx.user.id, d.journey, d.title, JSON.stringify(d.cfg), now());
   return testSummary(loadTest(Number(info.lastInsertRowid)));
 });
 route('PUT', '/api/teacher/tests/:id', TEACHERS, async (req, res, ctx) => {
-  const t = ownTest(ctx, ctx.params.id), d = validTest(await readJson(req));
+  const t = ownTest(ctx, ctx.params.id), d = validTest(await readJson(req), ctx.user);
   if (d.journey !== t.journey && q('SELECT 1 FROM attempts WHERE test_id=?').get(t.id)) fail(409, 'لا يمكن تغيير الرحلة بعد أن بدأ الطلبة الاختبار');
   q('UPDATE tests SET journey=?, title=?, cfg=? WHERE id=?').run(d.journey, d.title, JSON.stringify(d.cfg), t.id);
   return testSummary(loadTest(t.id));
@@ -1726,7 +1766,7 @@ route('DELETE', '/api/admin/notices/:id', NOTICE_SENDERS, (req, res, ctx) => {
 });
 
 route('GET', '/api/admin/dashboard', STAFF, (req, res, ctx) => {
-  const t = now(), DAY = 864e5, settings = getSettings(), mine = ctx.user.role === 'school' ? ctx.user.school : null;
+  const t = now(), DAY = 864e5, settings = getSettings(), mine = scopeSchool(ctx.user);
   const students = mine ? q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST} AND school=?`).get(mine).n : q(`SELECT COUNT(*) n FROM users WHERE role='student' AND ${NOGUEST}`).get().n;
   const active = q("SELECT COUNT(DISTINCT a.user_id) n FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student' AND a.started_at > ? AND (? IS NULL OR u.school = ?)").get(t - 30 * DAY, mine, mine).n;
   const graded = q("SELECT a.journey, a.percent, a.submitted_at, a.snapshot, a.scores FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='graded' AND a.submitted_at IS NOT NULL AND (? IS NULL OR u.school = ?)").all(mine, mine);
@@ -1754,16 +1794,17 @@ route('GET', '/api/admin/dashboard', STAFF, (req, res, ctx) => {
     published: q('SELECT COUNT(*) n FROM questions WHERE published=1').get().n, lessons: 15,
     avg30: avg(last30), avgPrev: avg(prev30), avgAll: avg(graded), gradedCount: graded.length,
     weeks, cog: Object.fromEntries(Object.entries(cog).map(([k, v]) => [k, v.max ? Math.round((v.got / v.max) * 100) : null])),
-    stages, upcoming: stages.filter((x) => x.status !== 'closed').length, pending: q("SELECT COUNT(*) n FROM attempts WHERE status='pending_grading'").get().n,
-    inProgress: q("SELECT COUNT(*) n FROM attempts WHERE status='in_progress'").get().n, roles,
+    stages, upcoming: stages.filter((x) => x.status !== 'closed').length, pending: q("SELECT COUNT(*) n FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='pending_grading' AND (? IS NULL OR u.school = ?)").get(mine, mine).n,
+    inProgress: q("SELECT COUNT(*) n FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='in_progress' AND (? IS NULL OR u.school = ?)").get(mine, mine).n, roles,
     demo: q("SELECT username, role, grade FROM users WHERE username IN ('talib4','talib8','musahih') ORDER BY username").all(),
   };
 });
 
 // ---------- التصحيح ----------
-route('GET', '/api/grading/queue', ['admin', 'grader'], () => {
+route('GET', '/api/grading/queue', ['admin', 'grader'], (req, res, ctx) => {
   sweepExpired();
-  return q("SELECT a.*, u.name, u.grade, u.section, u.school FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='pending_grading' ORDER BY a.submitted_at").all().map((r) => {
+  const mine = teacherSchool(ctx.user);
+  return q("SELECT a.*, u.name, u.grade, u.section, u.school FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.status='pending_grading' AND (? IS NULL OR u.school = ?) ORDER BY a.submitted_at").all(mine, mine).map((r) => {
     const a = loadAttempt(r);
     let n = 0;
     for (const qq of a.snapshot) qq.parts.forEach((p, i) => { const s = (a.scores[qq.id] || { parts: {} }).parts[i]; if (!s || s.pending) n++; });
@@ -1771,8 +1812,7 @@ route('GET', '/api/grading/queue', ['admin', 'grader'], () => {
   });
 });
 route('POST', '/api/grading/:id', ['admin', 'grader'], async (req, res, ctx) => {
-  const a = getAttempt(+ctx.params.id);
-  if (!a) fail(404, 'المحاولة غير موجودة');
+  const a = ownAttempt(ctx, ctx.params.id);
   if (a.status === 'in_progress') fail(409, 'المحاولة لم تُسلَّم بعد');
   const b = await readJson(req);
   for (const it of Array.isArray(b.items) ? b.items : [b]) {

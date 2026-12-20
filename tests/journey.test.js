@@ -847,6 +847,50 @@ function solveCircuit(p) {
       assert.ok(kinds.size >= 5, j + ': أنواع موضوعية متنوعة ' + [...kinds].join(','));
     }
   });
+  await step('استيراد المعلمين حسب المدرسة: حساب بسيط لكل معلم، ويرى ويصحّح طلبة مدرسته فقط', async () => {
+    const X = 'مدرسة النور للتعليم الأساسي', Y = 'مدرسة الفجر للتعليم الأساسي';
+    const att = {};
+    for (const sc of [X, Y]) {
+      const r = ok(await ad.post('/api/admin/users/import', { grade: '8', students: [{ name: 'طالب ' + sc, school: sc, section: '2' }] }));
+      const c = client(); ok(await c.login(r.created[0].username, r.created[0].password));
+      const uid = db.prepare('SELECT id FROM users WHERE username=?').get(r.created[0].username).id, t = Date.now();
+      for (const s0 of ['castle', 'ship']) db.prepare("INSERT INTO attempts(user_id,journey,stage,track,started_at,submitted_at,status,snapshot,total,max,percent,passed,graded_at) VALUES(?,?,?,?,?,?,'graded','[]',1,1,100,1,?)").run(uid, 'math8', s0, null, t, t, t);
+      const k = ok(await c.post('/api/attempts/start', { journey: 'math8', stage: 'khanjar' }));
+      const qs0 = ok(await c.get(`/api/attempts/${k.id}`)).questions;
+      const items = qs0.flatMap((qq) => { const i = qq.parts.findIndex((p) => p.type === 'open'); return i >= 0 ? [{ qid: qq.id, parts: { [i]: 'إجابتي المفصلة عن السؤال' } }] : []; });
+      ok(await c.put(`/api/attempts/${k.id}/answers`, { items }));
+      ok(await c.post(`/api/attempts/${k.id}/submit`));
+      const v = ok(await c.get(`/api/attempts/${k.id}`));
+      assert.equal(v.status, 'pending_grading');
+      att[sc] = v;
+    }
+    assert.equal((await gr.post('/api/admin/teachers/import', { teachers: [{ name: 'x', school: X }] })).status, 403, 'الاستيراد للمدير فقط');
+    const r = ok(await ad.post('/api/admin/teachers/import', { teachers: [
+      { name: 'أ. سالم بن خلفان', school: X, subject: 'الرياضيات' },
+      { name: 'أ. ليلى بنت ناصر', school: '' },
+      { name: '', school: X },
+    ] }));
+    assert.equal(r.created.length, 1); assert.equal(r.errors.length, 1, 'المدرسة مطلوبة');
+    const tch = r.created[0];
+    assert.match(tch.username, /^t\d{5}$/); assert.match(tch.password, /^\d{6}$/);
+    assert.equal(ok(await ad.post('/api/admin/teachers/import', { teachers: [{ name: 'أ. سالم بن خلفان', school: X }] })).skipped.length, 1, 'المكرر يُتخطّى');
+    const T = client(); ok(await T.login(tch.username, tch.password));
+    const queue = ok(await T.get('/api/grading/queue'));
+    assert.ok(queue.length && queue.every((x) => x.school === X), 'قائمة التصحيح لمدرسته فقط');
+    assert.ok(queue.find((x) => x.id === att[X].id));
+    const all = ok(await gr.get('/api/grading/queue'));
+    assert.ok(all.find((x) => x.id === att[X].id) && all.find((x) => x.id === att[Y].id), 'المصحح العام يرى الجميع');
+    assert.equal((await T.get(`/api/attempts/${att[Y].id}`)).status, 403, 'لا يفتح محاولة مدرسة أخرى');
+    const openOf = (v) => { for (const qq of v.questions) { const i = qq.parts.findIndex((p) => p.type === 'open'); if (i >= 0) return { qid: qq.id, part: i }; } };
+    assert.equal((await T.post(`/api/grading/${att[Y].id}`, { ...openOf(att[Y]), points: 1 })).status, 403, 'لا يصحّح لمدرسة أخرى');
+    ok(await T.post(`/api/grading/${att[X].id}`, { ...openOf(att[X]), points: 1, comment: 'أحسنت' }), 'يصحّح لطلبة مدرسته');
+    assert.deepEqual(Object.keys(ok(await T.get('/api/teacher/classes'))), [X], 'الشعب من مدرسته فقط');
+    const bank = ok(await T.get('/api/teacher/questions?journey=math8')).slice(0, 2);
+    const tt = ok(await T.post('/api/teacher/tests', { title: 'اختبار النور', journey: 'math8', school: Y, qids: bank.map((x) => x.id) }));
+    assert.equal(tt.school, X, 'الاختبار يُحصر في مدرسة المعلم');
+    const dash = ok(await T.get('/api/admin/dashboard'));
+    assert.equal(dash.schoolName, X); assert.equal(dash.students, 1);
+  });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const failed = results.filter((x) => !x).length;

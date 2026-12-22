@@ -233,17 +233,21 @@ export async function adminPages(body, app) {
   /** اختار المستخدم مجلدًا داخليًا (مثل «الفصل_الأول»): نسأله عن المادة والكتاب والفصل بدل رفض الصور */
   const askWhere = (r) => {
     const pv = $('[data-r=pv]'), d = r.loose[0];
+    // صور مرقّمة برقمين (01_…) = درس مصوّر لكل صورة؛ وبثلاثة أرقام (015_…) = صفحات الكتاب
+    const lessonsLike = r.loose.every((p) => /^\d{1,2}[_\s-]/.test(p.file.name));
+    const book0 = lessonsLike ? 'lessons' : d.book;
     const opt = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${T(x[x.length === 3 ? 1 : 0], x[x.length === 3 ? 2 : 1])}</option>`).join('');
     pv.innerHTML = `<div class="notice">${T(`وجدنا <b>${r.loose.length}</b> صورة، لكن المجلد لا يبيّن المادة أو الفصل. اختر لها:`, `Found <b>${r.loose.length}</b> images, but the folder doesn't say the subject or term. Choose:`)}</div>
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">
-        <label class="row small">${T('المادة', 'Subject')} <select data-x="ws" style="width:auto">${opt(SUBJ, d.subject || 'math')}</select></label>
-        <label class="row small">${T('الكتاب', 'Book')} <select data-x="wb" style="width:auto">${opt(BOOK, d.book)}</select></label>
-        <label class="row small">${T('الفصل', 'Term')} <select data-x="wt" style="width:auto">${opt(TERM, d.term || 1)}</select></label>
+        <label class="row small">${T('المادة', 'Subject')} <select data-x="ws" style="width:auto">${d.subject ? '' : `<option value="">${T('— اختر —', '— choose —')}</option>`}${opt(SUBJ, d.subject)}</select></label>
+        <label class="row small">${T('الكتاب', 'Book')} <select data-x="wb" style="width:auto">${opt(BOOK, book0)}</select></label>
+        <label class="row small">${T('الفصل', 'Term')} <select data-x="wt" style="width:auto">${d.term ? '' : `<option value="">${T('— اختر —', '— choose —')}</option>`}${opt(TERM, d.term)}</select></label>
         <button type="button" class="btn primary" data-x="wok">${T('متابعة', 'Continue')}</button>
       </div>
       <p class="small muted" style="margin:8px 0 0">${T('نصيحة: اختيار المجلد الرئيسي يرفع كل المواد والفصول مرة واحدة مع أرقام الصفحات من الفهرس.', 'Tip: choosing the main folder imports every subject and term at once, with page numbers from the index.')}</p>`;
     pv.querySelector('[data-x=wok]').onclick = () => {
       const subject = pv.querySelector('[data-x=ws]').value, book = pv.querySelector('[data-x=wb]').value, term = +pv.querySelector('[data-x=wt]').value;
+      if (!subject || !term) return toast(T('اختر المادة والفصل أولًا', 'Choose the subject and term first'), 'err');
       showPreview({ ...r, pages: r.loose.map((p) => ({ ...p, subject, book, term })), loose: [] });
     };
   };

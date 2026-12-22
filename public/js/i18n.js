@@ -219,6 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "— اختر —": "— choose —",
   "أو اسحب المجلد من مستكشف الملفات وأفلته هنا": "or drag the folder here from File Explorer",
   "⬇ نموذج Excel للطلبة": "⬇ Students Excel template",
   "⬇ نموذج Excel للمعلمين": "⬇ Teachers Excel template",

@@ -135,6 +135,8 @@ function parseCsv(text) {
   return rows;
 }
 /** يقرأ ملفات المجلد: المادة/الكتاب/الفصل/رقم_الموضوع.jpg، ويكمل الرقم المطبوع والمهارة من الفهرس إن وُجد */
+/** آخر 4 أجزاء من المسار (المادة/الكتاب/الفصل/الملف) — تطابق الفهرس أيًّا كان المجلد الذي اختاره المستخدم */
+const tail = (p) => String(p).normalize('NFC').replace(/\\/g, '/').split('/').slice(-4).join('/');
 export async function readPagesFolder(files) {
   const list = [...files];
   const idx = {};
@@ -143,19 +145,19 @@ export async function readPagesFolder(files) {
     const rows = parseCsv((await csv.text()).replace(/^\uFEFF/, ''));
     const h = rows.shift() || [], ci = (re) => h.findIndex((x) => re.test(x));
     const cImg = ci(/الصورة|image/i), cPr = ci(/مطبوعة|printed/i), cTop = ci(/الموضوع|topic/i), cSk = ci(/مهارة|skill/i);
-    for (const r of rows) if (r[cImg]) idx[r[cImg].normalize('NFC')] = { printed: r[cPr] || '', topic: r[cTop] || '', skill: r[cSk] || '' };
+    for (const r of rows) if (r[cImg]) idx[tail(r[cImg])] = { printed: r[cPr] || '', topic: r[cTop] || '', skill: r[cSk] || '' };
   }
   const out = [], bad = [];
   for (const f of list) {
     if (!/\.(jpe?g|png|webp)$/i.test(f.name)) continue;
     const parts = (f.webkitRelativePath || f.name).normalize('NFC').split('/');
-    const rel = parts.slice(1).join('/'), segs = parts.slice(1, -1).join('/');
+    const rel = parts.slice(1).join('/'), segs = parts.slice(0, -1).join('/');
     const subject = /رياضيات|math/i.test(segs) ? 'math' : /علوم|scien/i.test(segs) ? 'sci' : null;
     const book = /نشاط|activit/i.test(segs) ? 'activity' : 'student';
-    const term = /الثاني|term.?2|s2/i.test(segs) ? 2 : /الأول|term.?1|s1/i.test(segs) ? 1 : null;
+    const term = /الثاني|term.?2|s2/i.test(segs) ? 2 : /ال[أا]ول|term.?1|s1/i.test(segs) ? 1 : null;
     const m = /^(\d+)[_\s-]*(.*)\.\w+$/.exec(f.name.normalize('NFC'));
     if (!subject || !term || !m) { bad.push(rel || f.name); continue; }
-    const meta = idx[rel] || {};
+    const meta = idx[tail(f.webkitRelativePath || f.name)] || {};
     out.push({ file: f, subject, book, term, pdf: +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
   }
   out.sort((a, b) => a.subject.localeCompare(b.subject) || a.book.localeCompare(b.book) || a.term - b.term || a.pdf - b.pdf);
@@ -197,7 +199,7 @@ export async function adminPages(body, app) {
     const pv = $('[data-r=pv]');
     let r; try { r = await readPagesFolder(e.target.files); } catch (err) { toast(err.message, 'err'); return; }
     e.target.value = '';
-    if (!r.pages.length) { pv.innerHTML = `<div class="notice err">${T('لم نجد صورًا مرتبة في مجلدات (المادة/الكتاب/الفصل).', 'No images found in subject/book/term folders.')}</div>`; return; }
+    if (!r.pages.length) { pv.innerHTML = `<div class="notice err">${T('لم نجد صورًا مرتبة في مجلدات (المادة/الكتاب/الفصل). اختر المجلد الرئيسي نفسه (Grade4_405_Page_Summaries…) الذي بداخله مجلدا «الرياضيات» و«العلوم»، لا مجلدًا بداخله.', 'No images found in subject/book/term folders. Choose the main folder that contains the subject folders.')}${r.bad.length ? `<div class="small" dir="ltr" style="margin-top:6px">${esc(r.bad.slice(0, 3).join(' · '))}</div>` : ''}</div>`; return; }
     const g = $('[data-x=grade]').value;
     const have = new Set((await api(`/api/pages?grade=${g}`)).items.map((p) => [p.subject, p.book, p.term, p.pdf].join('|')));
     const groups = {};

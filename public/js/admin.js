@@ -342,6 +342,18 @@ function parseGrade(v) {
   return '';
 }
 
+/** نموذج Excel فارغ بأمثلة توضيحية لملف الطلبة أو المعلمين */
+async function downloadTemplate(kind) {
+  await loadScript(LIBS.xlsx);
+  const rows = kind === 'teachers'
+    ? [['اسم المعلم', 'اسم المدرسة', 'المادة'], ['سالم بن خلفان الحارثي', 'مدرسة النور للتعليم الأساسي', 'رياضيات'], ['ليلى بنت ناصر البلوشية', 'مدرسة النور للتعليم الأساسي', 'علوم'], ['أحمد بن سعيد الكندي', 'مدرسة الفجر للتعليم الأساسي', 'رياضيات']]
+    : [['اسم الطالب', 'الصف', 'اسم المدرسة', 'الشعبة'], ['محمد بن علي الهنائي', '4', 'مدرسة النور للتعليم الأساسي', '1'], ['مريم بنت خالد الرواحية', '4', 'مدرسة النور للتعليم الأساسي', '2'], ['يوسف بن حمد العبري', '8', 'مدرسة الفجر للتعليم الأساسي', '1']];
+  const ws = window.XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((h, i) => ({ wch: i === 0 ? 28 : /المدرسة/.test(h) ? 32 : 12 }));
+  const wb = window.XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  window.XLSX.utils.book_append_sheet(wb, ws, kind === 'teachers' ? 'المعلمون' : 'الطلبة');
+  window.XLSX.writeFile(wb, kind === 'teachers' ? 'نموذج-استيراد-المعلمين.xlsx' : 'نموذج-استيراد-الطلبة.xlsx');
+}
 async function downloadAccounts(list, title, teachers = false) {
   await loadScript(LIBS.xlsx);
   const ws = teachers
@@ -408,6 +420,7 @@ async function vUsers(body, app) {
       <div class="row">
         <label class="btn primary">اختر ملف Excel أو CSV<input type="file" accept=".xlsx,.xls,.csv" hidden data-x="file"></label>
         <label class="row small">الصف (إن لم يكن في الملف) <select data-x="grade" style="width:auto"><option value="4">الرابع</option><option value="8">الثامن</option></select></label>
+        <button class="btn sm" data-x="tpl-students">⬇ نموذج Excel للطلبة</button>
         <span class="small muted" data-r="fname"></span>
       </div>
       <div data-r="preview"></div>
@@ -418,6 +431,7 @@ async function vUsers(body, app) {
       <div class="row">
         <label class="btn primary">اختر ملف المعلمين<input type="file" accept=".xlsx,.xls,.csv" hidden data-x="tfile"></label>
         <label class="row small">المدرسة (إن لم تكن في الملف) <input type="text" data-x="tschool" list="tschools" style="width:220px"><datalist id="tschools">${schools.map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
+        <button class="btn sm" data-x="tpl-teachers">⬇ نموذج Excel للمعلمين</button>
         <span class="small muted" data-r="tfname"></span>
       </div>
       <div data-r="tpreview"></div>
@@ -485,6 +499,7 @@ async function vUsers(body, app) {
     };
   };
   // ---------- استيراد المعلمين ----------
+  for (const k of ['students', 'teachers']) body.querySelector(`[data-x=tpl-${k}]`).onclick = () => downloadTemplate(k).catch((e) => toast(e.message, 'err'));
   body.querySelector('[data-x=tfile]').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
     body.querySelector('[data-r=tfname]').textContent = file.name;

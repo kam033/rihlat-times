@@ -219,6 +219,8 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "⬇ نموذج Excel للطلبة": "⬇ Students Excel template",
+  "⬇ نموذج Excel للمعلمين": "⬇ Teachers Excel template",
   "📚 الملخصات": "📚 Summaries",
   "📚 ملخصات الكتاب": "📚 Book summaries",
   "ملخصات الكتب": "Book summaries",

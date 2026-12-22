@@ -162,7 +162,7 @@ export async function readPagesFolder(files) {
     if (h.some((x) => /عنوان الدرس/.test(x))) lessonsSet = true;
     for (const r of rows) if (r[cImg]) { const v = { printed: r[cPr] || '', topic: r[cTop] || '', skill: r[cSk] || '' }; for (const n of [4, 3, 2]) { const k = tail(r[cImg], n); if (!(k in idx)) idx[k] = v; } }
   }
-  const out = [], bad = [];
+  const out = [], bad = [], loose = []; // loose: صور مرقّمة لا نعرف مادتها أو فصلها من المسار (اختير مجلد داخلي)
   // مجموعة «الدروس المصوّرة»: صورة واحدة لكل درس مرقّمة بترتيب الدرس (لا برقم الصفحة)، فتُحفظ رفًّا مستقلًّا كي لا تختلط بصفحات الكتاب
   if (list.some((f) => /illustrated|lessons|مصو/i.test(String(relPath(f)).normalize('NFC').split('/')[0]))) lessonsSet = true;
   for (const f of list) {
@@ -174,12 +174,12 @@ export async function readPagesFolder(files) {
     const book = lessonsSet ? 'lessons' : /نشاط|activit/i.test(segs) ? 'activity' : 'student';
     const term = review ? 2 : /الثاني|term.?2|s2/i.test(segs) ? 2 : /ال[أا]ول|term.?1|s1/i.test(segs) ? 1 : null;
     const m = /^(\d+)[_\s-]*(.*)\.\w+$/.exec(f.name.normalize('NFC'));
-    if (!subject || !term || !m) { bad.push(rel || f.name); continue; }
+    if (!m) { bad.push(rel || f.name); continue; }
     const fp = relPath(f), meta = idx[tail(fp, 4)] || idx[tail(fp, 3)] || idx[tail(fp, 2)] || {};
-    out.push({ file: f, subject, book, term, pdf: review ? 900 + +m[1] : +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
+    (subject && term ? out : loose).push({ file: f, subject, book, term, pdf: review ? 900 + +m[1] : +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
   }
   out.sort((a, b) => a.subject.localeCompare(b.subject) || a.book.localeCompare(b.book) || a.term - b.term || a.pdf - b.pdf);
-  return { pages: out, bad, indexed: !!csv };
+  return { pages: out, bad, loose, indexed: !!csv };
 }
 async function shrink(file, maxW, quality) {
   const bmp = await createImageBitmap(file);
@@ -226,7 +226,29 @@ export async function adminPages(body, app) {
     const pv = $('[data-r=pv]');
     let r; try { r = await readPagesFolder(e.target.files); } catch (err) { toast(err.message, 'err'); return; }
     e.target.value = '';
+    if (!r.pages.length && r.loose.length) return askWhere(r);
     if (!r.pages.length) { pv.innerHTML = `<div class="notice err">${T('لم نجد صورًا مرتبة في مجلدات (المادة/الكتاب/الفصل). اختر المجلد الرئيسي نفسه (Grade4_405_Page_Summaries…) الذي بداخله مجلدا «الرياضيات» و«العلوم»، لا مجلدًا بداخله.', 'No images found in subject/book/term folders. Choose the main folder that contains the subject folders.')}${r.bad.length ? `<div class="small" dir="ltr" style="margin-top:6px">${esc(r.bad.slice(0, 3).join(' · '))}</div>` : ''}</div>`; return; }
+    await showPreview(r);
+  };
+  /** اختار المستخدم مجلدًا داخليًا (مثل «الفصل_الأول»): نسأله عن المادة والكتاب والفصل بدل رفض الصور */
+  const askWhere = (r) => {
+    const pv = $('[data-r=pv]'), d = r.loose[0];
+    const opt = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${T(x[x.length === 3 ? 1 : 0], x[x.length === 3 ? 2 : 1])}</option>`).join('');
+    pv.innerHTML = `<div class="notice">${T(`وجدنا <b>${r.loose.length}</b> صورة، لكن المجلد لا يبيّن المادة أو الفصل. اختر لها:`, `Found <b>${r.loose.length}</b> images, but the folder doesn't say the subject or term. Choose:`)}</div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <label class="row small">${T('المادة', 'Subject')} <select data-x="ws" style="width:auto">${opt(SUBJ, d.subject || 'math')}</select></label>
+        <label class="row small">${T('الكتاب', 'Book')} <select data-x="wb" style="width:auto">${opt(BOOK, d.book)}</select></label>
+        <label class="row small">${T('الفصل', 'Term')} <select data-x="wt" style="width:auto">${opt(TERM, d.term || 1)}</select></label>
+        <button type="button" class="btn primary" data-x="wok">${T('متابعة', 'Continue')}</button>
+      </div>
+      <p class="small muted" style="margin:8px 0 0">${T('نصيحة: اختيار المجلد الرئيسي يرفع كل المواد والفصول مرة واحدة مع أرقام الصفحات من الفهرس.', 'Tip: choosing the main folder imports every subject and term at once, with page numbers from the index.')}</p>`;
+    pv.querySelector('[data-x=wok]').onclick = () => {
+      const subject = pv.querySelector('[data-x=ws]').value, book = pv.querySelector('[data-x=wb]').value, term = +pv.querySelector('[data-x=wt]').value;
+      showPreview({ ...r, pages: r.loose.map((p) => ({ ...p, subject, book, term })), loose: [] });
+    };
+  };
+  const showPreview = async (r) => {
+    const pv = $('[data-r=pv]');
     const g = $('[data-x=grade]').value;
     const have = new Set((await api(`/api/pages?grade=${g}`)).items.map((p) => [p.subject, p.book, p.term, p.pdf].join('|')));
     const groups = {};

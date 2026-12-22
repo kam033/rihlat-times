@@ -1558,3 +1558,4 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 @media (max-width: 700px) { .pv-stage { padding: 8px; } .pv-nav { width: 42px; height: 42px; font-size: 1.6rem; background: rgba(0, 0, 0, .45); } .pg-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 
 .pg-import.pg-drop{outline:3px dashed var(--gold);outline-offset:-8px;background:rgba(201,162,39,.08)}
+.pg-import label[hidden]{display:none!important}

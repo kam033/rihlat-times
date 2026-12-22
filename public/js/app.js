@@ -18,9 +18,9 @@ let cleanup = null;
 function topbar() {
   const u = app.user;
   const links = u.preview ? '<span class="badge gold">👁️ معاينة الطالب</span><button class="btn sm gold" data-x="endprev">🔙 إنهاء المعاينة</button>'
-    : u.guest ? '<span class="badge gold">👤 وضع الزائر — تدريب فقط</span><a class="btn sm" href="#/mag">📰 المجلة</a>'
+    : u.guest ? '<span class="badge gold">👤 وضع الزائر — تدريب فقط</span><a class="btn sm" href="#/pages">📚 الملخصات</a><a class="btn sm" href="#/mag">📰 المجلة</a>'
     : u.role === 'student'
-    ? '<a class="btn sm" href="#/home">الخريطة</a><a class="btn sm" href="#/mag">📰 المجلة</a><a class="btn sm" href="#/passport">جواز الرحلة</a>'
+    ? '<a class="btn sm" href="#/home">الخريطة</a><a class="btn sm" href="#/pages">📚 الملخصات</a><a class="btn sm" href="#/mag">📰 المجلة</a><a class="btn sm" href="#/passport">جواز الرحلة</a>'
     : '';
   return el(`<header><div class="topbar">
       <a class="brand" href="#/"><img src="/img/icon.svg" alt=""><b>${esc(app.info.competitionName)}</b></a>
@@ -172,7 +172,7 @@ async function route() {
       return;
     }
     document.body.classList.toggle('g4', u.grade === '4');
-    if (u.guest && !['train', 'lesson', 'videos', 'mag'].includes(name)) { location.hash = '#/train/math' + u.grade; return; }
+    if (u.guest && !['train', 'lesson', 'videos', 'mag', 'pages'].includes(name)) { location.hash = '#/train/math' + u.grade; return; }
     switch (name) {
       case 'castle': cleanup = await St.viewCastle(main, app, arg); break;
       case 'attempt': cleanup = await St.viewAttempt(main, app, arg); break;
@@ -180,6 +180,7 @@ async function route() {
       case 'passport': cleanup = await St.viewPassport(main, app); break;
       case 'mag': { const pg = document.createElement('div'); pg.className = 'page'; main.appendChild(pg); cleanup = await viewMagazine(pg, app); break; }
       case 'practice': cleanup = await St.viewPractice(main, app); break;
+      case 'pages': cleanup = await (await import('./pages.js')).viewPages(main, app); break;
       case 'train': cleanup = await St.viewTrain(main, app, (arg || '').split('?')[0]); break;
       case 'ranking': cleanup = await St.viewRanking(main, app, arg); break;
       case 'videos': cleanup = await St.viewVideos(main, app, arg); break;

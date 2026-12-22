@@ -1524,3 +1524,35 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 .matchrows .mrow.filled .ml::before { content: '✓ '; color: var(--green); font-weight: 900; }
 .mstatus { margin-top: 10px; text-align: center; font-weight: 800; font-size: .9rem; padding: 6px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--warn); width: fit-content; margin-inline: auto; }
 .mstatus.done { background: var(--green-soft); color: var(--green); }
+
+/* ===================== ملخصات الكتاب ===================== */
+.pg-hero { background: linear-gradient(120deg, #0e4d3c, #13624c 55%, #b8862b); color: #fff; border-radius: 20px; padding: 22px 26px; margin-bottom: 14px; box-shadow: 0 10px 26px rgba(14, 77, 60, .25); position: relative; overflow: hidden; }
+.pg-hero::after { content: '📚'; position: absolute; inset-inline-end: 22px; top: 50%; transform: translateY(-50%); font-size: 4.5rem; opacity: .25; }
+.pg-hero h1 { margin: 0 0 6px; color: #fff; } .pg-hero .muted { color: rgba(255, 255, 255, .85); margin: 0; max-width: 720px; }
+.pg-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.pg-controls input[type=search] { max-width: 260px; margin-inline-start: auto; }
+.pg-count { margin: 0 0 8px; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.pg-card { display: flex; flex-direction: column; text-align: start; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; overflow: hidden; font: inherit; box-shadow: 0 2px 0 var(--line); transition: transform .15s, box-shadow .15s; }
+.pg-card:hover, .pg-card:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(14, 77, 60, .18); }
+.pg-thumb { position: relative; display: block; aspect-ratio: 4 / 3; background: #f3ead9; }
+.pg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pg-n { position: absolute; inset-inline-start: 8px; bottom: 8px; background: rgba(14, 77, 60, .9); color: #fff; font-size: .75rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
+.pg-body { display: grid; gap: 2px; padding: 10px 12px 12px; } .pg-body b { line-height: 1.5; color: #0e4d3c; } .pg-body small { color: var(--muted); }
+.pv-back { position: fixed; inset: 0; z-index: 9000; background: rgba(12, 18, 16, .94); display: grid; grid-template-rows: auto 1fr auto; color: #fff; }
+.pv-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(90deg, #0e4d3c, #13624c); }
+.pv-t { flex: 1; min-width: 0; display: grid; } .pv-t b { font-size: 1.05rem; } .pv-t span { font-size: .82rem; opacity: .85; }
+.pv-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.pv-x:hover { background: #b42318; }
+.pv-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 10px 64px; }
+.pv-stage img { max-width: 100%; max-height: calc(100vh - 190px); border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); touch-action: pan-y; user-select: none; transition: opacity .2s; }
+.pv-back.loading .pv-stage img { opacity: .35; }
+.pv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+.pv-nav:hover:not(:disabled) { background: #b8862b; } .pv-nav:disabled { opacity: .25; cursor: default; }
+.pv-nav.prev { inset-inline-start: 8px; } .pv-nav.next { inset-inline-end: 8px; }
+.pv-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 12px; background: rgba(0, 0, 0, .35); scrollbar-width: thin; }
+.pv-strip button { flex: none; width: 74px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #222; cursor: pointer; opacity: .6; }
+.pv-strip button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-strip button.on { border-color: #e9c46a; opacity: 1; }
+.pg-prog { display: grid; gap: 6px; margin-top: 10px; }
+@media (max-width: 700px) { .pv-stage { padding: 8px; } .pv-nav { width: 42px; height: 42px; font-size: 1.6rem; background: rgba(0, 0, 0, .45); } .pg-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }

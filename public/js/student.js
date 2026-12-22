@@ -141,7 +141,7 @@ export async function viewHome(root, app, jkey) {
     <div class="row" style="margin-bottom:10px">
       <div><h1>${esc(app.info.competitionName)}</h1><div class="muted">مرحبًا ${esc(data.user.name)}${data.user.school ? ' · ' + esc(data.user.school) : ''}</div>
         <div class="grade-pick" role="group" aria-label="صفك"><span>صفك:</span>${['4', '8'].map((g) => `<button type="button" class="btn sm ${data.user.grade === g ? 'primary' : ''}" data-grade="${g}" aria-pressed="${data.user.grade === g}">${esc(S.GRADES[g] || (g === '4' ? 'الصف الرابع' : 'الصف الثامن'))}</button>`).join('')}</div><div data-r="pts" style="margin-top:8px"></div></div>
-      <span class="spacer"></span><a class="btn" data-r="vids" href="#/videos/">📺 فيديوهات المراجعة</a><a class="btn" href="#/practice">وضع التمرين</a><a class="btn" href="#/train/${jkey}">🪜 التدريب المتدرّج</a><a class="btn gold" href="#/passport">جواز الرحلة</a>
+      <span class="spacer"></span><a class="btn" data-r="vids" href="#/videos/">📺 فيديوهات المراجعة</a><a class="btn" href="#/pages">📚 ملخصات الكتاب</a><a class="btn" href="#/practice">وضع التمرين</a><a class="btn" href="#/train/${jkey}">🪜 التدريب المتدرّج</a><a class="btn gold" href="#/passport">جواز الرحلة</a>
     </div>
     <div data-r="tabs"></div><div data-r="final"></div>
     <div class="journey">

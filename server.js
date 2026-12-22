@@ -1671,6 +1671,45 @@ route('POST', '/api/posters', POSTER_ROLES, async (req, res, ctx) => {
   const r = q('INSERT INTO posters(title, caption, subject, grade, img, created_by, creator, created_at) VALUES (?,?,?,?,?,?,?,?)').run(title, caption, subject, grade, b.img, me.id, me.name, now());
   return { id: Number(r.lastInsertRowid) };
 });
+// ---------- ملخصات صفحات الكتب المدرسية (صورة لكل صفحة) ----------
+db.exec(`CREATE TABLE IF NOT EXISTS book_pages(id INTEGER PRIMARY KEY AUTOINCREMENT, grade TEXT NOT NULL, subject TEXT NOT NULL, book TEXT NOT NULL, term INTEGER NOT NULL,
+  pdf INTEGER NOT NULL, printed TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, skill TEXT NOT NULL DEFAULT '', img TEXT NOT NULL, thumb TEXT NOT NULL, created_at INTEGER NOT NULL,
+  UNIQUE(grade, subject, book, term, pdf));`);
+const PAGE_BOOKS = ['student', 'activity'];
+route('GET', '/api/pages', ALL, (req, res, ctx) => {
+  const u = getUser(ctx.user.id);
+  const g = u.role === 'student' ? String(u.grade) : ['4', '8'].includes(ctx.query.get('grade')) ? ctx.query.get('grade') : '';
+  const rows = q('SELECT id, grade, subject, book, term, pdf, printed, topic, skill, img, thumb FROM book_pages WHERE (? = \'\' OR grade = ?) ORDER BY grade, subject, book, term, pdf').all(g, g);
+  return { items: rows, canManage: u.role === 'admin' };
+});
+/** رفع صورة صفحة أو مصغّرتها (يحوّلها المتصفح إلى WEBP قبل الرفع) */
+route('POST', '/api/admin/pages/upload', ['admin'], async (req) => {
+  const buf = await readBody(req, 6 * 1024 * 1024), sig = buf.slice(0, 12);
+  const ext = sig[0] === 0xff && sig[1] === 0xd8 ? 'jpg' : sig.slice(0, 4).toString() === 'RIFF' && sig.slice(8, 12).toString() === 'WEBP' ? 'webp' : sig[0] === 0x89 && sig[1] === 0x50 ? 'png' : null;
+  if (!ext) fail(400, 'الصورة يجب أن تكون JPG أو WEBP أو PNG');
+  const name = 'page-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '.' + ext;
+  fs.mkdirSync(MEDIA_DIR, { recursive: true });
+  const p = path.join(MEDIA_DIR, name); if (!fs.existsSync(p)) fs.writeFileSync(p, buf);
+  return { url: '/api/media/' + name };
+});
+route('POST', '/api/admin/pages', ['admin'], async (req) => {
+  const b = await readJson(req);
+  const grade = String(b.grade), subject = String(b.subject), book = String(b.book), term = +b.term, pdf = Math.round(+b.pdf);
+  if (!['4', '8'].includes(grade) || !['math', 'sci'].includes(subject) || !PAGE_BOOKS.includes(book) || ![1, 2].includes(term) || !(pdf > 0 && pdf < 5000)) fail(400, 'بيانات الصفحة غير مكتملة');
+  const topic = String(b.topic || '').trim().slice(0, 160); if (!topic) fail(400, 'موضوع الصفحة مطلوب');
+  const okImg = (x) => /^\/api\/media\/page-[a-f0-9]{16}\.(jpg|webp|png)$/.test(String(x || ''));
+  if (!okImg(b.img) || !okImg(b.thumb)) fail(400, 'ارفع صورة الصفحة أولًا');
+  q(`INSERT INTO book_pages(grade, subject, book, term, pdf, printed, topic, skill, img, thumb, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(grade, subject, book, term, pdf) DO UPDATE SET printed=excluded.printed, topic=excluded.topic, skill=excluded.skill, img=excluded.img, thumb=excluded.thumb`)
+    .run(grade, subject, book, term, pdf, String(b.printed || '').trim().slice(0, 20), topic, String(b.skill || '').trim().slice(0, 200), b.img, b.thumb, now());
+  return { ok: true };
+});
+route('DELETE', '/api/admin/pages', ['admin'], (req, res, ctx) => {
+  const g = ctx.query.get('grade'), sub = ctx.query.get('subject');
+  if (!['4', '8'].includes(g)) fail(400, 'اختر الصف');
+  const n = q("DELETE FROM book_pages WHERE grade=? AND (? = '' OR subject=?)").run(g, sub || '', sub || '').changes;
+  return { deleted: n };
+});
 route('DELETE', '/api/posters/:id', POSTER_ROLES, (req, res, ctx) => {
   const me = getUser(ctx.user.id), r = q('SELECT * FROM posters WHERE id=?').get(+ctx.params.id);
   if (!r) fail(404, 'البوستر غير موجود');

@@ -13,6 +13,7 @@ const TABS = [
   ['grading', 'التصحيح', ['admin', 'grader']], ['tests', 'اختباراتي', ['admin', 'grader']], ['ranking', 'الترتيب والنتائج', ['admin', 'supervisor', 'school']], ['insights', 'تحليل الإتقان', ['admin', 'supervisor', 'school']],
   ['notices', 'الإشعارات', ['admin', 'supervisor', 'school']],
   ['posters', 'المجلة الإثرائية', ['admin', 'supervisor', 'grader', 'school']],
+  ['pages', 'ملخصات الكتب', ['admin', 'supervisor', 'grader', 'school']],
   ['settings', 'الإعدادات', ['admin']],
 ];
 const store = safeStorage();
@@ -29,11 +30,11 @@ export async function viewAdmin(root, app, tab) {
   const allowed = TABS.filter((t) => t[2].includes(app.user.role));
   if (!allowed.find((t) => t[0] === tab)) tab = allowed[0][0];
   root.innerHTML = '';
-  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', notices: '🔔', posters: '📰', settings: '⚙️' };
+  const ICON = { tests: '📝', home: '🏠', content: '📚', stages: '🗓️', users: '👥', grading: '✍️', ranking: '🏆', insights: '📊', notices: '🔔', posters: '📰', pages: '📚', settings: '⚙️' };
   const page = el(`<div class="adm-shell"><aside class="adm-side" aria-label="قائمة الإدارة"><div class="adm-brand">📖 <b>لوحة ${ROLE_TITLE[app.user.role] || 'الإدارة'}</b></div><nav>${allowed.map(([k, n]) => `<a href="#/admin/${k}" class="${k === tab ? 'active' : ''}"><span aria-hidden="true">${ICON[k] || '•'}</span>${n}</a>`).join('')}</nav></aside><div class="adm-main" data-r="body"><p class="muted">جارٍ التحميل…</p></div></div>`);
   root.appendChild(page);
   const body = page.querySelector('[data-r=body]');
-  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights, notices: viewNoticesAdmin, posters: viewMagazine })[tab](body, app);
+  return ({ tests: vTests, home: vHome, settings: vSettings, stages: vStages, content: vContent, users: vUsers, grading: vGrading, ranking: vRanking, insights: vInsights, notices: viewNoticesAdmin, pages: async (b, a) => (await import('./pages.js')).adminPages(b, a), posters: viewMagazine })[tab](body, app);
 }
 
 // ======================= الإعدادات =======================

@@ -1675,7 +1675,7 @@ route('POST', '/api/posters', POSTER_ROLES, async (req, res, ctx) => {
 db.exec(`CREATE TABLE IF NOT EXISTS book_pages(id INTEGER PRIMARY KEY AUTOINCREMENT, grade TEXT NOT NULL, subject TEXT NOT NULL, book TEXT NOT NULL, term INTEGER NOT NULL,
   pdf INTEGER NOT NULL, printed TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, skill TEXT NOT NULL DEFAULT '', img TEXT NOT NULL, thumb TEXT NOT NULL, created_at INTEGER NOT NULL,
   UNIQUE(grade, subject, book, term, pdf));`);
-const PAGE_BOOKS = ['student', 'activity'];
+const PAGE_BOOKS = ['student', 'activity', 'lessons'];
 route('GET', '/api/pages', ALL, (req, res, ctx) => {
   const u = getUser(ctx.user.id);
   const g = u.role === 'student' ? String(u.grade) : ['4', '8'].includes(ctx.query.get('grade')) ? ctx.query.get('grade') : '';

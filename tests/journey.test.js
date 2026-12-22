@@ -903,6 +903,8 @@ function solveCircuit(p) {
     assert.equal((await ad.post('/api/admin/pages', { ...pg, img: '/api/media/x.jpg' })).status, 400, 'الصورة يجب أن تكون مرفوعة');
     ok(await ad.post('/api/admin/pages', pg)); ok(await ad.post('/api/admin/pages', { ...pg, topic: 'الأعداد حتى المليون (محدّث)' }));
     ok(await ad.post('/api/admin/pages', { ...pg, grade: '8', pdf: 5 }));
+    ok(await ad.post('/api/admin/pages', { ...pg, grade: '8', book: 'lessons', pdf: 5, topic: 'درس مصوّر' }), 'رف الدروس المصوّرة مستقل عن صفحات الكتاب');
+    assert.equal((await ad.post('/api/admin/pages', { ...pg, book: 'other' })).status, 400);
     assert.equal(ok(await ad.get('/api/pages?grade=4')).items.length, 1, 'التحديث لا يكرر الصفحة');
     assert.equal(ok(await ad.get('/api/pages?grade=4')).items[0].topic, 'الأعداد حتى المليون (محدّث)');
     const s4 = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'طالب الملخصات', school: 'مدرسة', section: '1' }] })).created[0];
@@ -914,7 +916,7 @@ function solveCircuit(p) {
     assert.equal((await st.get(img)).status, 200, 'الطالب يفتح الصورة');
     assert.equal((await gr.del('/api/admin/pages?grade=4')).status, 403);
     assert.equal(ok(await ad.del('/api/admin/pages?grade=4')).deleted, 1);
-    assert.equal(ok(await ad.get('/api/pages?grade=8')).items.length, 1, 'الحذف لصف واحد فقط');
+    assert.equal(ok(await ad.get('/api/pages?grade=8')).items.length, 2, 'الحذف لصف واحد فقط');
   });
   server.close(); db.close();
   fs.rmSync(tmp, { recursive: true, force: true });

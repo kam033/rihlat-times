@@ -5,7 +5,7 @@ import { el, esc, api, toast, confirmDialog } from './ui.js';
 const EN = () => document.body.classList.contains('lang-en');
 const T = (ar, en) => (EN() ? en : ar);
 const SUBJ = { math: ['📐', 'الرياضيات', 'Mathematics'], sci: ['🔬', 'العلوم', 'Science'] };
-const BOOK = { student: ['كتاب التلميذ', "Student's book"], activity: ['كتاب النشاط', 'Activity book'] };
+const BOOK = { lessons: ['🖼️ الدروس المصوّرة', '🖼️ Illustrated lessons'], student: ['كتاب التلميذ', "Student's book"], activity: ['كتاب النشاط', 'Activity book'] };
 const TERM = { 1: ['الفصل الأول', 'Term 1'], 2: ['الفصل الثاني', 'Term 2'] };
 const nArab = (s) => String(s || '').replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660);
 
@@ -74,7 +74,7 @@ function openViewer(list, start) {
 
 // ---------- المكتبة ----------
 async function library(box, { grade = '', staff = false } = {}) {
-  const st = { grade: grade || '4', subject: 'math', term: 1, book: 'student', q: '' };
+  const st = { grade: grade || '4', subject: 'math', term: 1, book: '', q: '' };
   let all = [];
   const load = async () => { all = (await api('/api/pages' + (staff ? `?grade=${st.grade}` : ''))).items; draw(); };
   box.innerHTML = `<div class="pg-controls">
@@ -99,9 +99,10 @@ async function library(box, { grade = '', staff = false } = {}) {
     const list = $('[data-r=list]');
     if (!all.length) { list.innerHTML = `<div class="notice">${T('لم تُضف ملخصات الكتاب بعد.', 'No book summaries have been added yet.')}</div>`; return; }
     if (!ls.length) { list.innerHTML = `<div class="notice">${q ? T('لا يوجد درس بهذا الاسم.', 'No lesson matches.') : T('لا توجد صفحات لهذا الاختيار.', 'No pages for this choice.')}</div>`; return; }
-    list.innerHTML = `<p class="small muted pg-count">${T(`${ls.length} درسًا · ${pages.length} صفحة`, `${ls.length} lessons · ${pages.length} pages`)}</p>
+    const isL = st.book === 'lessons';
+    list.innerHTML = `<p class="small muted pg-count">${isL ? T(`${ls.length} درسًا`, `${ls.length} lessons`) : T(`${ls.length} درسًا · ${pages.length} صفحة`, `${ls.length} lessons · ${pages.length} pages`)}</p>
       <div class="pg-grid">${ls.map((l, k) => { const a = l.pages[0], z = l.pages[l.pages.length - 1];
-        return `<button type="button" class="pg-card" data-l="${k}"><span class="pg-thumb"><img loading="lazy" src="${esc(a.thumb)}" alt=""><span class="pg-n">${l.pages.length > 1 ? T(`${l.pages.length} صفحات`, `${l.pages.length} pages`) : T('صفحة', '1 page')}</span></span>
+        return `<button type="button" class="pg-card" data-l="${k}"><span class="pg-thumb"><img loading="lazy" src="${esc(a.thumb)}" alt=""><span class="pg-n">${isL ? (a.pdf >= 900 ? T('مراجعة', 'Review') : T(`الدرس ${a.pdf}`, `Lesson ${a.pdf}`)) : l.pages.length > 1 ? T(`${l.pages.length} صفحات`, `${l.pages.length} pages`) : T('صفحة', '1 page')}</span></span>
           <span class="pg-body"><b>${esc(l.topic)}</b><small>${rangeLabel(a, z)}</small></span></button>`; }).join('')}</div>`;
     list.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { const l = ls[+b.dataset.l]; openViewer(pages, pages.indexOf(l.pages[0])); }));
   }
@@ -112,12 +113,12 @@ async function library(box, { grade = '', staff = false } = {}) {
   await load();
   return { reload: load, state: st };
 }
-const PAGES_BOOKS = (all, st) => ['student', 'activity'].filter((b) => all.some((p) => p.subject === st.subject && p.term === st.term && p.book === b));
+const PAGES_BOOKS = (all, st) => Object.keys(BOOK).filter((b) => all.some((p) => p.subject === st.subject && p.term === st.term && p.book === b));
 
 /** صفحة الطالب */
 export async function viewPages(root, app) {
   const page = el(`<div class="page pg-page"><div class="pg-hero"><div><h1>📚 ${T('ملخصات الكتاب المدرسي', 'Textbook summaries')}</h1>
-    <p class="muted">${T('ملخص مصوّر لكل صفحة من كتابَي الرياضيات والعلوم. اختر المادة والفصل، ثم افتح الدرس وقلّب صفحاته.', 'An illustrated summary of every page of your maths and science books. Pick a subject and term, then open a lesson and flip through it.')}</p></div></div>
+    <p class="muted">${T('دروس مصوّرة وملخص لكل صفحة من كتابَي الرياضيات والعلوم. اختر المادة والفصل، ثم افتح الدرس وقلّب صفحاته.', 'Illustrated lessons and a summary of every page of your maths and science books. Pick a subject and term, then open a lesson and flip through it.')}</p></div></div>
     <div data-r="lib"></div></div>`);
   root.appendChild(page);
   await library(page.querySelector('[data-r=lib]'), { grade: app.user.grade });
@@ -135,30 +136,34 @@ function parseCsv(text) {
   return rows;
 }
 /** يقرأ ملفات المجلد: المادة/الكتاب/الفصل/رقم_الموضوع.jpg، ويكمل الرقم المطبوع والمهارة من الفهرس إن وُجد */
-/** آخر 4 أجزاء من المسار (المادة/الكتاب/الفصل/الملف) — تطابق الفهرس أيًّا كان المجلد الذي اختاره المستخدم */
-const tail = (p) => String(p).normalize('NFC').replace(/\\/g, '/').split('/').slice(-4).join('/');
+/** آخر n أجزاء من المسار — تطابق مسار الفهرس أيًّا كان المجلد الذي اختاره المستخدم */
+const tail = (p, n = 4) => String(p).normalize('NFC').replace(/\\/g, '/').split('/').slice(-n).join('/');
 export async function readPagesFolder(files) {
   const list = [...files];
-  const idx = {};
+  const idx = {}; let lessonsSet = false;
   const csv = list.find((f) => /فهرس.*\.csv$/i.test(f.name) || /index.*\.csv$/i.test(f.name));
   if (csv) {
     const rows = parseCsv((await csv.text()).replace(/^\uFEFF/, ''));
     const h = rows.shift() || [], ci = (re) => h.findIndex((x) => re.test(x));
-    const cImg = ci(/الصورة|image/i), cPr = ci(/مطبوعة|printed/i), cTop = ci(/الموضوع|topic/i), cSk = ci(/مهارة|skill/i);
-    for (const r of rows) if (r[cImg]) idx[tail(r[cImg])] = { printed: r[cPr] || '', topic: r[cTop] || '', skill: r[cSk] || '' };
+    const cImg = ci(/الصورة|image/i), cPr = ci(/مطبوعة|صفحة كتاب|صفحة الكتاب|printed/i), cTop = ci(/الموضوع|عنوان الدرس|topic|title/i), cSk = ci(/مهارة|skill/i);
+    if (h.some((x) => /عنوان الدرس/.test(x))) lessonsSet = true;
+    for (const r of rows) if (r[cImg]) { const v = { printed: r[cPr] || '', topic: r[cTop] || '', skill: r[cSk] || '' }; for (const n of [4, 3, 2]) { const k = tail(r[cImg], n); if (!(k in idx)) idx[k] = v; } }
   }
   const out = [], bad = [];
+  // مجموعة «الدروس المصوّرة»: صورة واحدة لكل درس مرقّمة بترتيب الدرس (لا برقم الصفحة)، فتُحفظ رفًّا مستقلًّا كي لا تختلط بصفحات الكتاب
+  if (list.some((f) => /illustrated|lessons|مصو/i.test(String(f.webkitRelativePath || '').normalize('NFC').split('/')[0]))) lessonsSet = true;
   for (const f of list) {
     if (!/\.(jpe?g|png|webp)$/i.test(f.name)) continue;
     const parts = (f.webkitRelativePath || f.name).normalize('NFC').split('/');
     const rel = parts.slice(1).join('/'), segs = parts.slice(0, -1).join('/');
-    const subject = /رياضيات|math/i.test(segs) ? 'math' : /علوم|scien/i.test(segs) ? 'sci' : null;
-    const book = /نشاط|activit/i.test(segs) ? 'activity' : 'student';
-    const term = /الثاني|term.?2|s2/i.test(segs) ? 2 : /ال[أا]ول|term.?1|s1/i.test(segs) ? 1 : null;
+    const review = lessonsSet && /مراجعة|review/i.test(segs), where = review ? segs + '/' + f.name.normalize('NFC') : segs;
+    const subject = /رياضيات|math/i.test(where) ? 'math' : /علوم|scien/i.test(where) ? 'sci' : null;
+    const book = lessonsSet ? 'lessons' : /نشاط|activit/i.test(segs) ? 'activity' : 'student';
+    const term = review ? 2 : /الثاني|term.?2|s2/i.test(segs) ? 2 : /ال[أا]ول|term.?1|s1/i.test(segs) ? 1 : null;
     const m = /^(\d+)[_\s-]*(.*)\.\w+$/.exec(f.name.normalize('NFC'));
     if (!subject || !term || !m) { bad.push(rel || f.name); continue; }
-    const meta = idx[tail(f.webkitRelativePath || f.name)] || {};
-    out.push({ file: f, subject, book, term, pdf: +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
+    const fp = f.webkitRelativePath || f.name, meta = idx[tail(fp, 4)] || idx[tail(fp, 3)] || idx[tail(fp, 2)] || {};
+    out.push({ file: f, subject, book, term, pdf: review ? 900 + +m[1] : +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
   }
   out.sort((a, b) => a.subject.localeCompare(b.subject) || a.book.localeCompare(b.book) || a.term - b.term || a.pdf - b.pdf);
   return { pages: out, bad, indexed: !!csv };
@@ -178,7 +183,7 @@ export async function adminPages(body, app) {
   if (app.user.role !== 'admin') { body.innerHTML = '<div class="card"><div data-r="lib"></div></div>'; await library(body.querySelector('[data-r=lib]'), { staff: true }); return; }
   body.innerHTML = `<div class="card stack pg-import" style="border-color:var(--gold)">
       <h2 style="margin:0">📥 ${T('استيراد ملخصات صفحات الكتب', 'Import textbook page summaries')}</h2>
-      <p class="small muted" style="margin:0">${T('اختر المجلد كاملًا (مثل Grade4_405_Page_Summaries…). يتعرّف النظام على المادة والكتاب والفصل من أسماء المجلدات، وعلى رقم الصفحة والموضوع من اسم الصورة، ويقرأ الفهرس (CSV) إن وُجد. تُصغَّر الصور في متصفحك قبل الرفع فيبقى الموقع سريعًا، ولا تُرفع الصفحة الموجودة مرتين.', 'Pick the whole folder. Subject, book and term come from the folder names; page number and topic from the image name; the CSV index is used if present. Images are shrunk in your browser before upload, and existing pages are skipped.')}</p>
+      <p class="small muted" style="margin:0">${T('اختر المجلد كاملًا (مثل Grade4_405_Page_Summaries… أو Grade4_90_Illustrated_Lessons…). يتعرّف النظام على المادة والكتاب والفصل من أسماء المجلدات، وعلى رقم الصفحة والموضوع من اسم الصورة، ويقرأ الفهرس (CSV) إن وُجد. تُصغَّر الصور في متصفحك قبل الرفع فيبقى الموقع سريعًا، ولا تُرفع الصفحة الموجودة مرتين.', 'Pick the whole folder. Subject, book and term come from the folder names; page number and topic from the image name; the CSV index is used if present. Images are shrunk in your browser before upload, and existing pages are skipped.')}</p>
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
         <label class="btn primary">📂 ${T('اختر مجلد الملخصات', 'Choose the summaries folder')}<input type="file" webkitdirectory directory multiple hidden data-x="dir"></label>
         <label class="row small">${T('الصف', 'Grade')} <select data-x="grade" style="width:auto"><option value="4">${T('الرابع', '4')}</option><option value="8">${T('الثامن', '8')}</option></select></label>

@@ -138,6 +138,19 @@ function parseCsv(text) {
 /** يقرأ ملفات المجلد: المادة/الكتاب/الفصل/رقم_الموضوع.jpg، ويكمل الرقم المطبوع والمهارة من الفهرس إن وُجد */
 /** آخر n أجزاء من المسار — تطابق مسار الفهرس أيًّا كان المجلد الذي اختاره المستخدم */
 const tail = (p, n = 4) => String(p).normalize('NFC').replace(/\\/g, '/').split('/').slice(-n).join('/');
+const relPath = (f) => f._rel || f.webkitRelativePath || f.name;
+/** يجمع ملفات مجلد مسحوب ومُفلت (مع مساراتها) — بديل عن نافذة اختيار المجلد */
+async function dropFiles(dt) {
+  const out = [];
+  const walk = async (en, pre) => {
+    if (en.isFile) { const file = await new Promise((ok, no) => en.file(ok, no)); Object.defineProperty(file, '_rel', { value: pre + en.name }); out.push(file); return; }
+    const rd = en.createReader();
+    for (;;) { const batch = await new Promise((ok, no) => rd.readEntries(ok, no)); if (!batch.length) break; for (const c of batch) await walk(c, pre + en.name + '/'); }
+  };
+  const roots = [...dt.items].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  for (const en of roots) await walk(en, '');
+  return out;
+}
 export async function readPagesFolder(files) {
   const list = [...files];
   const idx = {}; let lessonsSet = false;
@@ -151,10 +164,10 @@ export async function readPagesFolder(files) {
   }
   const out = [], bad = [];
   // مجموعة «الدروس المصوّرة»: صورة واحدة لكل درس مرقّمة بترتيب الدرس (لا برقم الصفحة)، فتُحفظ رفًّا مستقلًّا كي لا تختلط بصفحات الكتاب
-  if (list.some((f) => /illustrated|lessons|مصو/i.test(String(f.webkitRelativePath || '').normalize('NFC').split('/')[0]))) lessonsSet = true;
+  if (list.some((f) => /illustrated|lessons|مصو/i.test(String(relPath(f)).normalize('NFC').split('/')[0]))) lessonsSet = true;
   for (const f of list) {
     if (!/\.(jpe?g|png|webp)$/i.test(f.name)) continue;
-    const parts = (f.webkitRelativePath || f.name).normalize('NFC').split('/');
+    const parts = (relPath(f)).normalize('NFC').split('/');
     const rel = parts.slice(1).join('/'), segs = parts.slice(0, -1).join('/');
     const review = lessonsSet && /مراجعة|review/i.test(segs), where = review ? segs + '/' + f.name.normalize('NFC') : segs;
     const subject = /رياضيات|math/i.test(where) ? 'math' : /علوم|scien/i.test(where) ? 'sci' : null;
@@ -162,7 +175,7 @@ export async function readPagesFolder(files) {
     const term = review ? 2 : /الثاني|term.?2|s2/i.test(segs) ? 2 : /ال[أا]ول|term.?1|s1/i.test(segs) ? 1 : null;
     const m = /^(\d+)[_\s-]*(.*)\.\w+$/.exec(f.name.normalize('NFC'));
     if (!subject || !term || !m) { bad.push(rel || f.name); continue; }
-    const fp = f.webkitRelativePath || f.name, meta = idx[tail(fp, 4)] || idx[tail(fp, 3)] || idx[tail(fp, 2)] || {};
+    const fp = relPath(f), meta = idx[tail(fp, 4)] || idx[tail(fp, 3)] || idx[tail(fp, 2)] || {};
     out.push({ file: f, subject, book, term, pdf: review ? 900 + +m[1] : +m[1], topic: (meta.topic || m[2] || '').trim() || `صفحة ${+m[1]}`, printed: meta.printed || '', skill: meta.skill || '' });
   }
   out.sort((a, b) => a.subject.localeCompare(b.subject) || a.book.localeCompare(b.book) || a.term - b.term || a.pdf - b.pdf);
@@ -186,6 +199,7 @@ export async function adminPages(body, app) {
       <p class="small muted" style="margin:0">${T('اختر المجلد كاملًا (مثل Grade4_405_Page_Summaries… أو Grade4_90_Illustrated_Lessons…). يتعرّف النظام على المادة والكتاب والفصل من أسماء المجلدات، وعلى رقم الصفحة والموضوع من اسم الصورة، ويقرأ الفهرس (CSV) إن وُجد. تُصغَّر الصور في متصفحك قبل الرفع فيبقى الموقع سريعًا، ولا تُرفع الصفحة الموجودة مرتين.', 'Pick the whole folder. Subject, book and term come from the folder names; page number and topic from the image name; the CSV index is used if present. Images are shrunk in your browser before upload, and existing pages are skipped.')}</p>
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
         <label class="btn primary">📂 ${T('اختر مجلد الملخصات', 'Choose the summaries folder')}<input type="file" webkitdirectory directory multiple hidden data-x="dir"></label>
+        <span class="small muted">${T('أو اسحب المجلد من مستكشف الملفات وأفلته هنا', 'or drag the folder here from File Explorer')}</span>
         <label class="row small">${T('الصف', 'Grade')} <select data-x="grade" style="width:auto"><option value="4">${T('الرابع', '4')}</option><option value="8">${T('الثامن', '8')}</option></select></label>
         <label class="check small"><input type="checkbox" data-x="replace"> ${T('استبدال الصفحات الموجودة', 'Replace existing pages')}</label>
         <span class="spacer"></span><button type="button" class="btn sm danger" data-x="wipe">🗑️ ${T('حذف ملخصات هذا الصف', 'Delete this grade’s summaries')}</button>
@@ -199,6 +213,14 @@ export async function adminPages(body, app) {
     const g = $('[data-x=grade]').value;
     if (!(await confirmDialog(T(`حذف كل ملخصات الصف ${g === '4' ? 'الرابع' : 'الثامن'} من المكتبة؟`, `Delete all grade ${g} summaries?`), { ok: T('حذف', 'Delete'), danger: true }))) return;
     try { const r = await api(`/api/admin/pages?grade=${g}`, { method: 'DELETE' }); toast(T(`حُذفت ${r.deleted} صفحة`, `Deleted ${r.deleted} pages`), 'ok'); lib.reload(); } catch (e) { toast(e.message, 'err'); }
+  };
+  const card = $('.pg-import');
+  card.ondragover = (e) => { e.preventDefault(); card.classList.add('pg-drop'); };
+  card.ondragleave = (e) => { if (!card.contains(e.relatedTarget)) card.classList.remove('pg-drop'); };
+  card.ondrop = async (e) => {
+    e.preventDefault(); card.classList.remove('pg-drop');
+    let files; try { files = await dropFiles(e.dataTransfer); } catch (err) { toast(err.message, 'err'); return; }
+    $('[data-x=dir]').onchange({ target: { files, value: '' } });
   };
   $('[data-x=dir]').onchange = async (e) => {
     const pv = $('[data-r=pv]');

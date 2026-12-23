@@ -923,7 +923,7 @@ function solveCircuit(p) {
     const pr = ok(await c.post('/api/practice/start', { journey: 'sci4', mock: 5, qtype: 't:hotspot' }));
     assert.ok(pr.questions.length >= 3 && pr.questions.every((qq) => qq.parts.some((p) => p.type === 'hotspot')), 'تصفية النوع تعمل');
     assert.ok(pr.questions.every((qq) => qq.parts.every((p) => p.a === undefined && p.labelAcc === undefined && p.titleAcc === undefined)), 'المفتاح لا يصل للطالب');
-    const pm = ok(await c.post('/api/practice/start', { journey: 'math4', mock: 5, qtype: 't:bars' }));
+    const pm = ok(await c.post('/api/practice/start', { journey: 'math4', mock: 30, qtype: 't:bars' }));
     assert.ok(pm.questions.some((qq) => qq.parts.some((p) => p.labelAt !== undefined)), 'سؤال تسمية العمود متاح');
     assert.ok(pm.questions.every((qq) => qq.parts.every((p) => p.labelAcc === undefined && p.titleAcc === undefined)));
   });

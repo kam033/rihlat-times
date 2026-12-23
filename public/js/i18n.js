@@ -219,6 +219,7 @@ const D = {
   "استعد لـ": "Get ready for",
   "بثقة": "with confidence",
   "خطوة بخطوة": "step by step",
+  "📝 المسودة": "📝 Scratchpad",
   "🎯 النمط": "🎯 Mode",
   "عادي": "Standard",
   "🎯 تكيّفي (مرحلتان)": "🎯 Adaptive (2 stages)",

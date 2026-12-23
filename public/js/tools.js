@@ -39,7 +39,7 @@ export function closeTools() { if (panel) { panel.remove(); panel = null; } }
 /** زر يفتح لوحة الأدوات */
 export function toolsButton(opts = {}) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sea'; b.textContent = '🧮 الحاسبة والمسودة';
+  b.type = 'button'; b.className = 'btn sea'; b.textContent = opts.calculator === false ? '📝 المسودة' : '🧮 الحاسبة والمسودة';
   b.onclick = () => openTools(opts);
   return b;
 }

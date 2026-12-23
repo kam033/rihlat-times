@@ -699,7 +699,6 @@ export async function viewTrain(root, app, jkey) {
   // إعدادات الاختبار المحاكي: المادة (رحلة من رحلات الصف أو مختلط)، ونوع الأسئلة، والعدد، والوقت
   let mJourney = jkey, mMix = false, mType = '', mMin = 'auto', mAd = false;
   const TR = Object.assign({}, ...Object.values(data.journeys).map((x) => x.tracks || {}));
-  const isMath = /^math|^pisa/.test(jkey);
   root.innerHTML = '';
   const page = el(`<div class="page">
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${app.user.guest ? '' : `<a href="#/j/${jkey}" class="btn sm ghost">→ الخريطة</a>`}<span class="spacer"></span><span data-r="tools"></span></div>
@@ -727,7 +726,7 @@ export async function viewTrain(root, app, jkey) {
   </div>`);
   root.appendChild(page);
   const body = page.querySelector('[data-r=body]');
-  page.querySelector('[data-r=tools]').appendChild(toolsButton({ calculator: isMath }));
+  page.querySelector('[data-r=tools]').appendChild(toolsButton({ calculator: true }) /* التدريب: الحاسبة متاحة لكل المواد والصفوف */);
   const geo = geoDock({ calculator: S.JOURNEYS[jkey].grade === '8' });
   page.querySelector('[data-r=dom]').onchange = (e) => { domain = e.target.value; };
   page.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { unsolved = b.dataset.u === '1'; page.querySelectorAll('[data-u]').forEach((x) => x.classList.toggle('on', x === b)); }));

@@ -4,7 +4,7 @@ import { Board } from './board.js';
 import { showInk } from './ink.js';
 import { viewNoticesAdmin } from './notices.js';
 import { viewMagazine } from './posters.js';
-import { renderQuestion } from './qrender.js';
+import { renderQuestion, procBadge, fmtMs } from './qrender.js';
 import { officialCard } from './resources.js';
 
 const TABS = [
@@ -619,12 +619,21 @@ async function vGrading(body) {
     </tbody></table></div>` : '<div class="notice ok">لا توجد إجابات بانتظار التصحيح. 👏</div>'}`;
   body.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => gradeAttempt(+b.dataset.g, () => vGrading(body))));
 }
+/** ملخص بيانات العملية للمحاولة: الزمن الكلي، والسؤال الأطول، والأسئلة التي عدّل الطالب إجابتها */
+function procSummary(att) {
+  const L = att.questions.map((q, i) => ({ i, p: (att.answers[q.id] || {}).proc })).filter((x) => x.p && x.p.ms);
+  if (!L.length) return '';
+  const tot = L.reduce((a, x) => a + x.p.ms, 0), slow = L.slice().sort((a, b) => b.p.ms - a.p.ms).slice(0, 3), ch = L.filter((x) => x.p.ch > 1);
+  return `<div class="notice procsum">⏱️ <b>بيانات العملية:</b> الزمن على الأسئلة ${fmtMs(tot)} (متوسط ${fmtMs(tot / L.length)} للسؤال) · الأطول: ${slow.map((x) => `س${x.i + 1} (${fmtMs(x.p.ms)})`).join('، ')}${ch.length ? ` · عدّل إجابته في: ${ch.map((x) => 'س' + (x.i + 1)).join('، ')}` : ''}
+    <div class="small muted">الزمن الطويل جدًا قد يعني صعوبة أو ترددًا، والقصير جدًا مع خطأ قد يعني تخمينًا.</div></div>`;
+}
 async function gradeAttempt(id, onDone) {
   const att = await api(`/api/attempts/${id}`);
   const scores = (att.result && att.result.scores) || {};
   const boards = [];
   const m = modal(`<h3>${esc(att.student.name)} — ${esc(att.journeyName)} · ${esc(att.stageName)}</h3>
     <p class="small muted">التسليم: ${fmtDateTime(att.submittedAt)} · ${att.status === 'graded' ? `مصححة (${fmtPct(att.result.percent)})` : att.status === 'pending_grading' ? 'بانتظار التصحيح' : 'جارية'}</p>
+    ${procSummary(att)}
     <div class="stack">${att.questions.map((q, i) => `<div class="card tight" data-q="${i}"><div class="row"><b>السؤال ${i + 1}</b><span class="badge sea">${esc(S.JOURNEYS[att.journey].tracks[q.domain] || '')}</span></div>
       <div data-r="q"></div><div class="boardview hidden" data-board="${q.id}" style="margin-top:8px"></div><div data-r="grade"></div></div>`).join('')}</div>
     <div class="actions"><button class="btn" data-close>إغلاق</button>${att.status !== 'in_progress' ? '<button class="btn primary" data-save>اعتماد الدرجات</button>' : ''}</div>`, { wide: true, onClose: () => boards.forEach((b) => b.destroy()) });
@@ -634,6 +643,7 @@ async function gradeAttempt(id, onDone) {
     // رسم الطالب بالقلم فوق الشكل نفسه
     const inked = showInk(card.querySelector('[data-r=q]'), a.ink);
     if (inked.length) { boards.push(...inked); card.querySelector('.row').insertAdjacentHTML('beforeend', '<span class="badge gold">🖊️ رسم الطالب على الشكل</span>'); }
+    card.querySelector('.row').insertAdjacentHTML('beforeend', procBadge(a.proc));
     if (a.board && ((a.board.objects || []).length || a.board.bg)) { const bx = card.querySelector('[data-board]'); bx.classList.remove('hidden'); boards.push(new Board(bx, { readOnly: true, initial: a.board })); }
     const g = card.querySelector('[data-r=grade]');
     g.innerHTML = q.parts.map((p, k) => {
@@ -761,7 +771,7 @@ async function vInsights(body) {
     ${impactCard(d.impact)}
     <div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">📊 تحليل المفردات (${items.length} سؤالًا، الأصعب أولًا)</h3><span class="spacer"></span><button class="btn sm" data-x="xlsx" ${items.length ? '' : 'disabled'}>⬇️ تصدير Excel</button></div>
       <p class="small muted">لكل سؤال: عدد مرات ظهوره، ونسبة الإتقان، وتوزيع الإجابات: <span style="color:var(--green)">■ صحيح</span> <span style="color:var(--gold)">■ جزئي</span> <span style="color:var(--danger)">■ خطأ</span> <span style="color:#9e9e9e">■ متروك</span>. الأسئلة التي يتركها الطلبة كثيرًا أو يخطئون فيها تحتاج إلى علاج.</p>
-      ${items.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>المجال</th><th>المرحلة</th><th>السؤال</th><th>ظهر</th><th>الإتقان</th><th>التوزيع</th><th>متروك</th><th>بانتظار التصحيح</th></tr></thead><tbody>${items.map((it) => { const p = pct(it.got, it.max); return `<tr><td>${it.id}</td><td>${esc(J.tracks[it.domain] || it.domain)}</td><td>${esc((S.STAGES[it.stage] || {}).name || '')}</td><td class="small" style="max-width:340px">${esc(it.stem)}</td><td>${it.n}</td><td><b style="color:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--warn)' : 'var(--danger)'}">${it.max ? p + '٪' : '—'}</b></td><td>${bar(it)}</td><td>${it.omitted}</td><td>${it.pending || ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">لا توجد بيانات بعد.</p>'}</div>`;
+      ${items.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>المجال</th><th>المرحلة</th><th>السؤال</th><th>ظهر</th><th>الإتقان</th><th>التوزيع</th><th>متروك</th><th title="متوسط زمن الطلبة على السؤال (بيانات العملية)">⏱ الزمن</th><th title="نسبة الطلبة الذين عدّلوا إجابتهم">✏️ عدّلوا</th><th>بانتظار التصحيح</th></tr></thead><tbody>${items.map((it) => { const p = pct(it.got, it.max); return `<tr><td>${it.id}</td><td>${esc(J.tracks[it.domain] || it.domain)}</td><td>${esc((S.STAGES[it.stage] || {}).name || '')}</td><td class="small" style="max-width:340px">${esc(it.stem)}</td><td>${it.n}</td><td><b style="color:${p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--warn)' : 'var(--danger)'}">${it.max ? p + '٪' : '—'}</b></td><td>${bar(it)}</td><td>${it.omitted}</td><td>${it.avgMs != null ? fmtMs(it.avgMs) : '—'}</td><td>${it.changedPct != null ? it.changedPct + '٪' : '—'}</td><td>${it.pending || ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">لا توجد بيانات بعد.</p>'}</div>`;
   bindPicker(body, () => vInsights(body));
   const pb = body.querySelector('[data-x=pdf]'); if (pb) pb.onclick = () => { document.body.classList.add('printing-dash'); const off = () => { document.body.classList.remove('printing-dash'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); };
   body.querySelectorAll('[data-f]').forEach((sel) => (sel.onchange = () => { insF[sel.dataset.f] = sel.value; if (sel.dataset.f === 'school') insF.section = ''; vInsights(body); }));
@@ -769,7 +779,7 @@ async function vInsights(body) {
   if (xb) xb.onclick = async () => {
     try {
       await loadScript(LIBS.xlsx);
-      const data = items.map((it) => ({ 'رقم السؤال': it.id, 'المجال': J.tracks[it.domain] || it.domain, 'المجال المعرفي': S.COG[it.cog] || '', 'المرحلة': (S.STAGES[it.stage] || {}).name || '', 'السؤال': it.stem, 'عدد مرات الظهور': it.n, 'نسبة الإتقان ٪': it.max ? pct(it.got, it.max) : '', 'صحيح': it.full, 'جزئي': it.partial, 'خطأ': it.wrong, 'متروك': it.omitted, 'بانتظار التصحيح': it.pending }));
+      const data = items.map((it) => ({ 'رقم السؤال': it.id, 'المجال': J.tracks[it.domain] || it.domain, 'المجال المعرفي': S.COG[it.cog] || '', 'المرحلة': (S.STAGES[it.stage] || {}).name || '', 'السؤال': it.stem, 'عدد مرات الظهور': it.n, 'نسبة الإتقان ٪': it.max ? pct(it.got, it.max) : '', 'صحيح': it.full, 'جزئي': it.partial, 'خطأ': it.wrong, 'متروك': it.omitted, 'متوسط الزمن (ث)': it.avgMs != null ? Math.round(it.avgMs / 1000) : '', 'عدّلوا إجابتهم ٪': it.changedPct ?? '', 'بانتظار التصحيح': it.pending }));
       const ws = window.XLSX.utils.json_to_sheet(data), wb = window.XLSX.utils.book_new();
       wb.Workbook = { Views: [{ RTL: true }] };
       window.XLSX.utils.book_append_sheet(wb, ws, 'تحليل المفردات');

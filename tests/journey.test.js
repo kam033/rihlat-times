@@ -960,6 +960,53 @@ function solveCircuit(p) {
     const pr = ok(await c.post('/api/practice/start', { journey: 'sci8', mock: 10, qtype: 't:experiment' }));
     assert.ok(pr.questions.length >= 2 && pr.questions.every((qq) => qq.parts.every((p) => p.a === undefined)), 'المفتاح محجوب');
   });
+  await step('الاختبار التكيّفي وبيانات العملية: مرحلتان (أصعب/أيسر حسب الأولى) والزمن ومرات التعديل للمعلم', async () => {
+    const lvl = (d) => ({ easy: 1, medium: 2, hard: 3 })[d] || 2;
+    const run = async (good) => {
+      const c = client(); ok(await c.post('/api/guest', { grade: '8' }));
+      const s1 = ok(await c.post('/api/practice/start', { journey: 'math8', mock: 10, adaptive: true }));
+      assert.ok(s1.adaptive && s1.stage === 1 && s1.total === 10 && s1.questions.length === 5, 'المرحلة الأولى نصف الاختبار');
+      assert.ok(s1.questions.every((qq) => qq.parts.every((p) => p.a === undefined)), 'المفتاح محجوب');
+      const full = Object.fromEntries(db.prepare('SELECT id, data FROM questions WHERE id IN (' + s1.questions.map((x) => +x.id).join(',') + ')').all().map((r) => [r.id, JSON.parse(r.data)]));
+      const ans1 = good ? Object.fromEntries(s1.questions.map((qq) => [qq.id, { parts: Object.fromEntries(full[qq.id].parts.map((p, i) => [i, correctAnswer(p)])) }])) : {};
+      const s2 = ok(await c.post(`/api/practice/${s1.id}/next`, { answers: ans1 }));
+      assert.equal(s2.questions.length, 5);
+      assert.ok(!s2.questions.some((x) => s1.questions.some((y) => y.id === x.id)), 'لا تكرار بين المرحلتين');
+      assert.equal((await c.post(`/api/practice/${s1.id}/next`, { answers: ans1 })).status, 409, 'لا انتقال مرتين');
+      const L = s2.questions.map((x) => lvl(x.diff)), hard = L.filter((x) => x === 3).length, easy = L.filter((x) => x === 1).length;
+      if (good) assert.ok(hard >= easy, 'المسار الأصعب'); else assert.ok(easy >= hard, 'المسار الأيسر');
+      // إجابات المرحلة الأولى المثبتة على الخادم هي المعتمدة، حتى لو أُرسلت غيرها لاحقًا
+      const proc = Object.fromEntries(s1.questions.concat(s2.questions).map((x, k) => [x.id, { ms: 1000 * (k + 3), ch: k % 3, v: 1 }]));
+      const r = ok(await c.post(`/api/practice/${s1.id}/check`, { answers: good ? {} : ans1, proc }));
+      assert.equal(r.results.length, 10);
+      assert.equal(r.adaptive.route, good ? 'hard' : 'easy');
+      const st1 = r.results.filter((x) => x.stage === 1);
+      assert.equal(st1.length, 5);
+      assert.equal(st1.every((x) => x.correct), good, 'الأولى من الإجابات المثبتة');
+      const me = db.prepare("SELECT user_id FROM practice_log WHERE mode='adaptive' ORDER BY id DESC LIMIT 1").get().user_id;
+      const logged = db.prepare('SELECT ms, changes FROM practice_log WHERE user_id=? AND ms IS NOT NULL').all(me);
+      assert.equal(logged.length, 10, 'الزمن محفوظ في سجل التدريب');
+    };
+    await run(true); await run(false);
+    // بيانات العملية في المحاولة الرسمية: تُنظَّف وتُحفظ مع الإجابة، ولا تغيّر الإجابات
+    const imp = ok(await ad.post('/api/admin/users/import', { grade: '4', students: [{ name: 'طالب بيانات العملية', school: 'مدرسة التجربة' }] }));
+    const c = client(); ok(await c.login(imp.created[0].username, imp.created[0].password));
+    ok(await c.post('/api/me/track', { journey: 'math4', track: 'data' }));
+    const st = await c.post('/api/attempts/start', { journey: 'math4', stage: 'castle' });
+    assert.equal(st.status, 200, 'بدء المحاولة');
+    {
+      const att = st.data, qid = att.questions ? att.questions[0].id : ok(await c.get(`/api/attempts/${att.id}`)).questions[0].id;
+      ok(await c.put(`/api/attempts/${att.id}/answers`, { items: [{ qid, parts: { 0: 'x' }, proc: { ms: 42500.7, ch: 3, v: 2 } }] }));
+      ok(await c.put(`/api/attempts/${att.id}/answers`, { items: [{ qid, proc: { ms: 9e12, ch: -4, v: 'z' } }] }));
+      const v = ok(await c.get(`/api/attempts/${att.id}`));
+      assert.deepEqual(v.answers[qid].proc, { ms: 6 * 3600e3, ch: 0, v: 0 }, 'القيم تُقصّ وتُنظَّف');
+      assert.equal(v.answers[qid].parts[0], 'x', 'إرسال الزمن وحده لا يمسح الإجابة');
+      ok(await c.put(`/api/attempts/${att.id}/answers`, { items: [{ qid, proc: { ms: 42500, ch: 3, v: 2 } }] }));
+      ok(await c.post(`/api/attempts/${att.id}/submit`));
+      const it = ok(await ad.get('/api/admin/insights/math4')).items.find((x) => x.id === qid);
+      assert.ok(it && it.avgMs > 0 && it.changedPct > 0, 'تحليل المفردات يعرض الزمن ونسبة التعديل');
+    }
+  });
   await step('ملخصات صفحات الكتب: المدير يرفع، والطالب والزائر يرون صفّهم فقط', async () => {
     const up = async (c, bytes) => { const r = await fetch(base + '/api/admin/pages/upload', { method: 'POST', headers: { Cookie: c.cookie(), 'Content-Type': 'application/octet-stream' }, body: bytes }); return { status: r.status, data: await r.json() }; };
     const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8]);

@@ -2,7 +2,7 @@
 import { el, esc, api, toast, modal, confirmDialog, reviewDialog, fmtDuration, safeStorage, S, LOC } from './ui.js';
 import { PdfViewer, renderCrop } from './pdfview.js';
 import { Board } from './board.js';
-import { renderQuestion, questionAnswered, questionStarted, figureToImage } from './qrender.js';
+import { renderQuestion, questionAnswered, questionStarted, figureToImage, procTracker } from './qrender.js';
 import { attachInk, inkToolbar, figureHosts } from './ink.js';
 import { arena, getChoice, hpFor, sfx } from './battle.js';
 import { puzzleBar, levelForStage } from './rope.js';
@@ -29,6 +29,8 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
   const simple = att.grade === '4';
   const hasPdf = !!att.fileUrl;
   let cur = 0, saving = false, saveTimer = null, finished = false, timerInt = null;
+  // بيانات العملية: الزمن على كل سؤال، ومرات تعديل الإجابة، والزيارات — تُحفظ مع الإجابات ويراها المعلم
+  const proc = procTracker(Object.fromEntries(Object.entries(answers).map(([k, a]) => [k, a && a.proc])));
   const warned = {};
 
   root.innerHTML = '';
@@ -116,19 +118,23 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1200);
   }
   async function flush() {
-    if (practice || !dirty.size) return true;
-    if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600); return false; }
+    if (practice) return true;
+    if (saving) { if (dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600); return false; } return true; }
+    const pids = proc.take();
+    if (!dirty.size && !pids.length) return true;
     saving = true;
     const ids = [...dirty]; dirty.clear();
+    const only = pids.filter((id) => !ids.includes(id));
     try {
-      const items = ids.map((qid) => ({ qid: +qid, parts: (answers[qid] && answers[qid].parts) || {}, board: (answers[qid] && answers[qid].board) || null, ink: (answers[qid] && answers[qid].ink) || null }));
+      const items = ids.map((qid) => ({ qid: +qid, parts: (answers[qid] && answers[qid].parts) || {}, board: (answers[qid] && answers[qid].board) || null, ink: (answers[qid] && answers[qid].ink) || null, proc: proc.get(qid) }))
+        .concat(only.map((qid) => ({ qid: +qid, proc: proc.get(qid) })));
       const r = await api(`/api/attempts/${att.id}/answers`, { method: 'PUT', body: { items } });
       for (const id of ids) if (answers[id]) answers[id].savedAt = r.savedAt;
       if (!dirty.size && store) try { store.removeItem(lsKey); } catch { /* تجاهل */ }
       setSave('', `حُفظت إجابتك ✓ ${new Date(r.savedAt).toLocaleTimeString(LOC(), { timeZone: 'Asia/Muscat', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`);
       return true;
     } catch (e) {
-      ids.forEach((id) => dirty.add(id));
+      ids.forEach((id) => dirty.add(id)); proc.again(only);
       if (e.status === 409) { finished = true; toast(e.message, 'err'); goResult(); return false; }
       setSave('error', e.network ? 'غير متصل — سنعيد المحاولة' : 'تعذّر الحفظ — سنعيد المحاولة');
       clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
@@ -258,6 +264,8 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
     const dir = i >= cur ? 'fwd' : 'back';
     cur = Math.max(0, Math.min(qs.length - 1, i));
     visited.add(cur);
+    proc.enter(qs[cur].id);
+    if (!practice && !finished && !dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 4000); }
     geo.clearPen();
     const q = qs[cur];
     const p = R('qpanel');
@@ -282,12 +290,12 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
         if (!(await confirmDialog('مسح إجابتك عن هذا السؤال؟ (الرسم على السبورة يبقى كما هو)', { ok: 'مسح', danger: true }))) return;
         const a = answers[q.id] = { ...(answers[q.id] || {}), localAt: Date.now() };
         a.parts = Object.fromEntries(q.parts.map((_, k) => [k, null]));
-        judged.delete(q.id); markDirty(q.id); showQ(cur);
+        proc.change(q.id); judged.delete(q.id); markDirty(q.id); showQ(cur);
       },
       onAnswer: (k, v) => {
         const a = answers[q.id] = { ...(answers[q.id] || {}), localAt: Date.now() };
         a.parts = { ...(a.parts || {}), [k]: v };
-        markDirty(q.id);
+        proc.change(q.id); markDirty(q.id);
       },
     });
     // أدوات الأشكال: القلم فوقها مباشرة، والإرسال إلى السبورة، والعرض ثلاثي الأبعاد والمشهد الحي
@@ -413,7 +421,7 @@ export function renderQuiz(root, att, { practice = false, onDone } = {}) {
   }
   function goResult() { cleanup(); location.hash = `#/result/${att.id}`; }
   function cleanup() {
-    finished = true;
+    finished = true; proc.stop();
     clearInterval(timerInt); clearTimeout(saveTimer);
     window.removeEventListener('beforeunload', onUnload);
     document.removeEventListener('keydown', onNavKey);

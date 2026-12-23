@@ -1602,3 +1602,8 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 .exvar { display: grid; gap: 3px; justify-items: center; } .exl { font-size: 13px; font-weight: 700; color: #334155; }
 .exvar .seg button { padding: 4px 9px; font-size: 13px; }
 .exres { min-height: 22px; margin-top: 6px; color: #166534; }
+
+/* بيانات العملية والاختبار التكيّفي */
+.badge.procb{background:#eef2ff;color:#3730a3;font-weight:600;white-space:nowrap}
+.notice.procsum{line-height:1.9}
+.adnote{margin:6px 2px 10px}

@@ -935,6 +935,7 @@ function ownAttempt(ctx, id) {
   return a;
 }
 route('GET', '/api/attempts/:id', ALL, (req, res, ctx) => attemptView(ownAttempt(ctx, ctx.params.id), ctx.user));
+const cleanProc = (p) => { const n = (x, m) => Math.max(0, Math.min(m, Math.round(+x || 0))); return { ms: n(p && p.ms, 6 * 3600e3), ch: n(p && p.ch, 9999), v: n(p && p.v, 9999) }; };
 route('PUT', '/api/attempts/:id/answers', ['student'], async (req, res, ctx) => {
   const a = ownAttempt(ctx, ctx.params.id);
   const body = await readJson(req, 12 * 1024 * 1024);
@@ -956,6 +957,8 @@ route('PUT', '/api/attempts/:id/answers', ['student'], async (req, res, ctx) => 
       }
     }
     if ('board' in it) entry.board = it.board;
+    // بيانات العملية (eTIMSS): الزمن على السؤال، ومرات تعديل الإجابة، والزيارات — للمعلم فقط ولا تؤثر في الدرجة
+    if (it.proc && typeof it.proc === 'object') entry.proc = cleanProc(it.proc);
     if ('ink' in it) { const ink = cleanInk(it.ink); if (ink) entry.ink = ink; else delete entry.ink; }
     a.answers[qq.id] = entry;
   }
@@ -990,6 +993,7 @@ setInterval(() => { const t = now(); for (const [k, v] of PRACTICE) if (t - v.at
 // سجل التدريب: يحفظ ما حلّه الطالب ونقاطه (التدريب فقط؛ لا يمس الدرجات الرسمية)
 db.exec('CREATE TABLE IF NOT EXISTS practice_log(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, journey TEXT NOT NULL, qid INTEGER NOT NULL, domain TEXT, cog TEXT, correct INTEGER NOT NULL, points INTEGER NOT NULL, hint INTEGER NOT NULL DEFAULT 0, mode TEXT, at INTEGER NOT NULL)');
 db.exec('CREATE INDEX IF NOT EXISTS practice_log_user ON practice_log(user_id, journey)');
+if (!db.prepare('PRAGMA table_info(practice_log)').all().some((c) => c.name === 'ms')) db.exec('ALTER TABLE practice_log ADD COLUMN ms INTEGER; ALTER TABLE practice_log ADD COLUMN changes INTEGER;');
 // مستويات الطالب حسب نقاط التدريب
 const PLEVELS = [[0, 'مبتدئ طموح', '🌱'], [100, 'مستكشف', '🧭'], [300, 'متمكّن', '⭐'], [600, 'خبير', '🏅'], [1000, 'بطل تايمز', '🏆']];
 function pointsInfo(uid) {
@@ -1072,11 +1076,11 @@ route('POST', '/api/practice/available', ['student'], async (req, res, ctx) => {
   return { total: all.length, unsolved: all.filter((d) => !solved.has(d.id)).length, all: base.length, types };
 });
 route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
-  const { journey, level, domain, unsolved, mock, subject, qtype, minutes: wantMin } = await readJson(req);
+  const { journey, level, domain, unsolved, mock, subject, qtype, minutes: wantMin, adaptive: wantAd } = await readJson(req);
   const u = getUser(ctx.user.id);
   const { js, cat, all, solved } = practicePool(u, { journey, subject, domain, qtype, unsolved, mock });
   const seen = PRACTICE_SEEN.get(u.id) || new Set();
-  let pick, lv = 0, count = 5, minutes = 0;
+  let pick, lv = 0, count = 5, minutes = 0, adaptive = null;
   if (mock) {
     // اختبار محاكٍ: 10 أو 15 أو 20 سؤالًا من كل المستويات، بزمن دقيقة ونصف لكل سؤال
     // العدد: 5 إلى 30، أو «الكل» (حتى 40). الوقت: تلقائي (دقيقة ونصف للسؤال)، أو مدة يختارها الطالب، أو 0 بلا مؤقت
@@ -1087,9 +1091,18 @@ route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
     count = Math.min(count, pool.length);
     minutes = wantMin === 0 || wantMin === '0' ? 0 : [10, 15, 20, 30, 45, 60].includes(+wantMin) ? +wantMin : Math.max(5, Math.round(count * 1.5));
     // توزيع متوازن على المجالات
-    const by = {}; shuffle(pool).forEach((d) => (by[d.domain] = by[d.domain] || []).push(d));
-    pick = []; const keys = Object.keys(by);
-    while (pick.length < count && keys.some((k) => by[k].length)) for (const k of keys) if (by[k].length && pick.length < count) pick.push(by[k].shift());
+    const balanced = (list, k0, rank) => {
+      const by = {}; shuffle(list).sort((x, y) => (rank ? rank(x) - rank(y) : 0)).forEach((d) => (by[d.domain] = by[d.domain] || []).push(d));
+      const out = [], keys = Object.keys(by);
+      while (out.length < k0 && keys.some((k) => by[k].length)) for (const k of keys) if (by[k].length && out.length < k0) out.push(by[k].shift());
+      return out;
+    };
+    if (wantAd && count >= 6) {
+      // تكيّف جماعي (كما في eTIMSS 2023): المرحلة الأولى أسئلة متوسطة، ثم مرحلة ثانية أسهل أو أصعب حسب الأداء
+      const n1 = Math.ceil(count / 2);
+      pick = balanced(pool, n1, (d) => Math.abs(levelOf(d) - 2));
+      adaptive = { n2: count - n1, rest: pool.filter((d) => !pick.includes(d)), stage: 1 };
+    } else pick = balanced(pool, count);
     // الاختبار المختلط: أسئلة كل مادة متتالية (الرياضيات ثم العلوم) بلا تداخل
     if (js.length > 1) pick.sort((x, y) => js.indexOf(x.journey) - js.indexOf(y.journey));
   } else {
@@ -1103,8 +1116,30 @@ route('POST', '/api/practice/start', ['student'], async (req, res, ctx) => {
   }
   pick.forEach((d) => seen.add(d.id)); PRACTICE_SEEN.set(u.id, seen);
   const id = crypto.randomBytes(12).toString('hex');
-  PRACTICE.set(id, { uid: u.id, journey, journeys: js, level: lv, mock: !!mock, qs: pick, hints: new Set(), at: now() });
-  return { id, level: lv, mock: !!mock, minutes, journeys: js, questions: pick.map(trQ).map((d) => ({ id: d.id, journey: d.journey, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, diff: d.diff || levelName(d), points: S.questionPoints(d), parts: d.parts.map(stripPart) })) };
+  PRACTICE.set(id, { uid: u.id, journey, journeys: js, level: lv, mock: !!mock, qs: pick, hints: new Set(), at: now(), adaptive });
+  return { id, level: lv, mock: !!mock, minutes, journeys: js, ...(adaptive ? { adaptive: true, stage: 1, total: count } : {}), questions: pick.map(pubQ) };
+});
+const pubQ = (d0) => { const d = trQ(d0); return { id: d.id, journey: d.journey, ...(d.lang ? { lang: d.lang } : {}), stem: d.stem, fig: d.fig, domain: d.domain, cog: d.cog, diff: d.diff || levelName(d), points: S.questionPoints(d), parts: d.parts.map(stripPart) }; };
+const gradeQ = (d, a) => { let g = 0, m = 0; d.parts.forEach((p, i) => { const r = S.gradePart(p, ((a || {}).parts || {})[i], {}); m += r.max; g += r.points || 0; }); return { g, m }; };
+/** الاختبار التكيّفي: تسليم المرحلة الأولى (تُصحَّح سرًّا وتُثبَّت إجاباتها)، ثم اختيار المرحلة الثانية: أصعب إذا بلغ 60٪ وإلا أسهل */
+route('POST', '/api/practice/:id/next', ['student'], async (req, res, ctx) => {
+  const ses = PRACTICE.get(ctx.params.id);
+  if (!ses || ses.uid !== ctx.user.id) fail(404, 'انتهت جلسة الاختبار، ابدأ من جديد.');
+  const ad = ses.adaptive;
+  if (!ad || ad.stage !== 1) fail(409, 'انتقلت إلى المرحلة الثانية مسبقًا.');
+  const { answers } = await readJson(req);
+  let got = 0, max = 0; ad.a1 = {};
+  for (const d of ses.qs) { const a = (answers || {})[d.id] || {}; ad.a1[d.id] = a; const r = gradeQ(d, a); got += r.g; max += r.m; }
+  ad.p1 = max ? Math.round((got / max) * 100) : 0;
+  ad.route = ad.p1 >= 60 ? 'hard' : 'easy';
+  const want = ad.route === 'hard' ? [3, 2, 1] : [1, 2, 3], rank = (d) => want.indexOf(levelOf(d));
+  const by = {}; shuffle(ad.rest).sort((x, y) => rank(x) - rank(y)).forEach((d) => (by[d.domain] = by[d.domain] || []).push(d));
+  const p2 = [], keys = Object.keys(by);
+  // الأولوية للمستوى المطلوب، مع التنويع بين المجالات قدر الإمكان
+  for (const lvl of want) for (let more = true; more && p2.length < ad.n2;) { more = false; for (const k of keys) { const i = by[k].findIndex((d) => levelOf(d) === lvl); if (i >= 0 && p2.length < ad.n2) { p2.push(by[k].splice(i, 1)[0]); more = true; } } }
+  if (ses.journeys.length > 1) p2.sort((x, y) => ses.journeys.indexOf(x.journey) - ses.journeys.indexOf(y.journey));
+  ad.stage = 2; ad.ids1 = new Set(ses.qs.map((d) => d.id)); ses.qs = ses.qs.concat(p2); ses.at = now();
+  return { stage: 2, questions: p2.map(pubQ) };
 });
 route('POST', '/api/practice/:id/hint', ['student'], async (req, res, ctx) => {
   const ses = PRACTICE.get(ctx.params.id);
@@ -1119,28 +1154,28 @@ route('POST', '/api/practice/:id/hint', ['student'], async (req, res, ctx) => {
 route('POST', '/api/practice/:id/check', ['student'], async (req, res, ctx) => {
   const ses = PRACTICE.get(ctx.params.id);
   if (!ses || ses.uid !== ctx.user.id) fail(404, 'انتهت جلسة التدريب، ابدأ من جديد.');
-  const { answers } = await readJson(req);
+  const { answers, proc } = await readJson(req);
   let got = 0, max = 0, earned = 0;
-  const t = now();
-  const ins = q('INSERT INTO practice_log(user_id,journey,qid,domain,cog,correct,points,hint,mode,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  const t = now(), ad = ses.adaptive;
+  const ins = q('INSERT INTO practice_log(user_id,journey,qid,domain,cog,correct,points,hint,mode,at,ms,changes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
   const befores = {}, before = { has: (id, j) => (befores[j] || (befores[j] = solvedSet(ses.uid, j))).has(id) };
   const results = ses.qs.map((d) => {
-    const a = (answers || {})[d.id] || {};
-    let g = 0, m = 0;
-    d.parts.forEach((p, i) => { const r = S.gradePart(p, (a.parts || {})[i], {}); m += r.max; g += r.points || 0; });
+    // في الاختبار التكيّفي: إجابات المرحلة الأولى هي ما سُلِّم عند الانتقال، لا يمكن تغييرها بعده
+    const a = (ad && ad.ids1 && ad.ids1.has(d.id) ? ad.a1[d.id] : (answers || {})[d.id]) || {};
+    const { g, m } = gradeQ(d, a), pr = proc && proc[d.id] ? cleanProc(proc[d.id]) : null;
     got += g; max += m;
     const correct = g >= m, partial = g > 0 && g < m, hint = ses.hints.has(d.id);
     // النقاط: 10 للصحيح (5 مع التلميح)، 4 للجزئي، ونصفها إذا سبق حلّ السؤال
     let pts = correct ? (hint ? 5 : 10) : partial ? 4 : 0;
     if (before.has(d.id, d.journey || ses.journey)) pts = Math.floor(pts / 2);
     earned += pts;
-    ins.run(ses.uid, d.journey || ses.journey, d.id, d.domain || null, d.cog || null, correct ? 1 : 0, pts, hint ? 1 : 0, ses.mock ? 'mock' : 'train', t);
-    return { id: d.id, correct, partial, points: Math.round(g * 100) / 100, max: m, domain: d.domain, cog: d.cog, earned: pts };
+    ins.run(ses.uid, d.journey || ses.journey, d.id, d.domain || null, d.cog || null, correct ? 1 : 0, pts, hint ? 1 : 0, ses.mock ? (ad ? 'adaptive' : 'mock') : 'train', t, pr ? pr.ms : null, pr ? pr.ch : null);
+    return { id: d.id, correct, partial, points: Math.round(g * 100) / 100, max: m, domain: d.domain, cog: d.cog, earned: pts, diff: levelName(d), ...(ad && ad.ids1 ? { stage: ad.ids1.has(d.id) ? 1 : 2 } : {}) };
   });
   PRACTICE.delete(ctx.params.id);
   const percent = max ? Math.round((got / max) * 100) : 0;
   const base = { results, percent, earned, me: pointsInfo(ses.uid) };
-  if (ses.mock) return { ...base, mock: true };
+  if (ses.mock) return { ...base, mock: true, ...(ad && ad.route ? { adaptive: { route: ad.route, p1: ad.p1 } } : {}) };
   return { ...base, passed: percent >= 70, level: ses.level, next: percent >= 70 ? Math.min(3, ses.level + 1) : ses.level, done: percent >= 70 && ses.level === 3 };
 });
 route('GET', '/api/me/points', ['student'], (req, res, ctx) => {
@@ -1533,8 +1568,9 @@ route('GET', '/api/admin/insights/:journey', REPORTERS, (req, res, ctx) => {
       qq.parts.forEach((p, i) => { const x = s0.parts && s0.parts[i]; max += +p.pts || 1; if (!x || x.pending) done = false; else got += +x.points || 0; });
       const a = ans[qq.id] || {}, answered = qq.parts.some((p, i) => filled((a.parts || {})[i])) || !!(a.board && (a.board.objects || []).length) || inkHas(a.ink);
       // تحليل المفردة: صحيح كامل، جزئي، خطأ، متروك، بانتظار التصحيح
-      const it = items[qq.id] = items[qq.id] || { id: qq.id, stage: r.stage, domain: qq.domain, cog: qq.cog || '', topic: qq.topic || '', stem: String(trQ(qq).stem || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140), n: 0, full: 0, partial: 0, wrong: 0, omitted: 0, pending: 0, got: 0, max: 0 };
+      const it = items[qq.id] = items[qq.id] || { id: qq.id, stage: r.stage, domain: qq.domain, cog: qq.cog || '', topic: qq.topic || '', stem: String(trQ(qq).stem || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140), n: 0, full: 0, partial: 0, wrong: 0, omitted: 0, pending: 0, got: 0, max: 0, pn: 0, ms: 0, chg: 0 };
       it.n++;
+      if (a.proc && a.proc.ms > 0) { it.pn++; it.ms += a.proc.ms; if (a.proc.ch > 1) it.chg++; }
       if (!answered) it.omitted++;
       if (!done) { it.pending++; continue; }
       it.got += got; it.max += max;
@@ -1565,7 +1601,7 @@ route('GET', '/api/admin/insights/:journey', REPORTERS, (req, res, ctx) => {
   }
   const fin = (o) => ({ n: o.n, students: o.users.size, avg: o.n ? Math.round(o.sum / o.n) : null, passRate: o.n ? Math.round((o.pass / o.n) * 100) : null, bands: o.bands });
   const summary = { ...fin(tot), by: school ? 'section' : 'school', groups: Object.entries(groups).map(([name, o]) => ({ name, ...fin(o) })).sort((x, y) => (y.avg ?? -1) - (x.avg ?? -1)) };
-  return { ...agg, summary, impact: { students: impact.students, pre: pc(impact.pre), post: pc(impact.post) }, items: Object.values(items).sort((x, y) => (x.max ? x.got / x.max : 1) - (y.max ? y.got / y.max : 1)), schools, sections };
+  return { ...agg, summary, impact: { students: impact.students, pre: pc(impact.pre), post: pc(impact.post) }, items: Object.values(items).map(({ pn, ms, chg, ...it }) => ({ ...it, avgMs: pn ? Math.round(ms / pn) : null, changedPct: pn ? Math.round((chg / pn) * 100) : null })).sort((x, y) => (x.max ? x.got / x.max : 1) - (y.max ? y.got / y.max : 1)), schools, sections };
 });
 
 // ======================= اختبارات المعلم =======================

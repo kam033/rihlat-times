@@ -266,3 +266,27 @@ export async function figureToImage(elm) {
   ctx.drawImage(im, 0, 0, c.width, c.height);
   return { dataURL: c.toDataURL('image/jpeg', 0.9), width: c.width, height: c.height };
 }
+
+/** بيانات العملية (Process data) كما في eTIMSS: الزمن على كل سؤال (يتوقف إذا أُخفيت الصفحة)، ومرات تعديل الإجابة، والزيارات.
+ *  للمعلم والطالب بعد التسليم فقط، ولا تؤثر في الدرجة. */
+export function procTracker(init = {}) {
+  const P = {}, dirty = new Set(), last = {};
+  for (const [id, x] of Object.entries(init || {})) if (x) P[id] = { ms: +x.ms || 0, ch: +x.ch || 0, v: +x.v || 0 };
+  let cur = null, at = 0;
+  const get = (id) => (P[id] = P[id] || { ms: 0, ch: 0, v: 0 });
+  const book = () => { const t = Date.now(); if (cur != null && at) { get(cur).ms += t - at; dirty.add(String(cur)); } at = document.hidden ? 0 : t; };
+  document.addEventListener('visibilitychange', book);
+  return {
+    enter(id, visit = true) { const isNew = id !== cur; book(); cur = id; if (visit && isNew) { get(id).v++; dirty.add(String(id)); } },
+    change(id) { const t = Date.now(); if (!last[id] || t - last[id] > 2000) { get(id).ch++; dirty.add(String(id)); } last[id] = t; },
+    all() { book(); return JSON.parse(JSON.stringify(P)); },
+    take() { book(); const ids = [...dirty]; dirty.clear(); return ids; },
+    again(ids) { ids.forEach((id) => dirty.add(String(id))); },
+    get: (id) => P[id],
+    stop() { book(); cur = null; document.removeEventListener('visibilitychange', book); },
+  };
+}
+/** 75000 → «1:15 د»، و42000 → «42 ث» */
+export const fmtMs = (ms) => { const s = Math.round((+ms || 0) / 1000); return s < 60 ? `${s} ث` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} د`; };
+/** شارة بيانات العملية لسؤال واحد */
+export const procBadge = (p) => (p && p.ms ? `<span class="badge procb" title="بيانات العملية: الزمن على السؤال · مرات الزيارة · مرات تعديل الإجابة">⏱ ${fmtMs(p.ms)}${p.v > 1 ? ` · 👁 ${p.v}` : ''}${p.ch > 1 ? ` · ✏️ ${p.ch - 1}` : ''}</span>` : '');

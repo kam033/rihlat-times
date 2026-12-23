@@ -170,17 +170,18 @@
     clock: 'محاكاة: ساعة', numline: 'محاكاة: خط أعداد أو تدريج', point: 'محاكاة: المستوى الإحداثي', order: 'محاكاة: ترتيب بالسحب',
     classify: 'محاكاة: تصنيف بالسحب', bars: 'محاكاة: تمثيل بالأعمدة', circuit: 'محاكاة: دائرة كهربائية', balance: 'محاكاة: ميزان',
     hotspot: 'محاكاة: اضغط على جزء من الصورة', shape: 'محاكاة: اسحب رؤوس الشكل على الشبكة',
+    tiles: 'محاكاة: غطِّ الشكل بالبلاطات', experiment: 'محاكاة: تجربة افتراضية (استقصاء)',
     tf: 'صح أو خطأ', cloze: 'إكمال الفراغ (قائمة منسدلة أو كتابة)',
   };
   // فئات أنواع الأسئلة لتصفية الاختبار المحاكي
   const QCATS = {
-    sim: ['clock', 'numline', 'point', 'order', 'classify', 'bars', 'circuit', 'balance', 'hotspot', 'shape'],
+    sim: ['clock', 'numline', 'point', 'order', 'classify', 'bars', 'circuit', 'balance', 'hotspot', 'shape', 'tiles', 'experiment'],
     choice: ['choice', 'multi', 'tf'],
     written: ['num', 'nums', 'cloze'],
     drag: ['match', 'order', 'classify', 'grid'],
   };
   // أنواع محددة بالشكل t:<نوع> (مثل t:tf)، ومنها أنواع مركّبة: سؤال هجين، وقائمة منسدلة، وإكمال بالكتابة
-  const QTYPE_KEYS = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid', 'clock', 'numline', 'point', 'bars', 'circuit', 'balance', 'hotspot', 'shape'];
+  const QTYPE_KEYS = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid', 'clock', 'numline', 'point', 'bars', 'circuit', 'balance', 'hotspot', 'shape', 'tiles', 'experiment'];
   const partHas = (q, f) => (q.parts || []).some(f);
   function inCat(q, cat) {
     if (!cat) return true;
@@ -367,7 +368,33 @@
   }
   // ======================= أسئلة المحاكاة التفاعلية (نمط eTIMSS) =======================
   // التصحيح هنا يعمل في الخادم والمتصفح معًا؛ المفتاح دائمًا في p.a ويُحذف قبل إرساله للطالب.
-  const SIM_TYPES = { clock: 1, numline: 1, point: 1, order: 1, classify: 1, bars: 1, circuit: 1, balance: 1, hotspot: 1, shape: 1 };
+  const SIM_TYPES = { clock: 1, numline: 1, point: 1, order: 1, classify: 1, bars: 1, circuit: 1, balance: 1, hotspot: 1, shape: 1, tiles: 1, experiment: 1 };
+  /** خلايا بلاطة موضوعة: {t: نوع البلاطة، x، y: الخلية اليسرى السفلى، r: تدوير 90°} */
+  const tileCells = (p, it) => { const T = (p.tiles || [])[+it.t]; if (!T) return null; const w = +it.r ? T.h : T.w, h = +it.r ? T.w : T.h; const out = []; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) out.push((+it.x + i) + ',' + (+it.y + j)); return out; };
+  /** هل تغطي البلاطات الشكل تمامًا: بلا تداخل، وبلا خروج عنه، وضمن عدد البلاطات المتاح؟ */
+  function tilesCover(p, v) {
+    if (!Array.isArray(v) || !v.length) return false;
+    const target = new Set((p.target || []).map((c) => c[0] + ',' + c[1])), used = new Set(), count = {};
+    for (const it of v) {
+      const cells = tileCells(p, it); if (!cells) return false;
+      count[+it.t] = (count[+it.t] || 0) + 1; if (count[+it.t] > +((p.tiles[+it.t] || {}).n || 0)) return false;
+      for (const c of cells) { if (!target.has(c) || used.has(c)) return false; used.add(c); }
+    }
+    return used.size === target.size;
+  }
+  /** تجربة عادلة: المتغيّر المستقل وحده يختلف بين الأحواض، وبقية المتغيرات ثابتة */
+  function fairTest(p, v) {
+    const a = p.a || {}, s0 = v && Array.isArray(v.s) ? v.s : null, n = +p.n || 2;
+    if (!s0 || s0.length !== n) return false;
+    for (const V of p.vars || []) {
+      const vals = s0.map((t) => (t || {})[V.k]);
+      if (vals.some((x) => !(V.opts || []).map(String).includes(String(x)))) return false;
+      const distinct = new Set(vals.map(String)).size;
+      if (V.k === a.vary ? distinct !== n : distinct !== 1) return false;
+      if (a.fix && a.fix[V.k] !== undefined && String(vals[0]) !== String(a.fix[V.k]) && V.k !== a.vary) return false;
+    }
+    return !a.ran || !!v.ran;
+  }
   // ---------- هندسة «اسحب رؤوس الشكل» (وحدة الشبكة = 1 سم) ----------
   const polyArea = (ps) => Math.abs(ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
   const segLen = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -524,6 +551,8 @@
         const got = [...new Set(v.map(Number))].sort(), key = [...new Set(a.map(Number))].sort();
         return got.length === key.length && got.every((x, i) => x === key[i]) ? full : zero;
       }
+      case 'tiles': return tilesCover(p, v) ? full : zero;
+      case 'experiment': return fairTest(p, v) ? full : zero;
       case 'shape': return a && Array.isArray(v) && v.every((q) => Array.isArray(q) && isFinite(+q[0]) && isFinite(+q[1])) && shapeOk(a, v.map((q) => [+q[0], +q[1]])) ? full : zero;
       case 'balance': {
         if (!Array.isArray(v)) return zero;
@@ -543,6 +572,6 @@
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
     JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
-    SIM_TYPES, shapeOk, polyArea, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat, validCat, QTYPE_KEYS,
+    SIM_TYPES, shapeOk, polyArea, tileCells, tilesCover, fairTest, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat, validCat, QTYPE_KEYS,
   };
 });

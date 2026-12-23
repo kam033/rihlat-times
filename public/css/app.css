@@ -1582,3 +1582,23 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 .brlab { width: 82px; height: 26px; font-size: 13px; text-align: center; padding: 2px 4px; border: 2px dashed #2563eb; border-radius: 6px; background: #eff6ff; box-sizing: border-box; }
 .hotsvg path:focus { outline: none; }
 .sim-bars input.brlab { height: 24px !important; min-height: 0 !important; padding: 0 4px !important; font-size: 13px !important; line-height: 20px !important; margin: 0 !important; }
+.tlwrap { max-width: 520px; margin: 0 auto; }
+.tlsvg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #e5dcc7; border-radius: 12px; touch-action: none; cursor: copy; }
+.tlsvg .gl { stroke: #e2e8f0; stroke-width: 1; }
+.tltarget { fill: #fef3c7; }
+.tledge { fill: none; stroke: #92400e; stroke-width: 3; stroke-linecap: round; }
+.tlpiece rect { stroke: #1f2937; stroke-width: 1.5; opacity: .9; cursor: grab; }
+.tlpiece.sel rect { stroke: #1d4ed8; stroke-width: 3.5; }
+.tlpiece.bad rect { stroke: #dc2626; stroke-dasharray: 5 3; stroke-width: 2.5; }
+.tltray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.tlpick { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 2px solid #e5dcc7; border-radius: 10px; background: #fffdf6; cursor: pointer; font: inherit; font-size: 13px; }
+.tlpick.on { border-color: #1d4ed8; background: #eff6ff; } .tlpick:disabled { opacity: .45; cursor: not-allowed; }
+.tlread, .exclock { font-weight: 700; color: #1e3a8a; }
+.exgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.excard { background: #fff; border: 1px solid #e5dcc7; border-radius: 12px; padding: 10px; text-align: center; }
+.excard h4 { margin: 0 0 4px; color: #7c2d12; }
+.sim-exp svg.exart { width: 160px !important; height: 170px !important; max-width: 100%; display: block; margin: 0 auto; }
+.exvars { display: grid; gap: 6px; margin-top: 6px; }
+.exvar { display: grid; gap: 3px; justify-items: center; } .exl { font-size: 13px; font-weight: 700; color: #334155; }
+.exvar .seg button { padding: 4px 9px; font-size: 13px; }
+.exres { min-height: 22px; margin-top: 6px; color: #166534; }

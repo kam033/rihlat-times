@@ -496,7 +496,153 @@ function shape(box, p, v, set, ro, o) {
   rb.onclick = () => { pts = (p.start || def()).map((q) => q.slice()); draw(); commit(); };
 }
 
-export const SIM_RENDER = { clock, numline, point, order, classify, bars, circuit, balance, hotspot, shape };
+// ======================= 🧱 غطِّ الشكل بالبلاطات =======================
+function tiles(box, p, v, set, ro, o) {
+  const C = p.gw, R = p.gh, cell = Math.min(44, 480 / C), pad = 14;
+  const W = C * cell + pad * 2, H = R * cell + pad * 2, X = (x) => pad + x * cell, Y = (y) => pad + (R - y) * cell; // y للأعلى، الخلية (x,y) تمتد من Y(y+1) إلى Y(y)
+  const COL = ['#60a5fa', '#f59e0b', '#34d399', '#f472b6'];
+  let placed = Array.isArray(v) ? v.map((t) => ({ t: +t.t, x: +t.x, y: +t.y, r: +t.r ? 1 : 0 })) : [];
+  let pick = 0, rot = 0, selI = -1;
+  const target = new Set(p.target.map((c) => c[0] + ',' + c[1]));
+  const left = (t) => p.tiles[t].n - placed.filter((x) => x.t === t).length;
+  box.innerHTML = `<div class="sim sim-tiles"><div class="tlwrap" dir="ltr"></div>
+    ${ro ? '' : `<div class="tltray" role="radiogroup" aria-label="البلاطات"></div>
+    <div class="simctl">${btn('⟳ تدوير', 'تدوير البلاطة 90°')}${btn('🗑 حذف البلاطة', 'حذف البلاطة المحددة')}${btn('↺ مسح الكل', 'إزالة كل البلاطات')}<output class="tlread" aria-live="polite"></output></div>
+    <p class="simhint">اختر بلاطة من الأسفل، ثم اضغط على مربع في الشبكة لوضعها (يصبح المربع زاويتها العليا اليسرى). اسحب البلاطة لتحريكها، و«⟳ تدوير» لتدويرها. غطِّ الشكل المظلل كله بلا فراغات ولا تداخل.</p>`}</div>`;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'tlsvg', role: 'img', 'aria-label': 'شبكة لتغطية الشكل بالبلاطات' }, box.querySelector('.tlwrap'));
+  for (const c of p.target) sv('rect', { x: X(c[0]), y: Y(c[1] + 1), width: cell, height: cell, class: 'tltarget' }, svg);
+  for (let x = 0; x <= C; x++) sv('line', { x1: X(x), y1: Y(0), x2: X(x), y2: Y(R), class: 'gl' }, svg);
+  for (let y = 0; y <= R; y++) sv('line', { x1: X(0), y1: Y(y), x2: X(C), y2: Y(y), class: 'gl' }, svg);
+  // حدود الشكل: أضلاع الخلايا التي لا تجاورها خلية من الشكل
+  const edge = sv('path', { class: 'tledge' }, svg); let d = '';
+  for (const c of p.target) { const [x, y] = c, has = (a, b) => target.has(a + ',' + b);
+    if (!has(x, y + 1)) d += `M${X(x)} ${Y(y + 1)} H${X(x + 1)} `; if (!has(x, y - 1)) d += `M${X(x)} ${Y(y)} H${X(x + 1)} `;
+    if (!has(x - 1, y)) d += `M${X(x)} ${Y(y)} V${Y(y + 1)} `; if (!has(x + 1, y)) d += `M${X(x + 1)} ${Y(y)} V${Y(y + 1)} `; }
+  edge.setAttribute('d', d);
+  const tg = sv('g', {}, svg);
+  const out = box.querySelector('.tlread');
+  const dims = (it) => { const T = p.tiles[it.t]; return it.r ? [T.h, T.w] : [T.w, T.h]; };
+  const draw = () => {
+    tg.innerHTML = '';
+    const cnt = {}; placed.forEach((it) => { const [w, h] = dims(it); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const k = (it.x + i) + ',' + (it.y + j); cnt[k] = (cnt[k] || 0) + 1; } });
+    placed.forEach((it, i) => {
+      const [w, h] = dims(it), bad = [...Array(w * h)].some((_, k) => { const key = (it.x + (k % w)) + ',' + (it.y + Math.floor(k / w)); return !target.has(key) || cnt[key] > 1; });
+      const g = sv('g', { class: 'tlpiece' + (i === selI ? ' sel' : '') + (bad ? ' bad' : ''), 'data-i': i }, tg);
+      sv('rect', { x: X(it.x) + 2, y: Y(it.y + h) + 2, width: w * cell - 4, height: h * cell - 4, rx: 4, fill: p.tiles[it.t].c || COL[it.t % 4] }, g);
+      if (!ro) drag(g, svg, {
+        start: (pt) => { selI = i; g.__off = [Math.floor((pt.x - X(it.x)) / cell), Math.floor((Y(it.y) - pt.y) / cell)]; },
+        move: (pt) => { const cx = Math.floor((pt.x - pad) / cell) - g.__off[0], cy = Math.floor(R - (pt.y - pad) / cell) - g.__off[1]; it.x = Math.min(C - w, Math.max(0, cx)); it.y = Math.min(R - h, Math.max(0, cy)); g.querySelector('rect').setAttribute('x', X(it.x) + 2); g.querySelector('rect').setAttribute('y', Y(it.y + h) + 2); },
+        end: () => { draw(); commit(); },
+      });
+    });
+    const covered = Object.keys(cnt).filter((k) => target.has(k)).length;
+    if (out) out.textContent = `غطّيت ${covered} من ${target.size} مربعًا`;
+    const tray = box.querySelector('.tltray');
+    if (tray) {
+      tray.innerHTML = p.tiles.map((T, t) => { const [w, h] = t === pick && rot ? [T.h, T.w] : [T.w, T.h], s0 = 14;
+        return `<button type="button" role="radio" aria-checked="${t === pick}" class="tlpick ${t === pick ? 'on' : ''}" data-t="${t}" ${left(t) ? '' : 'disabled'}><svg width="${w * s0 + 4}" height="${h * s0 + 4}"><rect x="2" y="2" width="${w * s0}" height="${h * s0}" rx="3" fill="${T.c || COL[t % 4]}" stroke="#1f2937"/></svg><span>${T.w}×${T.h} · متبقٍّ ${left(t)}</span></button>`; }).join('');
+      tray.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { pick = +b.dataset.t; selI = -1; draw(); }));
+    }
+  };
+  const commit = () => set(placed.map((t) => ({ ...t })));
+  draw();
+  if (ro) return;
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.tlpiece')) return;
+    if (!left(pick)) return;
+    const pt = svgPt(svg, e), T = p.tiles[pick], [w, h] = rot ? [T.h, T.w] : [T.w, T.h];
+    const cx = Math.floor((pt.x - pad) / cell), cyTop = Math.floor(R - (pt.y - pad) / cell);
+    if (cx < 0 || cx >= C || cyTop < 0 || cyTop >= R) return;
+    placed.push({ t: pick, x: Math.min(C - w, cx), y: Math.max(0, Math.min(R - h, cyTop - h + 1)), r: rot }); selI = placed.length - 1;
+    draw(); commit();
+  });
+  const [br, bd, bc] = box.querySelectorAll('.simctl button');
+  br.onclick = () => {
+    if (selI >= 0 && placed[selI]) { const it = placed[selI]; it.r = it.r ? 0 : 1; const [w, h] = dims(it); it.x = Math.min(C - w, it.x); it.y = Math.min(R - h, it.y); draw(); commit(); }
+    else { rot = rot ? 0 : 1; draw(); }
+  };
+  bd.onclick = () => { if (selI >= 0) { placed.splice(selI, 1); selI = -1; draw(); commit(); } };
+  bc.onclick = () => { placed = []; selI = -1; draw(); commit(); };
+}
+
+// ======================= 🧪 تجربة افتراضية (مهام الاستقصاء) =======================
+/** نماذج مبسطة للنتائج (للعرض فقط؛ التصحيح على تصميم التجربة) */
+const MODEL = {
+  plant: { // طول النبتة (سم) بعد days يومًا
+    calc: (t, days) => {
+      const w = +t.water, fw = isNaN(w) ? 1 : w <= 0 ? 0.04 : w <= 300 ? 0.15 + 0.85 * (w / 300) : Math.max(0.15, 1 - (w - 300) / 700);
+      const f = +t.fert, ff = isNaN(f) ? 1 : 0.8 + Math.min(f, 25) * 0.02;
+      const L = t.light, fl = L === undefined ? 1 : /ظلام|dark/i.test(String(L)) ? 0.12 : isNaN(+L) ? 1 : Math.min(1.2, +L / 10);
+      return Math.round((2 + 0.95 * days * fw * ff * fl) * 10) / 10;
+    },
+    unit: 'سم', what: 'طول النبتة',
+  },
+  dissolve: { // زمن ذوبان السكر (ثانية)
+    calc: (t) => {
+      const T = +t.temp, ft = isNaN(T) ? 1 : 30 / (T + 20);
+      const st = /نعم|yes/i.test(String(t.stir)) ? 0.5 : 1, fm = /مسحوق|powder/i.test(String(t.form)) ? 0.4 : 1, g = isNaN(+t.mass) ? 1 : +t.mass / 5;
+      return Math.round(240 * ft * st * fm * g);
+    },
+    unit: 'ث', what: 'زمن الذوبان',
+  },
+};
+function experiment(box, p, v, set, ro, o) {
+  const M = MODEL[p.lab], L = 'أبجد';
+  let st = (v && Array.isArray(v.s) && v.s.length === p.n ? v.s : Array.from({ length: p.n }, () => Object.fromEntries(p.vars.map((V) => [V.k, V.def])))).map((t) => ({ ...t }));
+  let ran = !!(v && v.ran);
+  box.innerHTML = `<div class="sim sim-exp"><div class="exgrid">${st.map((_, i) => `<div class="excard" data-i="${i}"><h4>${p.lab === 'plant' ? 'الحوض' : 'الكأس'} ${L[i]}</h4><svg class="exart" viewBox="0 0 160 170" aria-hidden="true"></svg>
+      <div class="exvars">${p.vars.map((V) => `<div class="exvar"><span class="exl">${V.l}</span><span class="seg sm" role="radiogroup" aria-label="${plain(V.l)} — ${L[i]}">${V.opts.map((x) => `<button type="button" data-k="${V.k}" data-v="${String(x).replace(/"/g, '&quot;')}" ${ro ? 'disabled' : ''}>${x}${V.u ? ' ' + V.u : ''}</button>`).join('')}</span></div>`).join('')}</div>
+      <div class="exres" aria-live="polite"></div></div>`).join('')}</div>
+    <div class="simctl">${ro ? '' : btn(`▶ شغّل التجربة (${p.lab === 'plant' ? p.days + ' يومًا' : 'حتى يذوب السكر'})`, 'شغّل التجربة', 'green')}<output class="exclock"></output></div>
+    ${ro ? '' : '<p class="simhint">اختر قيم المتغيرات لكل ' + (p.lab === 'plant' ? 'حوض' : 'كأس') + '، ثم شغّل التجربة وراقب النتائج. التجربة العادلة يتغيّر فيها متغيّر واحد فقط.</p>'}</div>`;
+  const cards = [...box.querySelectorAll('.excard')], clock = box.querySelector('.exclock');
+  const art = (i, frac) => { // frac: 0 بداية التجربة → 1 نهايتها
+    const svg = cards[i].querySelector('.exart'), t = st[i];
+    if (p.lab === 'plant') {
+      const hcm = 2 + (M.calc(t, p.days) - 2) * frac, hp = Math.min(112, hcm * 112 / (2 + 0.95 * p.days * 1.45)), top = 128 - hp, leaves = Math.max(1, Math.floor(hp / 22));
+      const dark = /ظلام|dark/i.test(String(t.light || ''));
+      svg.innerHTML = `${dark ? '<rect width="160" height="170" fill="#1e293b" opacity=".18" rx="10"/>' : '<circle cx="138" cy="20" r="12" fill="#fbbf24"/>'}
+        <path d="M40 128 H120 L110 164 H50 Z" fill="#c2410c"/><rect x="38" y="122" width="84" height="10" rx="3" fill="#7c2d12"/>
+        <path d="M80 128 V${top}" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+        ${[...Array(leaves)].map((_, k) => { const y = 124 - (k + 1) * (hp / (leaves + 0.5)); return `<ellipse cx="${k % 2 ? 92 : 68}" cy="${y}" rx="12" ry="5" fill="#22c55e" transform="rotate(${k % 2 ? -25 : 25} ${k % 2 ? 92 : 68} ${y})"/>`; }).join('')}
+        <text x="60" y="${Math.max(14, top + 4)}" font-size="11" text-anchor="end" fill="#166534" font-weight="700">${hcm.toFixed(1)} سم</text>`;
+    } else {
+      const T = +t.temp, warm = isNaN(T) ? 0.3 : Math.min(1, T / 80), left = Math.max(0, 1 - frac * Math.max(...st.map((x) => M.calc(x))) / Math.max(1, M.calc(t))), powder = /مسحوق|powder/i.test(String(t.form));
+      const sz = 26 * Math.sqrt(left);
+      svg.innerHTML = `<path d="M35 30 L45 160 H115 L125 30" fill="none" stroke="#64748b" stroke-width="3"/>
+        <path d="M37.5 62 L45 160 H115 L122.5 62 Z" fill="rgb(${Math.round(147 + 100 * warm)},${Math.round(197 - 60 * warm)},${Math.round(253 - 120 * warm)})" opacity=".55"/>
+        ${left > 0 ? (powder ? [...Array(Math.ceil(14 * left))].map((_, k) => `<circle cx="${62 + (k * 7) % 36}" cy="${154 - Math.floor(k / 5) * 4}" r="2.2" fill="#fff" stroke="#94a3b8" stroke-width=".6"/>`).join('') : `<rect x="${80 - sz / 2}" y="${158 - sz}" width="${sz}" height="${sz}" rx="2" fill="#fff" stroke="#94a3b8"/>`) : '<text x="80" y="150" font-size="12" text-anchor="middle" fill="#0f766e" font-weight="700">ذاب ✓</text>'}
+        ${/نعم|yes/i.test(String(t.stir)) ? '<path d="M98 20 L84 140" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>' : ''}
+        <text x="80" y="22" font-size="11" text-anchor="middle" fill="#334155">${isNaN(T) ? '' : T + ' °س'}</text>`;
+    }
+  };
+  const showRes = () => cards.forEach((c, i) => { c.querySelector('.exres').innerHTML = ran ? `${M.what}: <b>${M.calc(st[i], p.days)} ${M.unit}</b>` : ''; });
+  const paint = () => {
+    cards.forEach((c, i) => c.querySelectorAll('[data-k]').forEach((b) => { const on = String(st[i][b.dataset.k]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }));
+    cards.forEach((_, i) => art(i, ran ? 1 : 0)); showRes();
+  };
+  const commit = () => set({ s: st.map((t) => ({ ...t })), ran });
+  paint();
+  if (ro) return;
+  cards.forEach((c, i) => c.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => {
+    const V = p.vars.find((x) => x.k === b.dataset.k), val = V.opts.find((x) => String(x) === b.dataset.v);
+    st[i][V.k] = val; ran = false; clock.textContent = ''; paint(); commit();
+  })));
+  const go = box.querySelector('.simctl button');
+  go.onclick = () => {
+    go.disabled = true; ran = false; showRes();
+    const t0 = Date.now(), dur = 2600;
+    const tick = () => {
+      const f = Math.min(1, (Date.now() - t0) / dur);
+      cards.forEach((_, i) => art(i, f));
+      clock.textContent = p.lab === 'plant' ? `⏱ اليوم ${Math.round(f * p.days)} من ${p.days}` : `⏱ ${Math.round(f * Math.max(...st.map((t) => M.calc(t))))} ث`;
+      if (f >= 1) { clearInterval(iv); ran = true; go.disabled = false; showRes(); commit(); }
+    };
+    const iv = setInterval(tick, 40); tick();
+  };
+}
+
+export const SIM_RENDER = { clock, numline, point, order, classify, bars, circuit, balance, hotspot, shape, tiles, experiment };
 
 /** هل أجاب الطالب عن جزء المحاكاة؟ */
 export function simAnswered(p, v) {
@@ -508,6 +654,8 @@ export function simAnswered(p, v) {
     case 'balance': return Array.isArray(v) && v.some((x) => +x > 0);
     case 'hotspot': return Array.isArray(v) && v.length > 0;
     case 'shape': return Array.isArray(v) && v.length === p.n;
+    case 'tiles': return Array.isArray(v) && v.length > 0;
+    case 'experiment': return !!(v && Array.isArray(v.s));
     default: return v !== undefined && v !== null && v !== '';
   }
 }
@@ -520,6 +668,8 @@ export function simKeyNote(p) {
     case 'point': return a.pts ? `النقاط الصحيحة: <span class="ltr">${a.pts.map((q) => `(${q[0]}, ${q[1]})`).join('، ')}</span>` : a.slope !== undefined ? `أي نقطة تجعل الميل = <span class="ltr">${fmt(a.slope)}</span>` : `أي نقاط على المستقيم <span class="ltr">y = ${fmt(a.m)}x ${a.b < 0 ? '−' : '+'} ${fmt(Math.abs(a.b || 0))}</span>`;
     case 'bars': return 'الأطوال الصحيحة ظاهرة بإطار أخضر.' + (p.labelAcc ? ` اسم العمود: <b>${p.labelAcc.join(' أو ')}</b>.` : '') + (p.titleAcc ? ` العنوان يذكر: <b>${p.titleAcc.join(' أو ')}</b>.` : '');
     case 'hotspot': return 'الجزء الصحيح ظاهر بإطار أخضر.';
+    case 'tiles': return 'المطلوب تغطية الشكل المظلل كله بالبلاطات المتاحة، بلا فراغات ولا تداخل ولا خروج عن حدوده.';
+    case 'experiment': { const V = (p.vars || []).find((x) => x.k === a.vary); return 'التجربة العادلة: يتغيّر <b>' + (V ? plain(V.l) : a.vary) + '</b> فقط بين ' + (p.lab === 'plant' ? 'الأحواض' : 'الكؤوس') + '، وتبقى بقية المتغيرات متساوية.'; }
     case 'shape': { const K = { triangle: 'مثلث', isosceles: 'مثلث متساوي الساقين', right: 'مثلث قائم الزاوية', rect: 'مستطيل', square: 'مربع', quad: 'شكل رباعي', any: 'شكل' }; const u = plain(p.unit) || 'سم'; return `المطلوب: ${K[a.kind] || 'شكل'}${a.base !== undefined ? ` قاعدته ${fmt(a.base)} ${u}` : ''}${a.height !== undefined ? ` وارتفاعه ${fmt(a.height)} ${u}` : ''}${a.area !== undefined ? ` مساحته ${fmt(a.area)} ${u}²` : ''}${a.perim !== undefined ? ` محيطه ${fmt(a.perim)} ${u}` : ''}. أي شكل يحقق ذلك صحيح.`; }
     case 'circuit': return 'تُصحَّح الدائرة بمحاكاة التيار: يجب أن تحقق كل شروط المطلوب.';
     default: return '';

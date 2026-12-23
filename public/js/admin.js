@@ -139,6 +139,8 @@ const PART_TEMPLATES = {
   circuit: { type: 'circuit', q: '', comps: [{ id: 'B', kind: 'battery', V: 3, x: 15, y: 50, l: 'بطارية' }, { id: 'S', kind: 'switch', x: 50, y: 20, l: 'مفتاح' }, { id: 'L1', kind: 'bulb', R: 6, x: 80, y: 50, l: 'مصباح' }], meters: false, a: { conds: [{ sw: { S: 1 }, lit: ['L1'] }, { sw: { S: 0 }, dark: ['L1'] }] }, pts: 1 },
   hotspot: { type: 'hotspot', q: 'اضغط على الدائرة الحمراء.', vb: '0 0 400 200', art: '<circle cx="100" cy="100" r="50" fill="#ef4444"/><circle cx="300" cy="100" r="50" fill="#3b82f6"/>', spots: [{ d: 'M50 100 A50 50 0 1 0 150 100 A50 50 0 1 0 50 100 Z', l: 'الأحمر' }, { d: 'M250 100 A50 50 0 1 0 350 100 A50 50 0 1 0 250 100 Z', l: 'الأزرق' }], multi: false, a: [0], pts: 1 },
   shape: { type: 'shape', q: 'كوّن مستطيلًا مساحته 12 سم².', gw: 10, gh: 8, n: 4, unit: 'سم', start: [[2, 2], [4, 2], [4, 4], [2, 4]], a: { kind: 'rect', area: 12 }, pts: 1 },
+  tiles: { type: 'tiles', q: 'غطِّ الشكل بالبلاطات.', gw: 8, gh: 6, target: [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]], tiles: [{ w: 2, h: 1, n: 4 }], sol: [{ t: 0, x: 0, y: 0 }, { t: 0, x: 2, y: 0 }, { t: 0, x: 0, y: 1 }, { t: 0, x: 2, y: 1 }], pts: 1 },
+  experiment: { type: 'experiment', q: 'صمّم تجربة عادلة لمعرفة أثر كمية الماء في نمو النبتة.', lab: 'plant', n: 2, days: 14, vars: [{ k: 'water', l: 'الماء يوميًا', u: 'مل', opts: [0, 100, 300, 600], def: 100 }, { k: 'fert', l: 'السماد', u: 'مل', opts: [10, 20], def: 10 }], a: { vary: 'water' }, pts: 1 },
   balance: { type: 'balance', q: '', object: '🍎', objMass: 150, showMass: false, tilt: true, weights: [{ m: 100, n: 1 }, { m: 50, n: 2 }, { m: 10, n: 5 }], unit: 'غ', a: 150, pts: 1 },
 };
 let bankFilter = { domain: '', cog: '', status: '', text: '' };

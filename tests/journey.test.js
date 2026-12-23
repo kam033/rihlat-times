@@ -50,6 +50,23 @@ function correctAnswer(p) {
     case 'order': case 'classify': return p.a.slice();
     case 'bars': return p.labelAt !== undefined || p.titleAcc ? { v: p.a.slice(), lab: (p.labelAcc || [''])[0], title: (p.titleAcc || [''])[0] } : p.a.slice();
     case 'hotspot': return p.a.slice();
+    case 'experiment': return { s: Array.from({ length: p.n }, (_, k) => Object.fromEntries(p.vars.map((V) => [V.k, V.k === p.a.vary ? V.opts[k] : V.opts[0]]))), ran: true };
+    case 'tiles': { // تغطية بالتراجع: أول خلية فارغة (الأدنى ثم الأيسر) تُملأ بأي بلاطة مناسبة
+      const target = new Set(p.target.map((c) => c[0] + ',' + c[1])), used = new Set(), left = p.tiles.map((t) => t.n), out = [];
+      const first = () => [...target].filter((k) => !used.has(k)).map((k) => k.split(',').map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0];
+      const go = () => {
+        const c = first(); if (!c) return true;
+        for (let t = 0; t < p.tiles.length; t++) for (const r of [0, 1]) {
+          if (!left[t]) continue; const it = { t, x: c[0], y: c[1], r }, cells = S.tileCells(p, it);
+          if (!cells.every((k) => target.has(k) && !used.has(k))) continue;
+          cells.forEach((k) => used.add(k)); left[t]--; out.push(it);
+          if (go()) return true;
+          cells.forEach((k) => used.delete(k)); left[t]++; out.pop();
+        }
+        return false;
+      };
+      return go() ? out : null;
+    }
     case 'shape': { // يبحث عن شكل على الشبكة يحقق الشروط: مستطيلات، ومتوازيات أضلاع، ومثلثات قاعدتها أفقية
       const C = p.gw, R = p.gh, ok = (ps) => S.gradePart({ ...p, pts: 1 }, ps).points === 1;
       for (let b = 1; b <= C; b++) for (let h = 1; h <= R; h++) {
@@ -141,7 +158,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'sim4', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'sim4', 'sim5', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -200,7 +217,7 @@ function solveCircuit(p) {
     }
     const res = ok(await st.get(`/api/attempts/${castleId}`));
     assert.equal(res.result.percent, 100, JSON.stringify(res.result).slice(0, 300));
-    const keyShown = (p) => p.a !== undefined || (Array.isArray(p.rows) && p.rows.every((r) => r.a !== undefined)) || p.acc !== undefined || (p.type === 'cloze' && p.slots.every((x) => x.a !== undefined || x.acc !== undefined)) || p.type === 'open' || p.type === 'draw';
+    const keyShown = (p) => p.a !== undefined || (Array.isArray(p.rows) && p.rows.every((r) => r.a !== undefined)) || p.acc !== undefined || (p.type === 'cloze' && p.slots.every((x) => x.a !== undefined || x.acc !== undefined)) || p.type === 'open' || p.type === 'draw' || p.type === 'tiles';
     assert.ok(res.questions.every((q) => q.parts.every(keyShown)), 'المفاتيح تظهر بعد النشر');
   });
   await step('رخصة الانتقال باسم الطالب ومدرسته ومساره، وفتح السفينة', async () => {
@@ -682,7 +699,7 @@ function solveCircuit(p) {
       assert.equal(g.points, g.max, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الصحيحة`);
       assert.equal(S.gradePart(p, badSim(p)).points, 0, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الخاطئة`);
     });
-    for (const t of [...Object.keys(S.SIM_TYPES).filter((x) => !['hotspot', 'shape'].includes(x)), 'tf', 'cloze']) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
+    for (const t of [...Object.keys(S.SIM_TYPES).filter((x) => !['hotspot', 'shape', 'tiles', 'experiment'].includes(x)), 'tf', 'cloze']) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
     // التوالي والتوازي يُميَّزان بالتيار
     const byN = Object.fromEntries(rows.map((r) => [r.d.source.n, r.d.parts[0]]));
     assert.equal(S.gradePart(byN[45], { w: CIRC[46] }).points, 0, 'التوازي لا يُقبل في سؤال التوالي');
@@ -926,6 +943,22 @@ function solveCircuit(p) {
     const pm = ok(await c.post('/api/practice/start', { journey: 'math4', mock: 30, qtype: 't:bars' }));
     assert.ok(pm.questions.some((qq) => qq.parts.some((p) => p.labelAt !== undefined)), 'سؤال تسمية العمود متاح');
     assert.ok(pm.questions.every((qq) => qq.parts.every((p) => p.labelAcc === undefined && p.titleAcc === undefined)));
+  });
+  await step('البلاطات والتجارب الافتراضية: التغطية التامة والتجربة العادلة فقط تأخذان الدرجة', async () => {
+    const src = require('../content/sim5.json');
+    const rows = db.prepare('SELECT journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) })).filter((r) => r.d.source && r.d.source.bank === src[0].source.bank);
+    assert.equal(rows.length, src.length); assert.ok(rows.every((r) => r.published === 1));
+    for (const r of rows) r.d.parts.forEach((p, i) => {
+      const g = S.gradePart(p, correctAnswer(p)); assert.equal(g.points, g.max, `${r.journey} #${r.d.source.n} (${p.type})`);
+      if (p.type === 'experiment') {
+        const unfair = correctAnswer(p); const other = p.vars.find((V) => V.k !== p.a.vary); unfair.s[1][other.k] = other.opts[1];
+        assert.equal(S.gradePart(p, unfair).points, 0, 'تغيير متغيرين معًا ليس تجربة عادلة');
+      }
+      if (p.type === 'tiles') { const sol = correctAnswer(p); assert.equal(S.gradePart(p, sol.slice(1)).points, 0, 'تغطية ناقصة'); }
+    });
+    const c = client(); ok(await c.post('/api/guest', { grade: '8' }));
+    const pr = ok(await c.post('/api/practice/start', { journey: 'sci8', mock: 10, qtype: 't:experiment' }));
+    assert.ok(pr.questions.length >= 2 && pr.questions.every((qq) => qq.parts.every((p) => p.a === undefined)), 'المفتاح محجوب');
   });
   await step('ملخصات صفحات الكتب: المدير يرفع، والطالب والزائر يرون صفّهم فقط', async () => {
     const up = async (c, bytes) => { const r = await fetch(base + '/api/admin/pages/upload', { method: 'POST', headers: { Cookie: c.cookie(), 'Content-Type': 'application/octet-stream' }, body: bytes }); return { status: r.status, data: await r.json() }; };

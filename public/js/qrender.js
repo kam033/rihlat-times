@@ -26,6 +26,7 @@ const TYPE_INFO = {
   classify: ['سحب وإفلات (تصنيف)', '', 'Drag and drop (sorting)', ''], bars: ['تمثيل بالأعمدة', '', 'Bar graph', ''],
   circuit: ['دائرة كهربائية', '', 'Electric circuit', ''], balance: ['ميزان', '', 'Balance', ''],
   hotspot: ['اضغط على الصورة', '', 'Click on the picture', ''], shape: ['ارسم الشكل على الشبكة', '', 'Make the shape on the grid', ''],
+  tiles: ['غطِّ الشكل بالبلاطات', '', 'Cover the shape with tiles', ''], experiment: ['تجربة افتراضية (استقصاء)', '', 'Virtual experiment (inquiry)', ''],
 };
 function typeKey(p) {
   if (p.type !== 'cloze') return p.type;

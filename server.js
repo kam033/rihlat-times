@@ -282,6 +282,29 @@ function validatePart(p, i) {
       if (!o.a.length || (!o.multi && o.a.length > 1)) bad('حدّد المنطقة الصحيحة');
       break;
     }
+    case 'tiles': {
+      o.gw = Math.round(+p.gw || 10); o.gh = Math.round(+p.gh || 8);
+      if (!(o.gw >= 3 && o.gw <= 16 && o.gh >= 3 && o.gh <= 12)) bad('حجم الشبكة غير صالح');
+      if (!Array.isArray(p.target) || p.target.length < 2 || p.target.length > 120) bad('حدّد خلايا الشكل المطلوب تغطيته');
+      const seen = new Set();
+      o.target = p.target.map((c) => { const x = Math.round(+c[0]), y = Math.round(+c[1]); if (!(x >= 0 && x < o.gw && y >= 0 && y < o.gh) || seen.has(x + ',' + y)) bad('خلية خارج الشبكة أو مكررة'); seen.add(x + ',' + y); return [x, y]; });
+      if (!Array.isArray(p.tiles) || !p.tiles.length || p.tiles.length > 4) bad('أضف من 1 إلى 4 أنواع من البلاطات');
+      o.tiles = p.tiles.map((t) => { const w = Math.round(+t.w), h = Math.round(+t.h), n = Math.round(+t.n); if (!(w >= 1 && w <= 4 && h >= 1 && h <= 4 && n >= 1 && n <= 40)) bad('بلاطة غير صالحة'); return { w, h, n, c: /^#[0-9a-f]{6}$/i.test(t.c || '') ? t.c : '' }; });
+      o.unit = sanitize(p.unit || 'سم');
+      if (!S.tilesCover(o, (p.sol || []))) bad('أضف حلًّا مرجعيًا (sol) يثبت أن التغطية ممكنة');
+      break;
+    }
+    case 'experiment': {
+      const MODELS = ['plant', 'dissolve'];
+      if (!MODELS.includes(p.lab)) bad('نوع التجربة غير معروف (lab)'); o.lab = p.lab;
+      o.n = Math.round(+p.n || 2); if (!(o.n >= 2 && o.n <= 3)) bad('عدد الأحواض 2 أو 3');
+      if (!Array.isArray(p.vars) || !p.vars.length || p.vars.length > 3) bad('أضف من 1 إلى 3 متغيرات');
+      o.vars = p.vars.map((V) => { if (!/^[a-z]{2,10}$/.test(String(V.k || ''))) bad('اسم متغير غير صالح'); if (!Array.isArray(V.opts) || V.opts.length < 2 || V.opts.length > 5) bad('كل متغير يحتاج 2 إلى 5 قيم'); return { k: V.k, l: sanitize(V.l || V.k), u: sanitize(V.u || ''), opts: V.opts.map((x) => (typeof x === 'number' ? x : String(x).slice(0, 20))), def: V.def !== undefined ? V.def : V.opts[0] }; });
+      const a = p.a || {}; if (!o.vars.some((V) => V.k === a.vary)) bad('حدّد المتغير المستقل (vary)');
+      o.a = { vary: a.vary, ...(a.fix ? { fix: a.fix } : {}), ...(a.ran ? { ran: true } : {}) };
+      o.days = Math.min(30, Math.max(3, Math.round(+p.days || 14)));
+      break;
+    }
     case 'shape': {
       o.gw = Math.round(+p.gw || 10); o.gh = Math.round(+p.gh || 8);
       if (!(o.gw >= 4 && o.gw <= 20 && o.gh >= 4 && o.gh <= 16)) bad('حجم الشبكة غير صالح');
@@ -2179,6 +2202,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:sim4'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:sim4','true')").run();
   if (n) console.log(`أُضيف ${n} سؤالًا بأنواع eTIMSS الجديدة.`);
+}
+
+// تحديث لمرة واحدة: أسئلة البلاطات والتجارب الافتراضية (مهام الاستقصاء) — منشورة، ولا تتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim5'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim5.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال بلاطات/تجربة:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim5','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا للبلاطات والتجارب الافتراضية.`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

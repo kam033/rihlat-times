@@ -158,7 +158,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'sim4', 'sim5', 'sim6', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'sim4', 'sim5', 'sim6', 'sim7', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -960,14 +960,16 @@ function solveCircuit(p) {
     const pr = ok(await c.post('/api/practice/start', { journey: 'sci8', mock: 10, qtype: 't:experiment' }));
     assert.ok(pr.questions.length >= 2 && pr.questions.every((qq) => qq.parts.every((p) => p.a === undefined)), 'المفتاح محجوب');
   });
-  await step('معمل انتشار الصبغة: التجربة العادلة فقط تأخذ الدرجة، ولون الصبغة لا يغيّر الزمن', async () => {
-    const src = require('../content/sim6.json');
+  await step('المعامل المتحركة (الصبغة، الضوء والظل، المغناطيس): التجربة العادلة فقط تأخذ الدرجة', async () => {
+    for (const [file, labs] of [['sim6', ['diffuse']], ['sim7', ['shadow', 'magnet']]]) {
+    const src = require('../content/' + file + '.json');
     const rows = db.prepare('SELECT journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) })).filter((r) => r.d.source && r.d.source.bank === src[0].source.bank);
-    assert.equal(rows.length, src.length); assert.ok(rows.every((r) => r.published === 1 && r.d.parts[0].lab === 'diffuse'));
+    assert.equal(rows.length, src.length); assert.ok(rows.every((r) => r.published === 1 && labs.includes(r.d.parts[0].lab)), file);
     for (const r of rows) r.d.parts.forEach((p, i) => {
       const g = S.gradePart(p, correctAnswer(p)); assert.equal(g.points, g.max, r.journey + ' #' + r.d.source.n + ' جزء ' + i);
       if (p.type === 'experiment') { const un = correctAnswer(p), other = p.vars.find((V) => V.k !== p.a.vary); un.s[1][other.k] = other.opts[1]; assert.equal(S.gradePart(p, un).points, 0, 'متغيران معًا'); }
     });
+    }
     const c = client(); ok(await c.post('/api/guest', { grade: '4' }));
     const pr = ok(await c.post('/api/practice/start', { journey: 'sci4', mock: 10, qtype: 't:experiment' }));
     assert.ok(pr.questions.some((qq) => qq.parts[0].lab === 'diffuse'), 'نوع المعمل يصل للطالب');

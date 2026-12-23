@@ -592,18 +592,32 @@ const MODEL = {
     },
     unit: 'ث', what: 'زمن انتشار اللون',
   },
+  shadow: { // طول الظل على الشاشة (سم): الضوء يسير في خطوط مستقيمة، والشاشة على بعد ثابت من الجسم (طول الظل = طول الجسم × (13.6 + البعد) ÷ البعد)
+    calc: (t) => { const d = +t.dist || 20, h = +t.size || 4; return Math.round(h * (13.6 + d) / d * 10) / 10; },
+    unit: 'سم', what: 'طول الظل',
+  },
+  magnet: { // عدد المشابك التي يرفعها المغناطيس: الحديد فقط يُجذب، والمغناطيس الكبير أقوى، واللون لا يؤثر
+    calc: (t) => (/حديد|iron/i.test(String(t.mat ?? 'حديد')) ? (/كبير|big/i.test(String(t.size ?? '')) ? 6 : 3) : 0),
+    unit: 'مشابك', what: 'عدد المشابك المرفوعة',
+  },
 };
+/** واجهة كل معمل: اسم البطاقة، ونص زر التشغيل، وهل النتيجة زمن */
+const LABUI = {
+  plant: ['الحوض', 'حوض', ''], dissolve: ['الكأس', 'كأس', 'حتى يذوب السكر', 1], diffuse: ['الكأس', 'كأس', 'حتى ينتشر اللون', 1],
+  shadow: ['التجربة', 'تجربة', 'أضئ المصباح'], magnet: ['المغناطيس', 'مغناطيس', 'أنزل المغناطيس وارفعه'],
+};
+const OBJC = { 'أحمر': '#dc2626', 'أزرق': '#2563eb', 'أخضر': '#16a34a', 'أصفر': '#eab308' };
 const DYE = { 'أزرق': '37,99,235', 'أحمر': '220,38,38', 'أخضر': '22,163,74', 'بنفسجي': '126,34,206' };
 let exUid = 0;
 function experiment(box, p, v, set, ro, o) {
   const M = MODEL[p.lab], L = 'أبجد', uid = 'ex' + ++exUid;
   let st = (v && Array.isArray(v.s) && v.s.length === p.n ? v.s : Array.from({ length: p.n }, () => Object.fromEntries(p.vars.map((V) => [V.k, V.def])))).map((t) => ({ ...t }));
   let ran = !!(v && v.ran);
-  box.innerHTML = `<div class="sim sim-exp"><div class="exgrid">${st.map((_, i) => `<div class="excard" data-i="${i}"><h4>${p.lab === 'plant' ? 'الحوض' : 'الكأس'} ${L[i]}</h4><svg class="exart" viewBox="0 0 160 170" aria-hidden="true"></svg>
+  box.innerHTML = `<div class="sim sim-exp"><div class="exgrid">${st.map((_, i) => `<div class="excard" data-i="${i}"><h4>${(LABUI[p.lab] || LABUI.plant)[0]} ${L[i]}</h4><svg class="exart" viewBox="0 0 160 170" aria-hidden="true"></svg>
       <div class="exvars">${p.vars.map((V) => `<div class="exvar"><span class="exl">${V.l}</span><span class="seg sm" role="radiogroup" aria-label="${plain(V.l)} — ${L[i]}">${V.opts.map((x) => `<button type="button" data-k="${V.k}" data-v="${String(x).replace(/"/g, '&quot;')}" ${ro ? 'disabled' : ''}>${x}${V.u ? ' ' + V.u : ''}</button>`).join('')}</span></div>`).join('')}</div>
       <div class="exres" aria-live="polite"></div></div>`).join('')}</div>
-    <div class="simctl">${ro ? '' : btn(`▶ شغّل التجربة (${p.lab === 'plant' ? p.days + ' يومًا' : p.lab === 'diffuse' ? 'حتى ينتشر اللون' : 'حتى يذوب السكر'})`, 'شغّل التجربة', 'green')}<output class="exclock"></output></div>
-    ${ro ? '' : '<p class="simhint">اختر قيم المتغيرات لكل ' + (p.lab === 'plant' ? 'حوض' : 'كأس') + '، ثم شغّل التجربة وراقب النتائج. التجربة العادلة يتغيّر فيها متغيّر واحد فقط.</p>'}</div>`;
+    <div class="simctl">${ro ? '' : btn(`▶ شغّل التجربة (${p.lab === 'plant' ? p.days + ' يومًا' : (LABUI[p.lab] || [])[2]})`, 'شغّل التجربة', 'green')}<output class="exclock"></output></div>
+    ${ro ? '' : '<p class="simhint">اختر قيم المتغيرات لكل ' + (LABUI[p.lab] || LABUI.plant)[1] + '، ثم شغّل التجربة وراقب النتائج. التجربة العادلة يتغيّر فيها متغيّر واحد فقط.</p>'}</div>`;
   const cards = [...box.querySelectorAll('.excard')], clock = box.querySelector('.exclock');
   const art = (i, frac) => { // frac: 0 بداية التجربة → 1 نهايتها
     const svg = cards[i].querySelector('.exart'), t = st[i];
@@ -639,6 +653,39 @@ function experiment(box, p, v, set, ro, o) {
         ${!isNaN(T) && T >= 60 ? '<path d="M50 22 q4 -6 0 -12 M62 24 q4 -6 0 -12" stroke="#94a3b8" stroke-width="2" fill="none"/>' : !isNaN(T) && T <= 15 ? '<text x="52" y="24" font-size="14">❄</text>' : ''}
         ${q0 >= 1 ? '<text x="80" y="152" font-size="11" text-anchor="middle" fill="#0f766e" font-weight="700">تجانس اللون ✓</text>' : ''}
         <text x="118" y="22" font-size="11" text-anchor="middle" fill="#334155">${isNaN(T) ? '' : T + ' °س'}</text>`;
+    } else if (p.lab === 'shadow') {
+      // المصباح والجسم على حاملين، والشاشة على اليمين؛ الأشعة تمر بطرفي الجسم وتصنع الظل
+      const d = +t.dist || 20, h = +t.size || 4, hp = h * 5, tx = 112 - d * 2.2, cy = 92, sx = 142, on = frac > 0;
+      const k = (sx - tx) / (112 - tx), yt = cy - (hp / 2) * k, yb = cy + (hp / 2) * k, a = Math.min(1, frac * 1.6), reach = tx + (sx - tx) * Math.min(1, frac * 2);
+      const rayY = (y0) => cy + (y0 - cy) * (reach - tx) / (112 - tx);
+      svg.innerHTML = `<rect x="0" y="0" width="160" height="170" fill="${on ? '#0f172a' : '#f1f5f9'}" opacity="${on ? 0.12 * a : 1}" rx="8"/>
+        <line x1="4" y1="162" x2="156" y2="162" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="${sx}" y="10" width="7" height="152" fill="#f8fafc" stroke="#94a3b8"/>
+        ${on ? `<path d="M${tx + 6} ${cy - 4} L${reach} ${rayY(cy - hp / 2 - 18)} L${reach} ${rayY(cy + hp / 2 + 18)} L${tx + 6} ${cy + 4} Z" fill="#fde68a" opacity="${0.45 * a}"/>
+          <line x1="${tx + 6}" y1="${cy}" x2="${reach}" y2="${rayY(cy - hp / 2)}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 2"/>
+          <line x1="${tx + 6}" y1="${cy}" x2="${reach}" y2="${rayY(cy + hp / 2)}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 2"/>` : ''}
+        ${frac >= 0.5 ? `<rect x="${sx}" y="${Math.max(10, yt)}" width="7" height="${Math.min(162, yb) - Math.max(10, yt)}" fill="#1e293b" opacity="${Math.min(0.85, (frac - 0.5) * 2)}"/>` : ''}
+        <line x1="${tx}" y1="${cy + 6}" x2="${tx}" y2="162" stroke="#475569" stroke-width="2"/><rect x="${tx - 9}" y="${cy - 6}" width="15" height="12" rx="2" fill="#334155"/>
+        <circle cx="${tx + 6}" cy="${cy}" r="4" fill="${on ? '#fde047' : '#94a3b8'}"/>
+        <line x1="112" y1="${cy + hp / 2}" x2="112" y2="162" stroke="#475569" stroke-width="2"/><rect x="108" y="${cy - hp / 2}" width="8" height="${hp}" rx="1" fill="${OBJC[t.color] || '#dc2626'}"/>
+        <text x="${(tx + 112) / 2}" y="${cy + 16}" font-size="9" text-anchor="middle" fill="#334155">↔ ${d} سم</text>
+        ${frac >= 1 ? `<text x="${sx - 3}" y="${Math.max(20, yt - 3)}" font-size="10" text-anchor="start" fill="#0f172a" font-weight="700">${M.calc(t)} سم</text>` : ''}`;
+    } else if (p.lab === 'magnet') {
+      // المغناطيس ينزل إلى كومة المشابك ثم يرتفع، وما يجذبه يتعلق به سلسلة
+      const mat = String(t.mat ?? 'حديد'), big = /كبير|big/i.test(String(t.size ?? '')), c = M.calc(t), w = big ? 62 : 42;
+      const yM = frac <= 0.45 ? 22 + (frac / 0.45) * 92 : frac <= 0.55 ? 114 : 114 - ((frac - 0.55) / 0.45) * 84, up = frac > 0.55;
+      const clipC = /حديد|iron/i.test(mat) ? '#64748b' : /ألمنيوم|alum/i.test(mat) ? '#cbd5e1' : '#f472b6';
+      const clip = (x, y, rot = 0) => `<rect x="${x - 7}" y="${y - 3}" width="14" height="6" rx="3" fill="none" stroke="${clipC}" stroke-width="2" transform="rotate(${rot} ${x} ${y})"/>`;
+      const pile = [...Array(10)].map((_, k) => [44 + (k * 23) % 72, 150 + (k % 3) * 5, (k * 37) % 50 - 25]).slice(up ? c : 0);
+      const chain = up ? [...Array(c)].map((_, k) => clip(80 + (k % 2 ? 3 : -3), yM + 26 + k * 8, 90)).join('') : '';
+      const L0 = 80 - w / 2, col = OBJC[t.color] || '#dc2626';
+      svg.innerHTML = `<line x1="80" y1="0" x2="80" y2="${yM}" stroke="#94a3b8" stroke-width="1.5"/>
+        <path d="M${L0} ${yM} h${w} v22 h-10 v-12 h-${w - 20} v12 h-10 Z" fill="${col}"/>
+        <rect x="${L0}" y="${yM + 16}" width="10" height="6" fill="#e2e8f0"/><rect x="${L0 + w - 10}" y="${yM + 16}" width="10" height="6" fill="#e2e8f0"/>
+        <text x="${L0 + 5}" y="${yM + 9}" font-size="7" text-anchor="middle" fill="#fff" font-weight="700">N</text><text x="${L0 + w - 5}" y="${yM + 9}" font-size="7" text-anchor="middle" fill="#fff" font-weight="700">S</text>
+        ${chain}${pile.map(([x, y, r]) => clip(x, y, r)).join('')}
+        <line x1="20" y1="164" x2="140" y2="164" stroke="#94a3b8" stroke-width="2"/>
+        <text x="154" y="16" font-size="10" text-anchor="start" fill="#334155" font-weight="700">${mat}</text>`;
     } else {
       const T = +t.temp, warm = isNaN(T) ? 0.3 : Math.min(1, T / 80), left = Math.max(0, 1 - frac * Math.max(...st.map((x) => M.calc(x))) / Math.max(1, M.calc(t))), powder = /مسحوق|powder/i.test(String(t.form));
       const sz = 26 * Math.sqrt(left);
@@ -668,7 +715,7 @@ function experiment(box, p, v, set, ro, o) {
     const tick = () => {
       const f = Math.min(1, (Date.now() - t0) / dur);
       cards.forEach((_, i) => art(i, f));
-      clock.textContent = p.lab === 'plant' ? `⏱ اليوم ${Math.round(f * p.days)} من ${p.days}` : `⏱ ${Math.round(f * Math.max(...st.map((t) => M.calc(t))))} ث`;
+      clock.textContent = p.lab === 'plant' ? `⏱ اليوم ${Math.round(f * p.days)} من ${p.days}` : (LABUI[p.lab] || [])[3] ? `⏱ ${Math.round(f * Math.max(...st.map((t) => M.calc(t))))} ث` : (f < 1 ? '⏳ …' : '✓');
       if (f >= 1) { clearInterval(iv); ran = true; go.disabled = false; showRes(); commit(); }
     };
     const iv = setInterval(tick, 40); tick();

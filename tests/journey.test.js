@@ -47,7 +47,17 @@ function correctAnswer(p) {
     case 'grid': return p.a;
     case 'open': return 'إجابة مفتوحة مفصلة';
     case 'clock': case 'numline': return [].concat(p.a)[0];
-    case 'order': case 'classify': case 'bars': return p.a.slice();
+    case 'order': case 'classify': return p.a.slice();
+    case 'bars': return p.labelAt !== undefined || p.titleAcc ? { v: p.a.slice(), lab: (p.labelAcc || [''])[0], title: (p.titleAcc || [''])[0] } : p.a.slice();
+    case 'hotspot': return p.a.slice();
+    case 'shape': { // يبحث عن شكل على الشبكة يحقق الشروط: مستطيلات، ومتوازيات أضلاع، ومثلثات قاعدتها أفقية
+      const C = p.gw, R = p.gh, ok = (ps) => S.gradePart({ ...p, pts: 1 }, ps).points === 1;
+      for (let b = 1; b <= C; b++) for (let h = 1; h <= R; h++) {
+        if (p.n === 4) for (let sh = 0; b + sh <= C; sh++) { const ps = [[0, 0], [b, 0], [b + sh, h], [sh, h]]; if (ok(ps)) return ps; }
+        if (p.n === 3) for (let x = 0; x <= C; x++) { const ps = [[0, 0], [b, 0], [x, h]]; if (ok(ps)) return ps; }
+      }
+      return null;
+    }
     case 'point': { const a = p.a; if (a.pts) return a.pts; if (a.slope !== undefined) { const F = p.fixed[a.through || 0]; return [[F.x + 1, F.y + a.slope]]; } return p.n === 2 ? [[0, a.b], [1, a.m + a.b]] : [[0, a.b]]; }
     case 'balance': {
       const target = [].concat(p.a)[0], ws = p.weights;
@@ -131,7 +141,7 @@ function solveCircuit(p) {
     const o = ok(await ad.get('/api/admin/overview'));
     const total = Object.values(o.counts).reduce((s, c) => s + c.total, 0);
     const pub = Object.values(o.counts).reduce((s, c) => s + c.published, 0);
-    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
+    const inFiles = ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8', 'sim', 'sim2', 'sim3', 'sim4', 'essay'].reduce((s, j) => s + require('../content/' + j + '.json').length, 0);
     assert.equal(total, inFiles);
     assert.ok(pub >= 250, 'منشور: ' + pub);
     for (const j of ['math4', 'sci4', 'math8', 'sci8', 'read4', 'pisa8', 'icils8']) for (const d of Object.keys(S.JOURNEYS[j].tracks)) assert.ok((o.counts[j].domains[d] || {}).published >= 6, `${j}/${d}`);
@@ -161,7 +171,7 @@ function solveCircuit(p) {
     assert.ok(att.questions.every((q) => q.domain === 'geometry'));
     for (const q of att.questions) {
       assert.equal(q.explanation, undefined);
-      for (const p of q.parts) { assert.equal(p.a, undefined); assert.equal(p.acc, undefined); if (p.rows) assert.ok(p.rows.every((r) => r.a === undefined)); }
+      for (const p of q.parts) { assert.equal(p.a, undefined); assert.equal(p.acc, undefined); if (Array.isArray(p.rows)) assert.ok(p.rows.every((r) => r.a === undefined)); }
     }
     assert.equal(att.deadline - att.startedAt, 25 * 60000);
   });
@@ -672,7 +682,7 @@ function solveCircuit(p) {
       assert.equal(g.points, g.max, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الصحيحة`);
       assert.equal(S.gradePart(p, badSim(p)).points, 0, `سؤال ${r.d.source.n} الجزء ${i + 1} (${p.type}): الإجابة الخاطئة`);
     });
-    for (const t of [...Object.keys(S.SIM_TYPES), 'tf', 'cloze']) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
+    for (const t of [...Object.keys(S.SIM_TYPES).filter((x) => !['hotspot', 'shape'].includes(x)), 'tf', 'cloze']) assert.ok(types.has(t), 'نوع ممثَّل في البنك: ' + t);
     // التوالي والتوازي يُميَّزان بالتيار
     const byN = Object.fromEntries(rows.map((r) => [r.d.source.n, r.d.parts[0]]));
     assert.equal(S.gradePart(byN[45], { w: CIRC[46] }).points, 0, 'التوازي لا يُقبل في سؤال التوالي');
@@ -891,6 +901,31 @@ function solveCircuit(p) {
     assert.equal(tt.school, X, 'الاختبار يُحصر في مدرسة المعلم');
     const dash = ok(await T.get('/api/admin/dashboard'));
     assert.equal(dash.schoolName, X); assert.equal(dash.students, 1);
+  });
+  await step('أنواع eTIMSS الجديدة: اضغط على الصورة، واسحب رؤوس الشكل، والأعمدة مع تسمية وعنوان — تُصحَّح آليًا ولا يصل المفتاح للطالب', async () => {
+    const src = require('../content/sim4.json');
+    const rows = db.prepare('SELECT journey, data, published FROM questions').all().map((r) => ({ ...r, d: JSON.parse(r.data) })).filter((r) => r.d.source && r.d.source.bank === src[0].source.bank);
+    assert.equal(rows.length, src.length, 'كل الأسئلة أُدخلت'); assert.ok(rows.every((r) => r.published === 1));
+    for (const r of rows) {
+      const it = src.find((x) => x.source.n === r.d.source.n);
+      r.d.parts.forEach((p, i) => {
+        const v = p.type === 'shape' ? it.parts[i].sol : p.type === 'hotspot' ? p.a : p.labelAt !== undefined || p.titleAcc ? { v: p.a, lab: (p.labelAcc || [''])[0], title: (p.titleAcc || [''])[0] } : p.a;
+        const g = S.gradePart(p, v); assert.equal(g.points, g.max, `${r.journey} #${r.d.source.n} (${p.type})`);
+        if (p.type === 'shape') assert.equal(S.gradePart(p, p.start).points, 0, 'نقطة البداية ليست حلًّا');
+        if (p.type === 'hotspot') assert.equal(S.gradePart(p, [p.spots.findIndex((_, k) => !p.a.includes(k))]).points, 0, 'المنطقة الخطأ صفر');
+        assert.ok(!('sol' in p), 'الحل المرجعي لا يُخزَّن');
+      });
+    }
+    // الهندسة: شكل يتقاطع مع نفسه أو مثلث غير متساوي الساقين لا يُقبل
+    assert.equal(S.gradePart({ type: 'shape', pts: 1, a: { kind: 'quad' } }, [[0, 0], [4, 3], [4, 0], [0, 3]]).points, 0);
+    assert.equal(S.gradePart({ type: 'shape', pts: 1, a: { kind: 'isosceles', base: 6, height: 4 } }, [[0, 0], [6, 0], [1, 4]]).points, 0);
+    const c = client(); ok(await c.post('/api/guest', { grade: '4' }));
+    const pr = ok(await c.post('/api/practice/start', { journey: 'sci4', mock: 5, qtype: 't:hotspot' }));
+    assert.ok(pr.questions.length >= 3 && pr.questions.every((qq) => qq.parts.some((p) => p.type === 'hotspot')), 'تصفية النوع تعمل');
+    assert.ok(pr.questions.every((qq) => qq.parts.every((p) => p.a === undefined && p.labelAcc === undefined && p.titleAcc === undefined)), 'المفتاح لا يصل للطالب');
+    const pm = ok(await c.post('/api/practice/start', { journey: 'math4', mock: 5, qtype: 't:bars' }));
+    assert.ok(pm.questions.some((qq) => qq.parts.some((p) => p.labelAt !== undefined)), 'سؤال تسمية العمود متاح');
+    assert.ok(pm.questions.every((qq) => qq.parts.every((p) => p.labelAcc === undefined && p.titleAcc === undefined)));
   });
   await step('ملخصات صفحات الكتب: المدير يرفع، والطالب والزائر يرون صفّهم فقط', async () => {
     const up = async (c, bytes) => { const r = await fetch(base + '/api/admin/pages/upload', { method: 'POST', headers: { Cookie: c.cookie(), 'Content-Type': 'application/octet-stream' }, body: bytes }); return { status: r.status, data: await r.json() }; };

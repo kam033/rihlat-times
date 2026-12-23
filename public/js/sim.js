@@ -256,10 +256,15 @@ function classify(box, p, v, set, ro, o) {
 
 // ======================= 📊 بناء التمثيل بالأعمدة =======================
 function bars(box, p, v, set, ro, o) {
-  let vals = p.cats.map((_, i) => (p.given && p.given[i] !== null && p.given[i] !== undefined ? +p.given[i] : Array.isArray(v) && v[i] !== null && v[i] !== undefined ? +v[i] : 0));
+  const ext = p.labelAt !== undefined || p.titleAcc !== undefined || (o.reveal && v && !Array.isArray(v));
+  const ov = v && typeof v === 'object' && !Array.isArray(v) ? v : { v };
+  const arr = Array.isArray(ov.v) ? ov.v : [];
+  let vals = p.cats.map((_, i) => (p.given && p.given[i] !== null && p.given[i] !== undefined ? +p.given[i] : arr[i] !== null && arr[i] !== undefined ? +arr[i] : 0));
+  let lab = ov.lab || '', title = ov.title || '';
   const W = 120 + p.cats.length * 90, H = 330, top = 20, base = 270, X0 = 70;
   const Y = (x) => base - (x / p.max) * (base - top);
-  box.innerHTML = `<div class="sim sim-bars"><div class="brwrap" dir="ltr"></div>${ro ? '' : '<p class="simhint">اسحب أعلى كل عمود إلى القيمة الصحيحة، أو اضغط داخل العمود. الأسهم تعمل أيضًا.</p>'}</div>`;
+  const hasT = p.titleAcc !== undefined || !!title, hasL = p.labelAt !== undefined;
+  box.innerHTML = `<div class="sim sim-bars">${hasT ? `<div class="brtitle"><input type="text" maxlength="60" placeholder="✏️ اكتب عنوانًا للتمثيل" aria-label="عنوان التمثيل" value="${String(title).replace(/"/g, '&quot;')}" ${ro ? 'disabled' : ''}></div>` : ''}<div class="brwrap" dir="ltr"></div>${ro ? '' : `<p class="simhint">اسحب أعلى كل عمود إلى القيمة الصحيحة، أو اضغط داخل العمود. الأسهم تعمل أيضًا.${hasL ? ' واكتب اسم العمود الناقص في الخانة تحته.' : ''}${hasT ? ' ولا تنسَ عنوان التمثيل.' : ''}</p>`}</div>`;
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'brsvg', role: 'img', 'aria-label': plain(p.ylabel) || 'تمثيل بالأعمدة' }, box.querySelector('.brwrap'));
   const labStep = p.step * Math.max(1, Math.ceil((p.max / p.step) / 10));
   for (let y = 0; y <= p.max + 1e-9; y += p.step) {
@@ -277,14 +282,21 @@ function bars(box, p, v, set, ro, o) {
     const r = sv('rect', { x, width: 50, rx: 3, class: 'bbar' }, g);
     const hd = sv('rect', { x: x - 2, width: 54, height: 8, rx: 4, class: 'bhandle' }, g);
     const tv = sv('text', { x: x + 25, class: 'bval' }, g);
-    const tl = sv('text', { x: x + 25, y: base + 20, class: 'al' }, svg); tl.textContent = plain(c);
+    if (hasL && i === +p.labelAt) {
+      const fo = document.createElementNS(NS, 'foreignObject'); fo.setAttribute('x', x - 18); fo.setAttribute('y', base + 6); fo.setAttribute('width', 86); fo.setAttribute('height', 30); svg.appendChild(fo);
+      fo.innerHTML = `<input xmlns="http://www.w3.org/1999/xhtml" class="brlab" type="text" maxlength="20" dir="auto" placeholder="الاسم؟" aria-label="اسم العمود" ${ro ? 'disabled' : ''}>`;
+      fo.firstChild.value = lab;
+    } else { const tl = sv('text', { x: x + 25, y: base + 20, class: 'al' }, svg); tl.textContent = plain(c); }
     return { g, r, hd, tv, locked };
   });
   const draw = () => cols.forEach((c, i) => { const y = Y(vals[i]); c.r.setAttribute('y', y); c.r.setAttribute('height', base - y); c.hd.setAttribute('y', y - 4); c.tv.setAttribute('y', y - 10); c.tv.textContent = vals[i] ? fmt(vals[i]) : ''; c.g.setAttribute('aria-valuenow', vals[i]); });
   draw();
   if (ro) return;
   const snap = (y) => Math.min(p.max, Math.max(0, Math.round(((base - y) / (base - top) * p.max) / p.step) * p.step));
-  const commit = () => set(vals.slice());
+  const commit = () => set(ext ? { v: vals.slice(), lab, title } : vals.slice());
+  const li = box.querySelector('.brlab'), ti = box.querySelector('.brtitle input');
+  if (li) li.oninput = () => { lab = li.value; commit(); };
+  if (ti) ti.oninput = () => { title = ti.value; commit(); };
   cols.forEach((c, i) => {
     if (c.locked) return;
     drag(c.g, svg, { start: (pt) => { vals[i] = snap(pt.y); draw(); }, move: (pt) => { vals[i] = snap(pt.y); draw(); }, end: commit });
@@ -414,7 +426,77 @@ function balance(box, p, v, set, ro, o) {
   box.querySelector('.simctl button').onclick = () => { cnt = cnt.map(() => 0); draw(); commit(); };
 }
 
-export const SIM_RENDER = { clock, numline, point, order, classify, bars, circuit, balance };
+// ======================= 👆 اضغط على جزء من الصورة =======================
+function hotspot(box, p, v, set, ro, o) {
+  let sel = Array.isArray(v) ? v.map(Number) : [];
+  box.innerHTML = `<div class="sim sim-hot"><div class="hotwrap"></div>
+    <div class="simctl"><output class="hotread" aria-live="polite"></output></div>
+    ${ro ? '' : `<p class="simhint">${p.multi ? 'اضغط على كل الأجزاء المطلوبة في الصورة، واضغط مرة أخرى لإلغاء الاختيار.' : 'اضغط على الجزء المطلوب في الصورة.'}</p>`}</div>`;
+  const svg = sv('svg', { viewBox: p.vb, class: 'hotsvg', role: 'group', 'aria-label': 'صورة تفاعلية' }, box.querySelector('.hotwrap'));
+  const art = sv('g', { class: 'hotart', 'aria-hidden': 'true' }, svg); art.innerHTML = p.art || '';
+  const key = new Set(o.reveal && Array.isArray(p.a) ? p.a.map(Number) : []);
+  const els = p.spots.map((sp, i) => {
+    const e = sv('path', { d: sp.d, class: 'hotspot', tabindex: ro ? -1 : 0, role: p.multi ? 'checkbox' : 'radio', 'aria-label': sp.l || `منطقة ${i + 1}` }, svg);
+    if (key.has(i)) e.classList.add('key');
+    return e;
+  });
+  const out = box.querySelector('.hotread');
+  const draw = () => { els.forEach((e, i) => { e.classList.toggle('on', sel.includes(i)); e.setAttribute('aria-checked', sel.includes(i)); }); out.textContent = sel.length ? `✓ اخترت ${sel.length > 1 ? sel.length + ' أجزاء' : 'جزءًا'}` : ''; };
+  draw();
+  if (ro) return;
+  const pick = (i) => { sel = p.multi ? (sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i]) : sel.includes(i) ? [] : [i]; draw(); set(sel.slice()); };
+  els.forEach((e, i) => { e.addEventListener('click', () => pick(i)); e.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(i); } }); });
+}
+
+// ======================= 📐 اسحب رؤوس الشكل على الشبكة =======================
+function shape(box, p, v, set, ro, o) {
+  const C = p.gw, R = p.gh, cell = Math.min(40, 460 / C), pad = 24;
+  const W = C * cell + pad * 2, H = R * cell + pad * 2, X = (x) => pad + x * cell, Y = (y) => pad + (R - y) * cell;
+  const def = () => { const cx = Math.floor(C / 2), cy = Math.floor(R / 2); return Array.from({ length: p.n }, (_, i) => { const t = (i / p.n) * Math.PI * 2 - Math.PI / 2; return [Math.min(C, Math.max(0, cx + Math.round(Math.cos(t) * 2))), Math.min(R, Math.max(0, cy - Math.round(Math.sin(t) * 2)))]; }); };
+  let pts = Array.isArray(v) && v.length === p.n ? v.map((q) => [+q[0], +q[1]]) : (p.start || def()).map((q) => q.slice());
+  const names = 'ABCDEF';
+  box.innerHTML = `<div class="sim sim-shape"><div class="shwrap" dir="ltr"></div>
+    <div class="simctl">${btn('↺ إعادة الشكل', 'إعادة الرؤوس إلى أماكنها الأولى')}<output class="shread" aria-live="polite" dir="rtl"></output></div>
+    ${ro ? '' : '<p class="simhint">اسحب النقاط الزرقاء (الرؤوس) إلى تقاطعات الشبكة لتكوّن الشكل المطلوب. كل مربع = 1 ' + (plain(p.unit) || 'سم') + '. يمكنك أيضًا اختيار رأس بالضغط عليه ثم تحريكه بالأسهم.</p>'}</div>`;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'shsvg', role: 'img', 'aria-label': 'شبكة لرسم شكل' }, box.querySelector('.shwrap'));
+  for (let x = 0; x <= C; x++) sv('line', { x1: X(x), y1: Y(0), x2: X(x), y2: Y(R), class: 'gl' }, svg);
+  for (let y = 0; y <= R; y++) sv('line', { x1: X(0), y1: Y(y), x2: X(C), y2: Y(y), class: 'gl' }, svg);
+  if (o.reveal && p.a) { /* لا يوجد شكل واحد صحيح: المفتاح شروط تُشرح في الملاحظة */ }
+  const poly = sv('polygon', { class: 'shpoly' }, svg), lenG = sv('g', {}, svg), ptG = sv('g', {}, svg);
+  const out = box.querySelector('.shread');
+  let active = 0;
+  // تُنشأ الرؤوس مرة واحدة وتُحدَّث مواضعها فقط، حتى لا ينقطع السحب
+  const vs = pts.map((_, i) => {
+    const g = sv('g', { class: 'shv', tabindex: ro ? -1 : 0, role: 'slider', 'aria-label': `الرأس ${names[i]}` }, ptG);
+    const hit = sv('circle', { r: 16, class: 'pthit' }, g), dotE = sv('circle', { r: 8, class: 'ptdot' }, g), t = sv('text', { class: 'ptl user' }, g); t.textContent = names[i];
+    if (!ro) {
+      drag(g, svg, { start: () => { active = i; draw(); }, move: (pt) => { pts[i] = snap(pt); draw(); }, end: () => commit() });
+      g.addEventListener('keydown', (e) => { const d = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (d) { e.preventDefault(); active = i; pts[i] = [Math.min(C, Math.max(0, pts[i][0] + d[0])), Math.min(R, Math.max(0, pts[i][1] + d[1]))]; draw(); commit(); } });
+    }
+    return { g, hit, dotE, t };
+  });
+  const draw = () => {
+    poly.setAttribute('points', pts.map((q) => `${X(q[0])},${Y(q[1])}`).join(' '));
+    lenG.innerHTML = '';
+    pts.forEach((q, i) => {
+      const r = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - r[0], q[1] - r[1]);
+      if (Number.isInteger(Math.round(L * 1e6) / 1e6)) { const t = sv('text', { x: (X(q[0]) + X(r[0])) / 2, y: (Y(q[1]) + Y(r[1])) / 2 - 6, class: 'shlen' }, lenG); t.textContent = fmt(L); }
+      const v0 = vs[i]; v0.g.classList.toggle('act', i === active && !ro);
+      for (const c of [v0.hit, v0.dotE]) { c.setAttribute('cx', X(q[0])); c.setAttribute('cy', Y(q[1])); }
+      v0.t.setAttribute('x', X(q[0]) + 10); v0.t.setAttribute('y', Y(q[1]) - 10);
+    });
+    const A = Math.abs(pts.reduce((s0, q, i) => { const r = pts[(i + 1) % pts.length]; return s0 + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+    out.textContent = `المساحة: ${fmt(A)} ${plain(p.unit) || 'سم'}²`;
+  };
+  const snap = (pt) => [Math.min(C, Math.max(0, Math.round((pt.x - pad) / cell))), Math.min(R, Math.max(0, Math.round(R - (pt.y - pad) / cell)))];
+  const commit = () => set(pts.map((q) => q.slice()));
+  draw();
+  const [rb] = box.querySelectorAll('.simctl button');
+  if (ro) { rb.disabled = true; return; }
+  rb.onclick = () => { pts = (p.start || def()).map((q) => q.slice()); draw(); commit(); };
+}
+
+export const SIM_RENDER = { clock, numline, point, order, classify, bars, circuit, balance, hotspot, shape };
 
 /** هل أجاب الطالب عن جزء المحاكاة؟ */
 export function simAnswered(p, v) {
@@ -422,7 +504,10 @@ export function simAnswered(p, v) {
     case 'classify': return Array.isArray(v) && v.length === p.items.length && v.every((x) => x !== null && x !== undefined);
     case 'point': return Array.isArray(v) && v.length === (+p.n || 1);
     case 'circuit': return !!(v && Array.isArray(v.w) && v.w.length);
-    case 'balance': case 'bars': return Array.isArray(v) && v.some((x) => +x > 0);
+    case 'bars': if (v && !Array.isArray(v) && typeof v === 'object') return Array.isArray(v.v) && v.v.some((x) => +x > 0) && (p.labelAt === undefined || !!String(v.lab || '').trim()) && (p.titleAcc === undefined || !!String(v.title || '').trim()); return Array.isArray(v) && v.some((x) => +x > 0);
+    case 'balance': return Array.isArray(v) && v.some((x) => +x > 0);
+    case 'hotspot': return Array.isArray(v) && v.length > 0;
+    case 'shape': return Array.isArray(v) && v.length === p.n;
     default: return v !== undefined && v !== null && v !== '';
   }
 }
@@ -433,7 +518,9 @@ export function simKeyNote(p) {
     case 'clock': return `الوقت الصحيح: <span class="ltr">${[].concat(a).join(' أو ')}</span>`;
     case 'numline': return `القيمة الصحيحة: <span class="ltr">${[].concat(a).map(fmt).join(' أو ')}</span>${p.unit ? ' ' + p.unit : ''} (العلامة الخضراء)`;
     case 'point': return a.pts ? `النقاط الصحيحة: <span class="ltr">${a.pts.map((q) => `(${q[0]}, ${q[1]})`).join('، ')}</span>` : a.slope !== undefined ? `أي نقطة تجعل الميل = <span class="ltr">${fmt(a.slope)}</span>` : `أي نقاط على المستقيم <span class="ltr">y = ${fmt(a.m)}x ${a.b < 0 ? '−' : '+'} ${fmt(Math.abs(a.b || 0))}</span>`;
-    case 'bars': return 'الأطوال الصحيحة ظاهرة بإطار أخضر.';
+    case 'bars': return 'الأطوال الصحيحة ظاهرة بإطار أخضر.' + (p.labelAcc ? ` اسم العمود: <b>${p.labelAcc.join(' أو ')}</b>.` : '') + (p.titleAcc ? ` العنوان يذكر: <b>${p.titleAcc.join(' أو ')}</b>.` : '');
+    case 'hotspot': return 'الجزء الصحيح ظاهر بإطار أخضر.';
+    case 'shape': { const K = { triangle: 'مثلث', isosceles: 'مثلث متساوي الساقين', right: 'مثلث قائم الزاوية', rect: 'مستطيل', square: 'مربع', quad: 'شكل رباعي', any: 'شكل' }; const u = plain(p.unit) || 'سم'; return `المطلوب: ${K[a.kind] || 'شكل'}${a.base !== undefined ? ` قاعدته ${fmt(a.base)} ${u}` : ''}${a.height !== undefined ? ` وارتفاعه ${fmt(a.height)} ${u}` : ''}${a.area !== undefined ? ` مساحته ${fmt(a.area)} ${u}²` : ''}${a.perim !== undefined ? ` محيطه ${fmt(a.perim)} ${u}` : ''}. أي شكل يحقق ذلك صحيح.`; }
     case 'circuit': return 'تُصحَّح الدائرة بمحاكاة التيار: يجب أن تحقق كل شروط المطلوب.';
     default: return '';
   }

@@ -744,6 +744,7 @@ export async function viewTrain(root, app, jkey) {
     ['g', 'محاكاة تفاعلية', 'Interactive simulations'],
     ['t:clock', '⏰ ساعة', '⏰ Clock'], ['t:numline', '📏 خط أعداد وتدريج', '📏 Number line and scales'], ['t:point', '📈 المستوى الإحداثي', '📈 Coordinate plane'],
     ['t:bars', '📊 تمثيل بالأعمدة', '📊 Bar graph'], ['t:circuit', '⚡ دائرة كهربائية', '⚡ Electric circuit'], ['t:balance', '⚖️ ميزان', '⚖️ Balance'],
+    ['t:hotspot', '👆 اضغط على الصورة', '👆 Click on the picture'], ['t:shape', '📐 ارسم الشكل على الشبكة', '📐 Make the shape on the grid'],
   ];
   const fillTypes = (r) => {
     const en = document.body.classList.contains('lang-en'), sel = page.querySelector('[data-r=mtype]');

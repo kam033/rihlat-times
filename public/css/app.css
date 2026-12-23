@@ -1559,3 +1559,26 @@ body.lang-en .q-in.q-fwd { --qx: 26px; } body.lang-en .q-in.q-back { --qx: -26px
 
 .pg-import.pg-drop{outline:3px dashed var(--gold);outline-offset:-8px;background:rgba(201,162,39,.08)}
 .pg-import label[hidden]{display:none!important}
+
+/* ===== أنواع eTIMSS الجديدة ===== */
+.sympad { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; direction: ltr; }
+.sympad button { min-width: 34px; height: 32px; border: 1px solid #d8cfb8; border-radius: 8px; background: #fffdf6; font: 600 16px/1 'Cambria Math', 'Segoe UI Symbol', serif; color: #1f2937; cursor: pointer; }
+.sympad button:hover { background: #fdf1d3; border-color: var(--gold, #c9a227); }
+.hotwrap { max-width: 560px; margin: 0 auto; }
+.hotsvg { width: 100%; height: auto; display: block; background: #fbfaf5; border: 1px solid #e5dcc7; border-radius: 12px; }
+.hotspot { fill: rgba(37, 99, 235, 0); stroke: transparent; stroke-width: 3; cursor: pointer; transition: fill .15s, stroke .15s; }
+.hotspot:hover, .hotspot:focus-visible { fill: rgba(37, 99, 235, .12); stroke: #2563eb; stroke-dasharray: 6 4; outline: none; }
+.hotspot.on { fill: rgba(37, 99, 235, .28); stroke: #1d4ed8; stroke-dasharray: none; }
+.hotspot.key { stroke: #16a34a; stroke-width: 4; stroke-dasharray: none; }
+.hotread { font-weight: 700; color: #1d4ed8; }
+.shwrap { max-width: 560px; margin: 0 auto; }
+.shsvg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #e5dcc7; border-radius: 12px; touch-action: none; }
+.shsvg .gl { stroke: #dbe4f0; stroke-width: 1; }
+.shpoly { fill: rgba(37, 99, 235, .18); stroke: #2563eb; stroke-width: 2.5; stroke-linejoin: round; }
+.shv .ptdot { fill: #2563eb; } .shv.act .ptdot { fill: #b5121b; } .shv:focus { outline: none; } .shv:focus .ptdot { stroke: #f59e0b; stroke-width: 3; }
+.shlen { font-size: 12px; font-weight: 700; fill: #1e3a8a; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.shread { font-weight: 700; color: #1e3a8a; }
+.brtitle { text-align: center; margin-bottom: 4px; } .brtitle input { width: min(100%, 360px); text-align: center; font-weight: 700; }
+.brlab { width: 82px; height: 26px; font-size: 13px; text-align: center; padding: 2px 4px; border: 2px dashed #2563eb; border-radius: 6px; background: #eff6ff; box-sizing: border-box; }
+.hotsvg path:focus { outline: none; }
+.sim-bars input.brlab { height: 24px !important; min-height: 0 !important; padding: 0 4px !important; font-size: 13px !important; line-height: 20px !important; margin: 0 !important; }

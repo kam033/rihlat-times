@@ -25,6 +25,7 @@ const TYPE_INFO = {
   point: ['المستوى الإحداثي', '', 'Coordinate plane', ''], order: ['ترتيب', '', 'Ordering', ''],
   classify: ['سحب وإفلات (تصنيف)', '', 'Drag and drop (sorting)', ''], bars: ['تمثيل بالأعمدة', '', 'Bar graph', ''],
   circuit: ['دائرة كهربائية', '', 'Electric circuit', ''], balance: ['ميزان', '', 'Balance', ''],
+  hotspot: ['اضغط على الصورة', '', 'Click on the picture', ''], shape: ['ارسم الشكل على الشبكة', '', 'Make the shape on the grid', ''],
 };
 function typeKey(p) {
   if (p.type !== 'cloze') return p.type;
@@ -173,9 +174,16 @@ const RENDER = {
   },
   open(box, p, v, set, ro) {
     const en = LETTERS === LETTERS_EN, wl = (n) => (en ? `Words: ${n}` : `عدد الكلمات: ${n}`);
-    box.innerHTML = `<textarea rows="4" ${ro ? 'disabled' : ''} placeholder="اكتب إجابتك وخطوات تفكيرك" aria-label="إجابتك">${esc(v ?? '')}</textarea>${ro ? '' : `<div class="wcount small muted" data-noi18n>${wl(countWords(v))}</div>`}`;
-    const wc = box.querySelector('.wcount');
-    box.querySelector('textarea').oninput = (e) => { set(e.target.value); if (wc) wc.textContent = wl(countWords(e.target.value)); };
+    // لوحة رموز (مثل eTIMSS) لكتابة خطوات الحل: تُدرج الرمز مكان المؤشر
+    const SYM = ['+', '−', '×', '÷', '=', '<', '>', '≤', '≥', '≠', '≈', '(', ')', '²', '³', '√', 'π', '°', '½', '¼', '¾', '⁄', '%'];
+    box.innerHTML = `${ro ? '' : `<div class="sympad" role="toolbar" aria-label="${en ? 'Symbols' : 'لوحة الرموز'}" data-noi18n>${SYM.map((x) => `<button type="button" tabindex="-1" data-sym="${x}" title="${x}">${x}</button>`).join('')}</div>`}<textarea rows="4" ${ro ? 'disabled' : ''} placeholder="اكتب إجابتك وخطوات تفكيرك" aria-label="إجابتك">${esc(v ?? '')}</textarea>${ro ? '' : `<div class="wcount small muted" data-noi18n>${wl(countWords(v))}</div>`}`;
+    const wc = box.querySelector('.wcount'), ta = box.querySelector('textarea');
+    const upd = () => { set(ta.value); if (wc) wc.textContent = wl(countWords(ta.value)); };
+    ta.oninput = upd;
+    box.querySelectorAll('[data-sym]').forEach((b) => {
+      b.onmousedown = (e) => e.preventDefault(); // يبقى المؤشر في مربع الكتابة
+      b.onclick = () => { const a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a, t = b.dataset.sym; ta.value = ta.value.slice(0, a) + t + ta.value.slice(z); ta.focus(); ta.setSelectionRange(a + t.length, a + t.length); upd(); };
+    });
   },
   draw(box, p, v, set, ro, o, ans) {
     const has = ans.board && ((ans.board.objects || []).length || ans.board.bg), inked = inkHas(ans.ink);

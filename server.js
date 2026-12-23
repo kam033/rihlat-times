@@ -263,6 +263,37 @@ function validatePart(p, i) {
       o.a = o.cats.map((_, i) => +((p.a || [])[i]));
       if (o.a.some((x) => !(x >= 0 && x <= o.max))) bad('قيم الأعمدة خارج المدى');
       o.tol = Math.abs(+p.tol || 0);
+      // اختياري (نمط eTIMSS): يكتب الطالب اسم عمود ناقص وعنوانًا للتمثيل
+      if (p.labelAt !== undefined && p.labelAt !== null) {
+        o.labelAt = Math.round(+p.labelAt); if (!(o.labelAt >= 0 && o.labelAt < o.cats.length)) bad('رقم العمود الذي يُسمّى غير صالح');
+        o.labelAcc = (p.labelAcc || []).map((x) => String(x).trim()).filter(Boolean).slice(0, 10); if (!o.labelAcc.length) bad('أضف الأسماء المقبولة للعمود');
+        o.cats[o.labelAt] = '';
+      }
+      if (Array.isArray(p.titleAcc) && p.titleAcc.length) o.titleAcc = p.titleAcc.map((x) => String(x).trim()).filter(Boolean).slice(0, 10);
+      break;
+    }
+    case 'hotspot': {
+      const vb = String(p.vb || '').trim(); if (!/^0 0 \d{2,4} \d{2,4}$/.test(vb)) bad('أبعاد الصورة غير صالحة (vb مثل 0 0 400 300)');
+      o.vb = vb; o.art = sanitize(p.art || '');
+      if (!Array.isArray(p.spots) || p.spots.length < 2 || p.spots.length > 12) bad('أضف من 2 إلى 12 منطقة قابلة للضغط');
+      o.spots = p.spots.map((x) => { const d = String(x.d || ''); if (!/^[MmLlHhVvCcSsQqTtAaZz0-9 ,.-]{3,2000}$/.test(d)) bad('مسار منطقة غير صالح'); return { d, l: String(x.l || '').slice(0, 40) }; });
+      o.multi = !!p.multi;
+      o.a = (Array.isArray(p.a) ? p.a : [p.a]).map(Number).filter((x) => x >= 0 && x < o.spots.length);
+      if (!o.a.length || (!o.multi && o.a.length > 1)) bad('حدّد المنطقة الصحيحة');
+      break;
+    }
+    case 'shape': {
+      o.gw = Math.round(+p.gw || 10); o.gh = Math.round(+p.gh || 8);
+      if (!(o.gw >= 4 && o.gw <= 20 && o.gh >= 4 && o.gh <= 16)) bad('حجم الشبكة غير صالح');
+      o.n = Math.round(+p.n || 3); if (!(o.n >= 3 && o.n <= 6)) bad('عدد الرؤوس من 3 إلى 6');
+      const inGrid = (q) => Array.isArray(q) && q[0] >= 0 && q[0] <= o.gw && q[1] >= 0 && q[1] <= o.gh;
+      o.start = Array.isArray(p.start) && p.start.length === o.n && p.start.every(inGrid) ? p.start.map((q) => [Math.round(+q[0]), Math.round(+q[1])]) : null;
+      o.unit = sanitize(p.unit || 'سم');
+      const c = p.a || {}, KIND = ['triangle', 'isosceles', 'right', 'rect', 'square', 'quad', 'any'];
+      if (!KIND.includes(c.kind || 'any')) bad('نوع الشكل المطلوب غير معروف');
+      o.a = { kind: c.kind || 'any' };
+      for (const k of ['area', 'perim', 'base', 'height']) if (c[k] !== undefined && c[k] !== null && c[k] !== '') { o.a[k] = +c[k]; if (!(o.a[k] > 0)) bad('قيمة شرط الشكل غير صالحة'); }
+      if (o.a.height !== undefined && o.a.base === undefined) bad('الارتفاع يحتاج طول القاعدة');
       break;
     }
     case 'circuit': {
@@ -592,7 +623,7 @@ function shortName(name) {
 /** يحذف مفاتيح الإجابة من الجزء قبل إرساله للطالب */
 function stripPart(p) {
   const o = { ...p };
-  delete o.a; delete o.acc; delete o.model; delete o.keys; delete o.tol;
+  delete o.a; delete o.acc; delete o.model; delete o.keys; delete o.tol; delete o.labelAcc; delete o.titleAcc;
   if (o.rows && (p.type === 'match' || p.type === 'nums')) o.rows = p.rows.map((r) => ({ l: r.l }));
   if (p.type === 'cloze' && Array.isArray(p.slots)) o.slots = p.slots.map((x) => (x.t === 'sel' ? { t: 'sel', opts: x.opts } : { t: x.t, w: x.w }));
   return o;
@@ -2133,6 +2164,21 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:essay1'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:essay1','true')").run();
   if (n) console.log(`أُضيف ${n} سؤالًا مقاليًا للمرحلة الثالثة.`);
+}
+
+// تحديث لمرة واحدة: أسئلة بأنواع eTIMSS الجديدة (اضغط على الصورة، اسحب رؤوس الشكل، تمثيل بالأعمدة مع تسمية وعنوان) — منشورة، ولا تتكرر
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim4'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim4.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال eTIMSS:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim4','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا بأنواع eTIMSS الجديدة.`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

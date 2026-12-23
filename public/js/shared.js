@@ -169,17 +169,18 @@
     short: 'إجابة قصيرة', open: 'إجابة مفتوحة', draw: 'رسم على السبورة', match: 'توصيل وتصنيف', grid: 'جدول اختيارات',
     clock: 'محاكاة: ساعة', numline: 'محاكاة: خط أعداد أو تدريج', point: 'محاكاة: المستوى الإحداثي', order: 'محاكاة: ترتيب بالسحب',
     classify: 'محاكاة: تصنيف بالسحب', bars: 'محاكاة: تمثيل بالأعمدة', circuit: 'محاكاة: دائرة كهربائية', balance: 'محاكاة: ميزان',
+    hotspot: 'محاكاة: اضغط على جزء من الصورة', shape: 'محاكاة: اسحب رؤوس الشكل على الشبكة',
     tf: 'صح أو خطأ', cloze: 'إكمال الفراغ (قائمة منسدلة أو كتابة)',
   };
   // فئات أنواع الأسئلة لتصفية الاختبار المحاكي
   const QCATS = {
-    sim: ['clock', 'numline', 'point', 'order', 'classify', 'bars', 'circuit', 'balance'],
+    sim: ['clock', 'numline', 'point', 'order', 'classify', 'bars', 'circuit', 'balance', 'hotspot', 'shape'],
     choice: ['choice', 'multi', 'tf'],
     written: ['num', 'nums', 'cloze'],
     drag: ['match', 'order', 'classify', 'grid'],
   };
   // أنواع محددة بالشكل t:<نوع> (مثل t:tf)، ومنها أنواع مركّبة: سؤال هجين، وقائمة منسدلة، وإكمال بالكتابة
-  const QTYPE_KEYS = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid', 'clock', 'numline', 'point', 'bars', 'circuit', 'balance'];
+  const QTYPE_KEYS = ['choice', 'multi', 'tf', 'num', 'cloze-sel', 'cloze-write', 'match', 'grid', 'order', 'classify', 'hybrid', 'clock', 'numline', 'point', 'bars', 'circuit', 'balance', 'hotspot', 'shape'];
   const partHas = (q, f) => (q.parts || []).some(f);
   function inCat(q, cat) {
     if (!cat) return true;
@@ -366,7 +367,40 @@
   }
   // ======================= أسئلة المحاكاة التفاعلية (نمط eTIMSS) =======================
   // التصحيح هنا يعمل في الخادم والمتصفح معًا؛ المفتاح دائمًا في p.a ويُحذف قبل إرساله للطالب.
-  const SIM_TYPES = { clock: 1, numline: 1, point: 1, order: 1, classify: 1, bars: 1, circuit: 1, balance: 1 };
+  const SIM_TYPES = { clock: 1, numline: 1, point: 1, order: 1, classify: 1, bars: 1, circuit: 1, balance: 1, hotspot: 1, shape: 1 };
+  // ---------- هندسة «اسحب رؤوس الشكل» (وحدة الشبكة = 1 سم) ----------
+  const polyArea = (ps) => Math.abs(ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  const segLen = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const sides = (ps) => ps.map((p, i) => segLen(p, ps[(i + 1) % ps.length]));
+  const dot = (a, b, c) => (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]); // عند الرأس b
+  const simple = (ps) => { // لا تتقاطع الأضلاع غير المتجاورة، ولا رأسان متطابقان
+    const n = ps.length; if (polyArea(ps) < 1e-9) return false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (near(ps[i][0], ps[j][0]) && near(ps[i][1], ps[j][1])) return false;
+    const X = (p, q, r, t) => { const d = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); return d(p, q, r) * d(p, q, t) < 0 && d(r, t, p) * d(r, t, q) < 0; };
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (X(ps[i], ps[(i + 1) % n], ps[j], ps[(j + 1) % n])) return false; }
+    return true;
+  };
+  const right = (ps, i) => { const n = ps.length; return near(dot(ps[(i + n - 1) % n], ps[i], ps[(i + 1) % n]), 0, 1e-6); };
+  /** يتحقق من شروط الشكل: kind (triangle/isosceles/right/rect/square/quad)، area، perim، base وheight (ضلع بطول base وارتفاعه المقابل height) */
+  function shapeOk(c, ps) {
+    if (!Array.isArray(ps) || ps.length < 3 || !simple(ps)) return false;
+    const n = ps.length, L = sides(ps);
+    const k = c.kind;
+    if (['triangle', 'isosceles', 'right'].includes(k) && n !== 3) return false;
+    if (['rect', 'square', 'quad'].includes(k) && n !== 4) return false;
+    if (k === 'isosceles' && !(near(L[0], L[1], 1e-6) || near(L[1], L[2], 1e-6) || near(L[0], L[2], 1e-6))) return false;
+    if (k === 'right' && ![0, 1, 2].some((i) => right(ps, i))) return false;
+    if ((k === 'rect' || k === 'square') && ![0, 1, 2, 3].every((i) => right(ps, i))) return false;
+    if (k === 'square' && !L.every((x) => near(x, L[0], 1e-6))) return false;
+    if (c.area !== undefined && !near(polyArea(ps), +c.area, 1e-6)) return false;
+    if (c.perim !== undefined && !near(L.reduce((a, b) => a + b, 0), +c.perim, 1e-6)) return false;
+    if (c.base !== undefined) {
+      const A = polyArea(ps);
+      const ok = L.some((len, i) => near(len, +c.base, 1e-6) && (c.height === undefined || (n === 3 ? near(2 * A / len, +c.height, 1e-6) : ps.every((p) => { const a = ps[i], b = ps[(i + 1) % n]; const d = Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len; return d <= +c.height + 1e-6; }) && ps.some((p) => { const a = ps[i], b = ps[(i + 1) % n]; return near(Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len, +c.height, 1e-6); }))));
+      if (!ok) return false;
+    }
+    return true;
+  }
   const near = (x, y, e) => Math.abs(+x - +y) <= (e || 1e-6);
   /** "7:35" → {h:7, m:35} */
   function parseClock(s) { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? { h: +m[1] % 12, m: +m[2] % 60 } : null; }
@@ -468,6 +502,16 @@
         return { points: round2(max * good / a.length), max, auto: true };
       }
       case 'bars': {
+        if (p.labelAt !== undefined || p.titleAcc) { // تمثيل مع تسمية عمود وعنوان: كل مكوّن جزء من الدرجة
+          const o = v && typeof v === 'object' && !Array.isArray(v) ? v : { v };
+          const vals = Array.isArray(o.v) ? o.v : [];
+          const idx = (a || []).map((x, i) => i).filter((i) => !(p.given && p.given[i] !== null && p.given[i] !== undefined));
+          const parts = idx.map((i) => vals[i] !== null && vals[i] !== undefined && near(vals[i], a[i], Math.max(+p.tol || 0, 1e-9)));
+          const has = (txt, acc) => { const t = normalizeArabic(String(txt || '')); return !!t && (acc || []).some((w) => t.includes(normalizeArabic(String(w)))); };
+          if (p.labelAt !== undefined) parts.push(has(o.lab, p.labelAcc));
+          if (p.titleAcc) parts.push(has(o.title, p.titleAcc));
+          return { points: round2(max * parts.filter(Boolean).length / parts.length), max, auto: true };
+        }
         if (!Array.isArray(v) || !Array.isArray(a)) return zero;
         const idx = a.map((x, i) => i).filter((i) => !(p.given && p.given[i] !== null && p.given[i] !== undefined));
         if (!idx.length) return zero;
@@ -475,6 +519,12 @@
         return { points: round2(max * good / idx.length), max, auto: true };
       }
       case 'circuit': return circuitGoalMet(p, v) ? full : zero;
+      case 'hotspot': {
+        if (!Array.isArray(v) || !Array.isArray(a)) return zero;
+        const got = [...new Set(v.map(Number))].sort(), key = [...new Set(a.map(Number))].sort();
+        return got.length === key.length && got.every((x, i) => x === key[i]) ? full : zero;
+      }
+      case 'shape': return a && Array.isArray(v) && v.every((q) => Array.isArray(q) && isFinite(+q[0]) && isFinite(+q[1])) && shapeOk(a, v.map((q) => [+q[0], +q[1]])) ? full : zero;
       case 'balance': {
         if (!Array.isArray(v)) return zero;
         const ws = p.weights || [];
@@ -493,6 +543,6 @@
     reflectPoint, dist, angleDeg, primeLabel, labelForIndex, fmt,
     TRACKS, STAGES, SLOTS, QTYPES, OMAN_OFFSET_MS, omanLocalToUtc, utcToOmanLocal,
     JOURNEYS, GRADES, journeysForGrade, ACTIVE, HIDDEN_JOURNEYS, COG, DIFF, PTYPES, MANUAL_TYPES, normalizeArabic, gradePart, questionPoints, videoEmbed, suggestScore,
-    SIM_TYPES, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat, validCat, QTYPE_KEYS,
+    SIM_TYPES, shapeOk, polyArea, simulateCircuit, circuitGoalMet, parseClock, QCATS, inCat, validCat, QTYPE_KEYS,
   };
 });

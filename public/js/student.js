@@ -803,6 +803,7 @@ export async function viewTrain(root, app, jkey) {
       body.innerHTML = '<p class="muted">جارٍ اختيار الأسئلة…</p>';
       try { s = await api('/api/practice/start', { method: 'POST', body: mock ? { journey: mJourney, mock, subject: mMix ? 'mix' : '', qtype: mType, minutes: mMin === 'auto' ? undefined : +mMin, domain: mMix || mJourney !== jkey ? '' : domain, unsolved, adaptive: mAd || undefined } : { journey: jkey, level, domain, unsolved } }); } catch (e) { body.innerHTML = `<div class="notice err">${esc(e.message)}</div>`; return; }
     }
+    if (!pre && mock && mAd && !s.adaptive) toast('لا توجد أسئلة كافية لاختبار تكيّفي بهذه الإعدادات (يلزم 6 فأكثر)، فبدأ اختبار عادي.');
     const answers = {};
     // الاختبار التكيّفي: المرحلة الثانية تُعرض وحدها، وأسئلة المرحلة الأولى وإجاباتها محفوظة هنا وعلى الخادم
     const prevQs = pre ? pre.prevQs : [], prevAns = pre ? pre.prevAns : {}, prevProc = pre ? pre.prevProc : {}, off = prevQs.length;

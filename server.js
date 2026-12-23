@@ -295,7 +295,7 @@ function validatePart(p, i) {
       break;
     }
     case 'experiment': {
-      const MODELS = ['plant', 'dissolve'];
+      const MODELS = ['plant', 'dissolve', 'diffuse'];
       if (!MODELS.includes(p.lab)) bad('نوع التجربة غير معروف (lab)'); o.lab = p.lab;
       o.n = Math.round(+p.n || 2); if (!(o.n >= 2 && o.n <= 3)) bad('عدد الأحواض 2 أو 3');
       if (!Array.isArray(p.vars) || !p.vars.length || p.vars.length > 3) bad('أضف من 1 إلى 3 متغيرات');
@@ -2253,6 +2253,20 @@ if (!q("SELECT 1 FROM settings WHERE key='migr:sim5'").get()) {
   }
   q("INSERT INTO settings(key,value) VALUES('migr:sim5','true')").run();
   if (n) console.log(`أُضيف ${n} سؤالًا للبلاطات والتجارب الافتراضية.`);
+}
+// تجربة انتشار الصبغة في الماء الساخن والبارد (معمل افتراضي متحرك)
+if (!q("SELECT 1 FROM settings WHERE key='migr:sim6'").get()) {
+  const f = path.join(CONTENT_DIR, 'sim6.json');
+  let n = 0;
+  if (fs.existsSync(f)) {
+    const have = new Set(q('SELECT data FROM questions').all().map((r) => { const s0 = JSON.parse(r.data).source; return s0 ? s0.bank + '#' + s0.n : ''; }));
+    for (const it of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      if (!it.source || have.has(it.source.bank + '#' + it.source.n)) continue;
+      try { const d = validateQuestion(it); insertQuestion(d, true); n++; } catch (e) { console.warn('تعذّر إدخال سؤال المعمل:', e.message); }
+    }
+  }
+  q("INSERT INTO settings(key,value) VALUES('migr:sim6','true')").run();
+  if (n) console.log(`أُضيف ${n} سؤالًا لمعمل انتشار الصبغة.`);
 }
 
 if (require.main === module) server.listen(PORT, () => console.log(`رحلة تايمز تعمل على: http://localhost:${PORT}`));

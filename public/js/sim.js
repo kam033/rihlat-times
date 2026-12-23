@@ -585,15 +585,24 @@ const MODEL = {
     },
     unit: 'ث', what: 'زمن الذوبان',
   },
+  diffuse: { // زمن انتشار الصبغة حتى يتجانس لون الماء (ثانية) — لون الصبغة لا يؤثر
+    calc: (t) => {
+      const T = +t.temp, ft = isNaN(T) ? 1 : 30 / (T + 20), st = /نعم|yes/i.test(String(t.stir)) ? 0.35 : 1;
+      return Math.round(180 * ft * st);
+    },
+    unit: 'ث', what: 'زمن انتشار اللون',
+  },
 };
+const DYE = { 'أزرق': '37,99,235', 'أحمر': '220,38,38', 'أخضر': '22,163,74', 'بنفسجي': '126,34,206' };
+let exUid = 0;
 function experiment(box, p, v, set, ro, o) {
-  const M = MODEL[p.lab], L = 'أبجد';
+  const M = MODEL[p.lab], L = 'أبجد', uid = 'ex' + ++exUid;
   let st = (v && Array.isArray(v.s) && v.s.length === p.n ? v.s : Array.from({ length: p.n }, () => Object.fromEntries(p.vars.map((V) => [V.k, V.def])))).map((t) => ({ ...t }));
   let ran = !!(v && v.ran);
   box.innerHTML = `<div class="sim sim-exp"><div class="exgrid">${st.map((_, i) => `<div class="excard" data-i="${i}"><h4>${p.lab === 'plant' ? 'الحوض' : 'الكأس'} ${L[i]}</h4><svg class="exart" viewBox="0 0 160 170" aria-hidden="true"></svg>
       <div class="exvars">${p.vars.map((V) => `<div class="exvar"><span class="exl">${V.l}</span><span class="seg sm" role="radiogroup" aria-label="${plain(V.l)} — ${L[i]}">${V.opts.map((x) => `<button type="button" data-k="${V.k}" data-v="${String(x).replace(/"/g, '&quot;')}" ${ro ? 'disabled' : ''}>${x}${V.u ? ' ' + V.u : ''}</button>`).join('')}</span></div>`).join('')}</div>
       <div class="exres" aria-live="polite"></div></div>`).join('')}</div>
-    <div class="simctl">${ro ? '' : btn(`▶ شغّل التجربة (${p.lab === 'plant' ? p.days + ' يومًا' : 'حتى يذوب السكر'})`, 'شغّل التجربة', 'green')}<output class="exclock"></output></div>
+    <div class="simctl">${ro ? '' : btn(`▶ شغّل التجربة (${p.lab === 'plant' ? p.days + ' يومًا' : p.lab === 'diffuse' ? 'حتى ينتشر اللون' : 'حتى يذوب السكر'})`, 'شغّل التجربة', 'green')}<output class="exclock"></output></div>
     ${ro ? '' : '<p class="simhint">اختر قيم المتغيرات لكل ' + (p.lab === 'plant' ? 'حوض' : 'كأس') + '، ثم شغّل التجربة وراقب النتائج. التجربة العادلة يتغيّر فيها متغيّر واحد فقط.</p>'}</div>`;
   const cards = [...box.querySelectorAll('.excard')], clock = box.querySelector('.exclock');
   const art = (i, frac) => { // frac: 0 بداية التجربة → 1 نهايتها
@@ -601,11 +610,35 @@ function experiment(box, p, v, set, ro, o) {
     if (p.lab === 'plant') {
       const hcm = 2 + (M.calc(t, p.days) - 2) * frac, hp = Math.min(112, hcm * 112 / (2 + 0.95 * p.days * 1.45)), top = 128 - hp, leaves = Math.max(1, Math.floor(hp / 22));
       const dark = /ظلام|dark/i.test(String(t.light || ''));
-      svg.innerHTML = `${dark ? '<rect width="160" height="170" fill="#1e293b" opacity=".18" rx="10"/>' : '<circle cx="138" cy="20" r="12" fill="#fbbf24"/>'}
+      const w = +t.water, run = frac > 0 && frac < 1, lvl = isNaN(w) ? 0.7 : Math.max(0, 1 - frac * (w / 700) - 0.08), now = Date.now();
+      const tank = `<rect x="6" y="34" width="30" height="58" rx="4" fill="#e0f2fe" stroke="#64748b" stroke-width="1.5"/>
+        <rect x="8" y="${36 + 54 * (1 - lvl)}" width="26" height="${54 * lvl}" rx="2" fill="#38bdf8" opacity=".75"/>
+        <path d="M36 84 H58 V112" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+        ${isNaN(w) ? '' : `<text x="21" y="28" font-size="9" text-anchor="middle" fill="#0369a1" font-weight="700">${w} مل</text>`}
+        ${run && w !== 0 ? [0, 1].map((k) => { const y = 114 + ((now / 7 + k * 7) % 12); return `<ellipse cx="58" cy="${y}" rx="2" ry="3" fill="#0ea5e9"/>`; }).join('') : ''}`;
+      svg.innerHTML = `${dark ? '<rect width="160" height="170" fill="#1e293b" opacity=".18" rx="10"/>' : '<circle cx="138" cy="20" r="12" fill="#fbbf24"/>'}${tank}
         <path d="M40 128 H120 L110 164 H50 Z" fill="#c2410c"/><rect x="38" y="122" width="84" height="10" rx="3" fill="#7c2d12"/>
         <path d="M80 128 V${top}" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
         ${[...Array(leaves)].map((_, k) => { const y = 124 - (k + 1) * (hp / (leaves + 0.5)); return `<ellipse cx="${k % 2 ? 92 : 68}" cy="${y}" rx="12" ry="5" fill="#22c55e" transform="rotate(${k % 2 ? -25 : 25} ${k % 2 ? 92 : 68} ${y})"/>`; }).join('')}
-        <text x="60" y="${Math.max(14, top + 4)}" font-size="11" text-anchor="end" fill="#166534" font-weight="700">${hcm.toFixed(1)} سم</text>`;
+        <text x="156" y="${Math.max(48, top + 4)}" font-size="11" text-anchor="start" fill="#166534" font-weight="700">${hcm.toFixed(1)} سم</text>`;
+    } else if (p.lab === 'diffuse') {
+      const T = +t.temp, warm = isNaN(T) ? 0.3 : Math.min(1, T / 80), now = Date.now();
+      const q0 = Math.min(1, frac * Math.max(...st.map((x) => M.calc(x))) / Math.max(1, M.calc(t))), rgb = DYE[t.color] || DYE['أزرق'];
+      const amp = 0.6 + (isNaN(T) ? 2 : T / 12), stir = /نعم|yes/i.test(String(t.stir));
+      const dots = [...Array(16)].map((_, k) => { const bx = 52 + (k * 13) % 56, by = 78 + Math.floor(k / 4) * 19, ph = now / (90 - warm * 60) + k * 1.7;
+        return `<circle cx="${(bx + Math.sin(ph) * amp).toFixed(1)}" cy="${(by + Math.cos(ph * 1.3) * amp).toFixed(1)}" r="1.8" fill="#475569" opacity=".55"/>`; }).join('');
+      const cy = 72 + q0 * 40, r = 6 + q0 * 70;
+      svg.innerHTML = `<defs><clipPath id="${uid}c${i}"><path d="M37.5 62 L45 160 H115 L122.5 62 Z"/></clipPath>
+          <radialGradient id="${uid}g${i}"><stop offset="0" stop-color="rgb(${rgb})" stop-opacity="${(0.85 - q0 * 0.45).toFixed(2)}"/><stop offset="1" stop-color="rgb(${rgb})" stop-opacity="0"/></radialGradient></defs>
+        <path d="M35 30 L45 160 H115 L125 30" fill="none" stroke="#64748b" stroke-width="3"/>
+        <path d="M37.5 62 L45 160 H115 L122.5 62 Z" fill="rgb(${Math.round(186 + 60 * warm)},${Math.round(224 - 40 * warm)},${Math.round(254 - 90 * warm)})" opacity=".5"/>
+        <g clip-path="url(#${uid}c${i})"><rect x="30" y="60" width="100" height="105" fill="rgb(${rgb})" opacity="${(q0 * 0.42).toFixed(2)}"/>
+          ${frac > 0 ? `<ellipse cx="80" cy="${cy}" rx="${r}" ry="${r * 0.8}" fill="url(#${uid}g${i})"/>` : ''}${dots}</g>
+        ${frac === 0 ? `<path d="M76 8 h8 v22 l-4 8 l-4 -8 Z" fill="#e2e8f0" stroke="#64748b"/><circle cx="80" cy="46" r="4" fill="rgb(${rgb})"/>` : ''}
+        ${stir ? `<path d="M${98 + (frac > 0 && frac < 1 ? Math.sin(now / 120) * 8 : 0)} 20 L84 140" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>` : ''}
+        ${!isNaN(T) && T >= 60 ? '<path d="M50 22 q4 -6 0 -12 M62 24 q4 -6 0 -12" stroke="#94a3b8" stroke-width="2" fill="none"/>' : !isNaN(T) && T <= 15 ? '<text x="52" y="24" font-size="14">❄</text>' : ''}
+        ${q0 >= 1 ? '<text x="80" y="152" font-size="11" text-anchor="middle" fill="#0f766e" font-weight="700">تجانس اللون ✓</text>' : ''}
+        <text x="118" y="22" font-size="11" text-anchor="middle" fill="#334155">${isNaN(T) ? '' : T + ' °س'}</text>`;
     } else {
       const T = +t.temp, warm = isNaN(T) ? 0.3 : Math.min(1, T / 80), left = Math.max(0, 1 - frac * Math.max(...st.map((x) => M.calc(x))) / Math.max(1, M.calc(t))), powder = /مسحوق|powder/i.test(String(t.form));
       const sz = 26 * Math.sqrt(left);
